@@ -1,0 +1,394 @@
+<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+<head>
+  <title>Dynasite Spreadsheet User Guide</title>
+  <!--[if gte mso 9]>
+  <xml>
+    <w:WordDocument>
+      <w:View>Print</w:View>
+      <w:Zoom>100</w:Zoom>
+      <w:DoNotOptimizeForBrowser/>
+    </w:WordDocument>
+  </xml>
+  <![endif]-->
+  <style>
+    body {
+      font-family: 'Calibri', 'Arial', sans-serif;
+      font-size: 11pt;
+      line-height: 1.5;
+      color: #333333;
+      margin: 1.0in;
+    }
+    h1 {
+      font-family: 'Century Gothic', 'Calibri', sans-serif;
+      font-size: 24pt;
+      color: #1a365d;
+      border-bottom: 2px solid #2b6cb0;
+      padding-bottom: 6px;
+      margin-top: 24px;
+      margin-bottom: 12px;
+    }
+    h2 {
+      font-family: 'Century Gothic', 'Calibri', sans-serif;
+      font-size: 16pt;
+      color: #2b6cb0;
+      margin-top: 18px;
+      margin-bottom: 8px;
+      border-bottom: 1px dashed #cbd5e0;
+      padding-bottom: 4px;
+    }
+    h3 {
+      font-family: 'Century Gothic', 'Calibri', sans-serif;
+      font-size: 13pt;
+      color: #2d3748;
+      margin-top: 12px;
+      margin-bottom: 6px;
+    }
+    p, li {
+      margin-bottom: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      margin-bottom: 16px;
+    }
+    th {
+      background-color: #2b6cb0;
+      color: #ffffff;
+      font-weight: bold;
+      text-align: left;
+      padding: 8px;
+      border: 1px solid #cbd5e0;
+      font-size: 10pt;
+    }
+    td {
+      padding: 8px;
+      border: 1px solid #cbd5e0;
+      vertical-align: top;
+      font-size: 10pt;
+    }
+    tr:nth-child(even) td {
+      background-color: #f7fafc;
+    }
+    .code {
+      font-family: 'Consolas', 'Courier New', monospace;
+      background-color: #edf2f7;
+      padding: 2px 4px;
+      font-size: 9.5pt;
+      color: #c53030;
+      border-radius: 3px;
+    }
+    .code-block {
+      font-family: 'Consolas', 'Courier New', monospace;
+      background-color: #f7fafc;
+      border-left: 4px solid #4299e1;
+      padding: 12px;
+      margin: 12px 0;
+      white-space: pre-wrap;
+      font-size: 9.5pt;
+      color: #2d3748;
+    }
+    .callout {
+      background-color: #ebf8ff;
+      border-left: 4px solid #3182ce;
+      padding: 12px;
+      margin: 12px 0;
+    }
+    .callout-title {
+      font-weight: bold;
+      color: #2b6cb0;
+      margin-bottom: 4px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      background-color: #e2e8f0;
+      color: #4a5568;
+      font-weight: bold;
+      font-size: 8pt;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body>
+
+  <div style="text-align: center; margin-bottom: 40px; padding-top: 40px;">
+    <h1 style="border-bottom: none; font-size: 28pt; color: #1a365d; margin-bottom: 8px;">DYNASITE CONTENT MANAGER USER GUIDE</h1>
+    <p style="font-size: 14pt; color: #4a5568; font-style: italic;">Maximize the Power of Google Sheets as a Fully Dynamic Web App Backend</p>
+    <div style="margin-top: 20px; border-top: 1px solid #cbd5e0; padding-top: 10px; font-size: 10pt; color: #718096;">
+      <p>Document Version: 1.0.0 &bull; Release Date: June 2026</p>
+    </div>
+  </div>
+
+  <div class="callout">
+    <div class="callout-title">Welcome to Dynasite!</div>
+    <p>Dynasite represents a fully automated, synchronized, and highly responsive web curation engine. By reading your custom Google Sheets Spreadsheet, Dynasite generates navigation interfaces, styled sliders, responsive forms, collapsible components, checkout options, and knowledge-map diagrams without requiring any recompilation or technical code updates.</p>
+  </div>
+
+  <h1>1. Page Architecture & Tab Names</h1>
+  <p>The system transforms sheet tabs in your spreadsheet workbook directly into live URLs and navigation items. Every active tab will create a corresponding page layout within the app's top bar.</p>
+
+  <h2>1.1 Dynamic Page Mapping</h2>
+  <ul>
+    <li><strong>Standard Tabs:</strong> Any spreadsheet sheet named with a human-readable title (e.g. <code>Home</code>, <code>Services</code>, <code>Contact</code>, <code>About Us</code>) is generated as a public router path.</li>
+    <li><strong>Case Sensitivity:</strong> Paths are matched cleanly, allowing simple uppercase/lowercase variations. However, keeping them perfectly styled optimizes your header menu visual layout.</li>
+  </ul>
+
+  <h2>1.2 Hidden & System Tabs (Prefix: Underscore)</h2>
+  <p>If you need to configure background components, metadata, forms, or secured pathways, use the leading underscore prefix. This instructs Dynasite to process the content without adding it to the public header navigation links:</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Sheet Tab Name</th>
+        <th>System Purpose</th>
+        <th>User Visibility</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong class="code">_Settings</strong> or <strong class="code">Settings</strong></td>
+        <td>Holds global application parameters (names, styling configurations, contact form element schemes).</td>
+        <td><strong>Hidden:</strong> It is never visible as an active navigation route.</td>
+      </tr>
+      <tr>
+        <td><strong class="code">_Payments</strong></td>
+        <td>Dedicated payment gateway portal that lists individual package summaries and embeds transactional SDK frames.</td>
+        <td><strong>Partially Hidden:</strong> Accessible directly via redirection links or specified payment CTA URLs, but does not flood your navigation menu.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h1>2. The Global Settings Tab</h1>
+  <p>The <strong>Settings</strong> or <strong>_Settings</strong> tab rules your site's identity, metadata patterns, forms, and behavior. It uses a clean, key-value structure containing the following column headers: <code>id</code>, <code>type</code>, <code>content</code>, and <code>ctaUrl</code>.</p>
+
+  <h2>2.1 Config Variables (type: Config)</h2>
+  <p>To declare a site-wide parameter, use <strong class="code">Config</strong> in the <strong>type</strong> column. Place the key name in the <strong>content</strong> column, and define its value in the <strong>ctaUrl</strong> column:</p>
+  <table>
+    <thead>
+      <tr>
+        <th>id</th>
+        <th>type</th>
+        <th>content (Key)</th>
+        <th>ctaUrl (Value)</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>c1</td>
+        <td>Config</td>
+        <td>site_name</td>
+        <td>My Brand Portal</td>
+        <td>Sets the brand logo text at the top-left header.</td>
+      </tr>
+      <tr>
+        <td>c2</td>
+        <td>Config</td>
+        <td>tagline</td>
+        <td>The Future of Curation</td>
+        <td>The primary subtitle displayed under header layouts.</td>
+      </tr>
+      <tr>
+        <td>c3</td>
+        <td>Config</td>
+        <td>footer_text</td>
+        <td>&copy; 2026 Portal Inc.</td>
+        <td>Copyright line displayed at the root of the page.</td>
+      </tr>
+      <tr>
+        <td>c4</td>
+        <td>Config</td>
+        <td>email</td>
+        <td>contact@brand.com</td>
+        <td>Main contact point used for system mails or CTAs.</td>
+      </tr>
+      <tr>
+        <td>c5</td>
+        <td>Config</td>
+        <td>phone</td>
+        <td>+1 (555) 0199</td>
+        <td>Support contact number displayed in relevant portals.</td>
+      </tr>
+      <tr>
+        <td>c6</td>
+        <td>Config</td>
+        <td>enable_payments</td>
+        <td>true</td>
+        <td>Controls whether checkout systems are live (values: <code>true</code> / <code>false</code>).</td>
+      </tr>
+      <tr>
+        <td>c7</td>
+        <td>Config</td>
+        <td>payment_button_id</td>
+        <td>pl_xxxxxxxxxxxxxx</td>
+        <td>Razorpay Payment Button ID or other merchant webhook IDs.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>2.2 Structure of Key-Value Config Boundaries</h2>
+  <div class="callout">
+    <div class="callout-title">Critical Concept: Forms vs. Key-Value Config Rows</div>
+    <p>Because the <strong>Settings</strong> sheet is parsed sequentially from top to bottom, Dynasite automatically interprets rows following a form header marker as form field elements. To include separate key-value pairs (e.g. <code>phone</code>, <code>email</code>) without them getting bundled inside contact form inputs, <strong>always declare all of your Config key-value rows at the top of the sheet</strong>, BEFORE writing any <strong>FormField</strong> markers.</p>
+  </div>
+
+  <h1>3. Creating Custom Named Forms</h1>
+  <p>You can define interactive client contact/feedback forms directly in the <strong>Settings</strong> sheet using rows marked with the type <strong class="code">FormField</strong>.</p>
+
+  <h2>3.1 Starting a Form (The Marker Row)</h2>
+  <p>Create a Form container by adding a row with the <code>type</code> set to <strong>FormField</strong> and the form's name (e.g., <code>UserForm</code> or <code>ContactForm</code>) in the <code>content</code> column. Keep all other columns in this row empty.</p>
+
+  <h2>3.2 Defining Form Inputs</h2>
+  <p>Directly beneath the Form Marker row, specify each field by adding sequentially ordered rows. Customize them using these specifications:</p>
+  <ul>
+    <li><strong>content Column:</strong> Enter the user-facing label of the input (e.g., <code>Your Email</code>, <code>Preferred Date</code>).</li>
+    <li><strong>ctaLabel Column:</strong> Declare the input representation style format. Use:
+      <ul>
+        <li><strong class="code">text</strong>: For a single inline standard string.</li>
+        <li><strong class="code">email</strong>: Ensures browsers validate that the input contains a correct email address format.</li>
+        <li><strong class="code">textarea</strong>: Multi-line message space for elaborate feedback.</li>
+        <li><strong class="code">select</strong>: Standard dropdown select menu. Specify the comma-separated options in the <strong>ctaUrl</strong> column (e.g. <code>Option A, Option B</code>).</li>
+        <li><strong class="code">radio</strong>: Render multiple option circles where only one can be selected. Add option items in the <strong>ctaUrl</strong> column.</li>
+      </ul>
+    </li>
+  </ul>
+
+  <h2>3.3 Row Boundary Example For Form Elements</h2>
+  <p>This layout defines a custom recruitment inquiry questionnaire:</p>
+  <table>
+    <thead>
+      <tr>
+        <th>id</th>
+        <th>type</th>
+        <th>content</th>
+        <th>ctaLabel</th>
+        <th>ctaUrl</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr style="background-color: #ebf8ff;">
+        <td>m1</td>
+        <td>FormField</td>
+        <td>ContactForm</td>
+        <td>[Empty]</td>
+        <td>[Empty]</td>
+      </tr>
+      <tr>
+        <td>f1</td>
+        <td>FormField</td>
+        <td>Full Name</td>
+        <td>text</td>
+        <td>[Empty]</td>
+      </tr>
+      <tr>
+        <td>f2</td>
+        <td>FormField</td>
+        <td>Your Email</td>
+        <td>email</td>
+        <td>[Empty]</td>
+      </tr>
+      <tr>
+        <td>f3</td>
+        <td>FormField</td>
+        <td>Selected Package</td>
+        <td>select</td>
+        <td>Basic Support, Professional Tier, Custom Plan</td>
+      </tr>
+      <tr>
+        <td>f4</td>
+        <td>FormField</td>
+        <td>Detailed Project Description</td>
+        <td>textarea</td>
+        <td>[Empty]</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h1>4. Building Page Content (Row Component Types)</h1>
+  <p>Inside any standard content tab sheet, you populate interactive rows. Each row builds a visual block based on the value specified in the <strong>type</strong> column of your spreadsheet rows.</p>
+
+  <h2>4.1 Component Type Definitions</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>type</th>
+        <th>Visual Outcome</th>
+        <th>Spreadsheet Fields Mapping</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong class="code">Text</strong></td>
+        <td>Renders Markdown formatted titles, layout blocks, lists or quote templates.</td>
+        <td><strong>content:</strong> Enter markdown. Standard syntax like <code>**bold**</code> and <code>*italic*</code> work. Supports <code>styleOverride</code>.</td>
+      </tr>
+      <tr>
+        <td><strong class="code">Image</strong></td>
+        <td>Renders a visual graphic card framework coupled with text captions underneath.</td>
+        <td><strong>imageUrl:</strong> Clean link to the image file.<br><strong>content:</strong> Serves as the descriptive alt text & subtext caption under the frame.</td>
+      </tr>
+      <tr>
+        <td><strong class="code">Url</strong></td>
+        <td>Generates a visual button to guide visitors to subsequent views, system pages, or external addresses.</td>
+        <td><strong>ctaLabel:</strong> Text shown inside the button.<br><strong>ctaUrl:</strong> The link path (e.g., <code>Contact</code> for internal page router, <code>_Payments</code>, or <code>https://brand.com</code> for external addresses).</td>
+      </tr>
+      <tr>
+        <td><strong class="code">Form</strong></td>
+        <td>Embeds an interactive contact/intake form block inside the active page layout.</td>
+        <td><strong>content:</strong> The subtitle or instructions listed above the form container.<br><strong>ctaLabel:</strong> Customizes the submit button text.<br><strong>ctaUrl:</strong> Optional form identifier referencing which form to display (defaults to main form if empty).</td>
+      </tr>
+      <tr>
+        <td><strong class="code">Carousel</strong></td>
+        <td>Adds items to a styled swipe slide panel. To create a continuous block of carousel cards, consecutive rows of type <code>Carousel</code> are rendered side-by-side inside a single slider structure.</td>
+        <td><strong>content:</strong> Item header title.<br><strong>imageUrl:</strong> Slide display graphic.<br><strong>tags:</strong> Comma-separated elements (e.g. <code>Hot, Fresh</code>).<br><strong>rating:</strong> Float numbers for star visualization.</td>
+      </tr>
+      <tr>
+        <td><strong class="code">Collapsible</strong></td>
+        <td>Builds compact FAQ accordion panels. Clicking a header drawer slide reveals detailed descriptions.</td>
+        <td><strong>ctaLabel:</strong> The prominent drawer title header question. <br><strong>content:</strong> The long paragraph answer revealed when toggled.</td>
+      </tr>
+      <tr>
+        <td><strong class="code">Flashcards</strong></td>
+        <td>Builds interactive knowledge trivia flip-cards. Displays questions that flip to reveal answers on click.</td>
+        <td><strong>ctaLabel:</strong> The trivia query displayed on the front of the card.<br><strong>content:</strong> The detailed response displayed on the flipped back.</td>
+      </tr>
+      <tr>
+        <td><strong class="code">Knowledge_Map</strong></td>
+        <td>Embeds dynamic, interactive 2D node graphs (built via D3 engine) illustrating maps or networks.</td>
+        <td><strong>content:</strong> Holds a valid raw JSON description containing items list nodes and pairing links.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>4.2 Managing Double Carousels or Continuous Component Stacking</h2>
+  <p>When the template encounters consecutive blocks of the same component type like <code>Carousel</code>, it collects them and bundles them into a single widget container. 
+  If you want to render <strong>two distinct carousels back-to-back with custom separates items</strong>, you can insert a minor spacer spacer card of type <code>Text</code> or a divider between them to logically split page container loop arrays!</p>
+
+  <h1>5. Design Styling & Style Overrides</h1>
+  <p>Dynasite supports a dedicated column labeled <strong>styleOverride</strong>. Using this column, you can customize the styling of layout parts directly from the spreadsheet using pre-defined helper keywords or shorthand classes:</p>
+
+  <h2>5.1 Font & Layout Size Multipliers</h2>
+  <ul>
+    <li><strong class="code">h1</strong>: Styles the typography as a massive, prominent heading.</li>
+    <li><strong class="code">h2</strong>: Medium section title.</li>
+    <li><strong class="code">h3</strong>: Smaller subset descriptor typography.</li>
+    <li><strong class="code">lead</strong>: Renders a spacious, high-contrast, larger body introduction font.</li>
+    <li><strong class="code">mono</strong>: Elegant computer syntax typewriter monospace alignment (ideal for numbers or lists).</li>
+    <li><strong class="code">center</strong>: Centers aligned text block structures instantly.</li>
+  </ul>
+
+  <h1>6. Step-by-Step Spreadsheet Content Verification</h1>
+  <p>To keep rendering fast and prevent formatting issues, remember these best practices before updating your live database:</p>
+  <ol>
+    <li><strong>Image Widths:</strong> Images auto-scale based on the page frame grid structure. If you need clean, smaller aspect ratios, upload pre-cropped graphics or use image proxy sizing parameters.</li>
+    <li><strong>Flashcard Character Budget:</strong> To keep text from overflowing flashcard boundaries in high-contrast layouts, keep your answer characters underneath 180 characters or use standard responsive sizing controls.</li>
+    <li><strong>JSON-LD Grounding:</strong> Ensure your Settings metadata matches valid Schema parameters; this dynamically registers search metadata scripts in live page headers.</li>
+  </ol>
+
+  <div style="margin-top: 40px; border-top: 2px solid #1a365d; padding-top: 20px; font-size: 9pt; color: #718096; text-align: center;">
+    <p>This user guide is fully compatible with MS Office Word standard environments. To open, double click or drag into Microsoft Word. All styles, fonts, tables, and colors will render with premium modern formatting built-in.</p>
+  </div>
+
+</body>
+</html>

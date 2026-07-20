@@ -1,0 +1,145 @@
+{
+  "pages": {
+    "Home": {
+      "header": {
+        "siteName": "Dynasite Demo Site",
+        "pageTitle": "Welcome to the Dynasite Home Page",
+        "description": "Experience the power of Dynapage rendering directly from your spreadsheet.",
+        "logoUrl": "https://picsum.photos/seed/dynasite/200/200",
+        "validFrom": "",
+        "validTo": ""
+      },
+      "content": [
+        {
+          "id": "row-5",
+          "type": "Text",
+          "content": "Dynasite is a modern CMS that uses Google Sheets as a source of truth. This page is rendered dynamically using Dynapage technology.",
+          "imageUrl": "",
+          "ctaLabel": "",
+          "ctaUrl": "",
+          "tags": [],
+          "rating": 0,
+          "validFrom": "",
+          "validTo": ""
+        },
+        {
+          "id": "row-6",
+          "type": "Image",
+          "content": "A beautiful workspace for dynamic creators.",
+          "imageUrl": "https://picsum.photos/seed/workspace/1200/600",
+          "ctaLabel": "",
+          "ctaUrl": "",
+          "tags": [],
+          "rating": 0,
+          "validFrom": "",
+          "validTo": ""
+        },
+        {
+          "id": "row-13",
+          "type": "KnowledgeMap",
+          "content": "{\"nodes\": [{\"id\": \"1\", \"name\": \"Dynasite\", \"group\": 1}, {\"id\": \"2\", \"name\": \"React\", \"group\": 2}, {\"id\": \"3\", \"name\": \"GAS\", \"group\": 2}, {\"id\": \"4\", \"name\": \"Sheets\", \"group\": 3}], \"links\": [{\"source\": \"1\", \"target\": \"2\", \"value\": 5}, {\"source\": \"1\", \"target\": \"3\", \"value\": 5}, {\"source\": \"3\", \"target\": \"4\", \"value\": 3}]}",
+          "imageUrl": "",
+          "ctaLabel": "System Architecture",
+          "ctaUrl": "",
+          "tags": [],
+          "rating": 0,
+          "validFrom": "",
+          "validTo": ""
+        },
+        {
+          "id": "row-14",
+          "type": "Form",
+          "content": "Give us your feedback!",
+          "imageUrl": "",
+          "ctaLabel": "",
+          "ctaUrl": "Feedback",
+          "tags": [],
+          "rating": 0,
+          "validFrom": "",
+          "validTo": ""
+        }
+      ],
+      "sheetName": "Home"
+    },
+    "Contact": {
+      "header": {
+        "siteName": "Dynasite Demo Site",
+        "pageTitle": "Get in Touch",
+        "description": "We'd love to hear from you. Fill out the form below.",
+        "logoUrl": "https://picsum.photos/seed/dynasite/200/200",
+        "validFrom": "",
+        "validTo": ""
+      },
+      "content": [
+        {
+          "id": "row-contact-1",
+          "type": "Form",
+          "content": "Contact Us",
+          "imageUrl": "",
+          "ctaLabel": "",
+          "ctaUrl": "Contact",
+          "tags": [],
+          "rating": 0,
+          "validFrom": "",
+          "validTo": ""
+        }
+      ],
+      "sheetName": "Contact"
+    },
+    "_Payments": {
+      "header": {
+        "siteName": "Dynasite Demo Site",
+        "pageTitle": "Premium Payment Gate",
+        "description": "Choose a payment option below to secure your slots or pay invoices.",
+        "logoUrl": "https://picsum.photos/seed/dynasite/200/200",
+        "validFrom": "",
+        "validTo": ""
+      },
+      "content": [
+        {
+          "id": "p1",
+          "type": "Text",
+          "content": "Thank you for supporting our project! Complete the secure checkout and we automatically process your transaction instantly.",
+          "tags": [],
+          "rating": 0
+        }
+      ],
+      "sheetName": "_Payments"
+    }
+  },
+  "settings": {
+    "opening_hours": "Mon-Sun 10:00-22:00",
+    "phone": "+91 9876543210",
+    "address": "Thakur Complex, Mumbai, India",
+    "email": "hello@dynasite.demo",
+    "footer_description": "Dynasite is a powerful spreadsheet-to-website engine.",
+    "footer_text": "Built with Dynasite Engine",
+    "tagline": "Spreadsheet Powered CMS",
+    "form_button_text": "Send Message",
+    "payment_button_id": "pl_HpbR3uW5N4E2mG",
+    "payment_gateway_name": "Razorpay Standard Button",
+    "payment_instructions": "Please complete secure verification to complete payments instantly."
+  },
+  "formFields": [
+    "Name",
+    "Contact Number",
+    "Email ID",
+    "Location",
+    "Comments"
+  ],
+  "forms": {
+    "Contact": [
+      "Name",
+      "Contact Number",
+      "Email ID",
+      "Location",
+      "Comments"
+    ],
+    "Feedback": [
+      { "label": "Rating", "type": "select", "options": ["1", "2", "3", "4", "5"] },
+      "What did you like?",
+      "Suggestions"
+    ]
+  },
+  "homePage": "Home"
+}

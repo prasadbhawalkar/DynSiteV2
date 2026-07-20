@@ -1,0 +1,39 @@
+{
+  "entities": {
+    "SpreadsheetBackup": {
+      "title": "Spreadsheet Backup",
+      "description": "Backup of a specific spreadsheet's multiple tabs and rows",
+      "type": "object",
+      "properties": {
+        "spreadsheetId": {
+          "type": "string",
+          "description": "The unique Google Spreadsheet ID"
+        },
+        "siteId": {
+          "type": "string",
+          "description": "Representative Site ID (e.g. S001)"
+        },
+        "siteName": {
+          "type": "string",
+          "description": "Representative Site Name (e.g. Dyn-Site)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The timestamp of when the backup was taken"
+        },
+        "data": {
+          "type": "object",
+          "description": "Mapping from sheet name (tab) to 2D array of rows and cell values"
+        }
+      },
+      "required": ["spreadsheetId", "siteId", "siteName", "updatedAt", "data"]
+    }
+  },
+  "firestore": {
+    "site_configs/{spreadsheetId}": {
+      "schema": "SpreadsheetBackup",
+      "description": "Collection of spreadsheet backups indexed by Google Spreadsheet ID"
+    }
+  }
+}

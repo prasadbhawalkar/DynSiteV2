@@ -1,0 +1,119 @@
+{
+  "header": {
+    "siteName": "Dynasite Demo Site",
+    "pageTitle": "Welcome to the Dynasite Home Page",
+    "description": "Experience the power of Dynapage rendering directly from your spreadsheet.",
+    "logoUrl": "https://picsum.photos/seed/dynasite/200/200"
+  },
+  "content": [
+    {
+      "id": "row-5",
+      "type": "Text",
+      "content": "Dynasite is a modern CMS that uses Google Sheets as a source of truth. This page is rendered dynamically using Dynapage technology.",
+      "imageUrl": "",
+      "ctaLabel": "",
+      "ctaUrl": "",
+      "tags": [],
+      "rating": 0,
+      "validFrom": null,
+      "validTo": null
+    },
+    {
+      "id": "row-6",
+      "type": "Image",
+      "content": "A beautiful workspace for dynamic creators.",
+      "imageUrl": "https://picsum.photos/seed/workspace/1200/600",
+      "ctaLabel": "",
+      "ctaUrl": "",
+      "tags": [],
+      "rating": 0,
+      "validFrom": null,
+      "validTo": null
+    },
+    {
+      "id": "row-7",
+      "type": "URL",
+      "content": "Check out our latest features and updates.",
+      "imageUrl": "",
+      "ctaLabel": "Explore Features",
+      "ctaUrl": "https://example.com/features",
+      "tags": [],
+      "rating": 0,
+      "validFrom": null,
+      "validTo": null
+    },
+    {
+      "id": "row-8",
+      "type": "Carousel",
+      "content": "Featured Product One",
+      "imageUrl": "https://picsum.photos/seed/product1/800/400",
+      "ctaLabel": "",
+      "ctaUrl": "",
+      "tags": ["New", "Premium"],
+      "rating": 4.9,
+      "validFrom": null,
+      "validTo": null
+    },
+    {
+      "id": "row-9",
+      "type": "Carousel",
+      "content": "Featured Product Two",
+      "imageUrl": "https://picsum.photos/seed/product2/800/400",
+      "ctaLabel": "",
+      "ctaUrl": "",
+      "tags": ["Best Seller", "Pro"],
+      "rating": 4.7,
+      "validFrom": null,
+      "validTo": null
+    },
+    {
+      "id": "row-10",
+      "type": "Collapsible",
+      "content": "Dynasite uses a React frontend and a Google Apps Script backend to fetch and render your spreadsheet data in real-time.",
+      "imageUrl": "",
+      "ctaLabel": "How does it work?",
+      "ctaUrl": "",
+      "tags": [],
+      "rating": 0,
+      "validFrom": null,
+      "validTo": null
+    },
+    {
+      "id": "row-11",
+      "type": "Flashcards",
+      "content": "It stands for Generative Engine Optimization - ensuring your content is clear for AI models.",
+      "imageUrl": "",
+      "ctaLabel": "What is GEO?",
+      "ctaUrl": "",
+      "tags": [],
+      "rating": 0,
+      "validFrom": null,
+      "validTo": null
+    },
+    {
+      "id": "row-12",
+      "type": "Flashcards",
+      "content": "It stands for Search Engine Optimization - ensuring your content ranks well on search engines.",
+      "imageUrl": "",
+      "ctaLabel": "What is SEO?",
+      "ctaUrl": "",
+      "tags": [],
+      "rating": 0,
+      "validFrom": null,
+      "validTo": null
+    },
+    {
+      "id": "row-13",
+      "type": "KnowledgeMap",
+      "content": "{\"nodes\": [{\"id\": \"1\", \"name\": \"Dynasite\", \"group\": 1}, {\"id\": \"2\", \"name\": \"React\", \"group\": 2}, {\"id\": \"3\", \"name\": \"GAS\", \"group\": 2}, {\"id\": \"4\", \"name\": \"Sheets\", \"group\": 3}], \"links\": [{\"source\": \"1\", \"target\": \"2\", \"value\": 5}, {\"source\": \"1\", \"target\": \"3\", \"value\": 5}, {\"source\": \"3\", \"target\": \"4\", \"value\": 3}]}",
+      "imageUrl": "",
+      "ctaLabel": "System Architecture",
+      "ctaUrl": "",
+      "tags": [],
+      "rating": 0,
+      "validFrom": null,
+      "validTo": null
+    }
+  ],
+  "sheetName": "Home"
+}

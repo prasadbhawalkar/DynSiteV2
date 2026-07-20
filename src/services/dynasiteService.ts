@@ -1,0 +1,241 @@
+import { DynsiteData } from "../types";
+import { createClient } from '@supabase/supabase-js';
+import { firebaseService } from "./firebaseService";
+import { resolveConfigValue, getMergedSettings, getDbProvider } from "../utils/configResolver";
+
+let _supabaseClient: any = null;
+function getSupabase() {
+  if (_supabaseClient) return _supabaseClient;
+  const url = resolveConfigValue('VITE_SUPABASE_URL');
+  const key = resolveConfigValue('VITE_SUPABASE_ANON_KEY');
+  if (url && key) {
+    _supabaseClient = createClient(url, key);
+  }
+  return _supabaseClient;
+}
+
+export const dynsiteService = {
+  processSiteData(rawData: DynsiteData): DynsiteData {
+    const data = { ...rawData };
+    if (!data.settings) {
+      data.settings = {};
+    }
+    
+    // Process Schema B for Settings if it exists (allows Settings, _Settings, settings, _settings, etc.)
+    const settingsKey = Object.keys(data.pages || {}).find(
+      key => key.toLowerCase() === 'settings' || key.toLowerCase() === '_settings'
+    );
+    if (data.pages && settingsKey) {
+      const settingsPage = data.pages[settingsKey];
+      const processedSettings: Record<string, string> = { ...data.settings };
+      const processedFormFields: any[] = [];
+      const processedForms: Record<string, any> = { ...data.forms };
+      
+      let currentFormName: string | null = null;
+      
+      settingsPage.content.forEach(item => {
+        const type = (item.type ? item.type.toString() : '').trim().toLowerCase();
+        const content = (item.content ? item.content.toString() : '').trim();
+        
+        // Handle form block markers
+        if (type === 'form_start' || type === 'formstart' || type === 'form-start') {
+          currentFormName = content || 'contact';
+          processedForms[currentFormName] = {
+            id: currentFormName,
+            title: item.ctaLabel || currentFormName,
+            submitUrl: item.ctaUrl || '',
+            fields: []
+          };
+          return;
+        }
+        
+        if (type === 'form_end' || type === 'formend' || type === 'form-end') {
+          currentFormName = null;
+          return;
+        }
+
+        if (type === 'config') {
+          processedSettings[content] = item.ctaUrl || "";
+        } else if (type === 'formfield' || type === 'field') {
+          // Backward compatibility check for legacy inline form declarations:
+          if (content.toLowerCase().endsWith('form') && !currentFormName) {
+            currentFormName = content;
+            processedForms[currentFormName] = {
+              id: currentFormName,
+              title: item.ctaLabel || currentFormName,
+              submitUrl: item.ctaUrl || '',
+              fields: []
+            };
+            return;
+          }
+
+          const field: any = {
+            label: content,
+            type: item.ctaLabel || 'text',
+            validFrom: item.validFrom,
+            validTo: item.validTo
+          };
+          if (item.ctaUrl) {
+            field.options = item.ctaUrl.split(',').map(s => s.trim());
+          }
+          
+          if (currentFormName) {
+            if (!processedForms[currentFormName]) {
+              processedForms[currentFormName] = {
+                id: currentFormName,
+                title: currentFormName,
+                fields: []
+              };
+            }
+            // Check if processedForms[currentFormName] is array (legacy) or object
+            if (Array.isArray(processedForms[currentFormName])) {
+              processedForms[currentFormName].push(field);
+            } else {
+              processedForms[currentFormName].fields.push(field);
+            }
+          } else {
+            processedFormFields.push(field);
+          }
+        }
+      });
+      
+      data.settings = processedSettings;
+      data.formFields = processedFormFields;
+      data.forms = processedForms;
+    }
+
+    // Merge with site config / environment variables (overrides spreadsheet settings based on priority)
+    data.settings = getMergedSettings(data.settings);
+
+    return data;
+  },
+
+  async fetchGasSiteData(spreadsheetId: string, customGasUrl?: string, cacheParam?: string | null): Promise<DynsiteData> {
+    const defaultGasUrl = resolveConfigValue('VITE_DYNSITE_GAS_URL');
+    const gasUrl = customGasUrl || defaultGasUrl;
+    if (!gasUrl) {
+      throw new Error("VITE_DYNSITE_GAS_URL is not configured");
+    }
+    
+    let url = `${gasUrl}?id=${spreadsheetId}`;
+    const apiKey = resolveConfigValue('VITE_DYNSITE_API_KEY');
+    if (apiKey) {
+      url += `&key=${apiKey}`;
+    }
+
+    // Append ?cache= parameter if provided in URL params or via VITE_CACHE_DURATION Env variable
+    const cacheDuration = resolveConfigValue('VITE_CACHE_DURATION');
+    const activeCache = (cacheParam !== undefined && cacheParam !== null) ? cacheParam : cacheDuration;
+    if (activeCache !== undefined && activeCache !== null) {
+      url += `&cache=${activeCache}`;
+    }
+
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error("Failed to fetch Dynasite data from Google Apps Script");
+    }
+    const rawData = await response.json() as DynsiteData;
+    const processed = this.processSiteData(rawData);
+    processed._source = 'GAS';
+    return processed;
+  },
+
+  async fetchSiteData(spreadsheetId: string, customGasUrl?: string, cacheParam?: string | null): Promise<DynsiteData> {
+    const dbProvider = getDbProvider();
+    
+    if (dbProvider === 'FIREBASE') {
+      try {
+        const data = await firebaseService.fetchSiteDataFromFirestore(spreadsheetId);
+        const processed = this.processSiteData(data);
+        processed._source = 'Firestore';
+        return processed;
+      } catch (firestoreError: any) {
+        console.warn("Firestore fetch failed, attempting backup fetch from Google Apps Script (GAS)...", firestoreError);
+        const defaultGasUrl = resolveConfigValue('VITE_DYNSITE_GAS_URL');
+        const gasUrl = customGasUrl || defaultGasUrl;
+        if (gasUrl) {
+          const processed = await this.fetchGasSiteData(spreadsheetId, customGasUrl, cacheParam);
+          processed._firestoreError = firestoreError?.message || String(firestoreError);
+          return processed;
+        }
+        throw firestoreError;
+      }
+    }
+
+    const supabaseClient = getSupabase();
+    if (dbProvider === 'SUPABASE' && supabaseClient) {
+      try {
+        const { data, error } = await supabaseClient
+          .from('site_configs')
+          .select('*')
+          .eq('id', spreadsheetId)
+          .single();
+        
+        if (error) throw error;
+        const processed = this.processSiteData(data.config_json as DynsiteData);
+        processed._source = 'Supabase';
+        return processed;
+      } catch (supabaseError: any) {
+        console.warn("Supabase fetch failed, attempting backup fetch from Google Apps Script (GAS)...", supabaseError);
+        const defaultGasUrl = resolveConfigValue('VITE_DYNSITE_GAS_URL');
+        const gasUrl = customGasUrl || defaultGasUrl;
+        if (gasUrl) {
+          const processed = await this.fetchGasSiteData(spreadsheetId, customGasUrl, cacheParam);
+          processed._supabaseError = supabaseError?.message || String(supabaseError);
+          return processed;
+        }
+        throw supabaseError;
+      }
+    }
+
+    return this.fetchGasSiteData(spreadsheetId, customGasUrl, cacheParam);
+  },
+
+  async submitForm(data: Record<string, any>, customFormGasUrl?: string, formId?: string): Promise<{ success: boolean }> {
+    const dbProvider = getDbProvider();
+    const supabaseClient = getSupabase();
+
+    if (dbProvider === 'SUPABASE' && supabaseClient) {
+      const { error } = await supabaseClient
+        .from('form_responses')
+        .insert([{ 
+          form_id: formId, 
+          payload: data,
+          created_at: new Date().toISOString()
+        }]);
+      
+      if (error) throw error;
+      return { success: true };
+    }
+
+    const defaultFormGasUrl = resolveConfigValue('VITE_DYNSITE_FORM_GAS_URL');
+    const formGasUrl = customFormGasUrl || defaultFormGasUrl;
+    if (!formGasUrl) {
+      throw new Error("VITE_DYNSITE_FORM_GAS_URL is not configured");
+    }
+
+    const payload = { ...data };
+    if (formId) payload.form_id = formId;
+
+    console.log("Submitting form to:", formGasUrl, "Payload:", payload);
+
+    const response = await fetch(formGasUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP Error: ${response.status}`);
+    }
+
+    const result = await response.json();
+    if (result.error) {
+      throw new Error(result.error);
+    }
+    
+    return result;
+  }
+};

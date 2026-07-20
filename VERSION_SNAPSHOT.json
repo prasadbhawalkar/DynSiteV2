@@ -1,0 +1,14 @@
+{
+  "version": "1.0.0",
+  "name": "Dynasite Base Version",
+  "timestamp": "2026-03-12T02:46:25Z",
+  "features": [
+    "Schema B (Table Schema) for Settings and Content",
+    "Dynamic Form Sections with Marker logic (e.g., ContactForm)",
+    "Time-Aware content and form fields (validFrom/validTo)",
+    "Google Analytics 4 Integration (react-ga4)",
+    "CORS-fixed Form Submissions (text/plain bridge)",
+    "Dynamic Navigation and Mobile-Responsive UI"
+  ],
+  "status": "Stable / Base Version"
+}
