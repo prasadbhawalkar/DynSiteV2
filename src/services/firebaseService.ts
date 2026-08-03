@@ -172,21 +172,23 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
 
   sheetNames.forEach(name => {
     const data = sheets[name];
-    if (!data || data.length === 0) return;
+    if (!data || !Array.isArray(data) || data.length === 0) return;
 
     // SCHEMA A: Key-Value (Settings & Form Fields)
     // First cell is "key", second is "value"
-    const firstCell = data[0][0] ? data[0][0].toString().trim().toLowerCase() : "";
-    const secondCell = data[0][1] ? data[0][1].toString().trim().toLowerCase() : "";
+    const firstRow = Array.isArray(data[0]) ? data[0] : [];
+    const firstCell = firstRow[0] ? firstRow[0].toString().trim().toLowerCase() : "";
+    const secondCell = firstRow[1] ? firstRow[1].toString().trim().toLowerCase() : "";
 
     if (firstCell === "key" && secondCell === "value") {
       let currentFormName: string | null = null;
-      const headers = data[0].map(h => h ? h.toString().toLowerCase() : "");
+      const headers = firstRow.map(h => h ? h.toString().toLowerCase() : "");
       
       const formFields: any[] = [];
       const forms: Record<string, any> = (dynsiteData.forms as any) || {};
 
       for (let i = 1; i < data.length; i++) {
+        if (!data[i] || !Array.isArray(data[i])) continue;
         const key = data[i][0];
         const value = data[i][1];
         const keyStr = key ? key.toString().trim() : "";
@@ -252,11 +254,20 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
     }
 
     // SCHEMA B: Content Page (Dynamic Header & Layout Detection)
-    let headerRowIndex = 6; // Default fallback to index 6
+    let headerRowIndex = -1;
     for (let i = 0; i < Math.min(data.length, 12); i++) {
-      if (data[i] && data[i][0] && data[i][0].toString().trim().toLowerCase() === "type") {
+      if (data[i] && Array.isArray(data[i]) && data[i][0] && data[i][0].toString().trim().toLowerCase() === "type") {
         headerRowIndex = i;
         break;
+      }
+    }
+
+    if (headerRowIndex === -1) {
+      if (data.length > 6 && Array.isArray(data[6])) {
+        headerRowIndex = 6;
+      } else {
+        headerRowIndex = data.findIndex(row => Array.isArray(row) && row.length > 0);
+        if (headerRowIndex === -1) headerRowIndex = 0;
       }
     }
 
@@ -273,7 +284,7 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
     // 1. Dynamic metadata extraction with robust error catching
     for (let i = 0; i < headerRowIndex; i++) {
       const row = data[i];
-      if (!row || row.length === 0) continue;
+      if (!row || !Array.isArray(row) || row.length === 0) continue;
       const rawKey = row[0] ? row[0].toString().trim() : "";
       const rawVal = row[1] ? row[1].toString().trim() : "";
       const lowerKey = rawKey.toLowerCase();
@@ -298,13 +309,14 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
     }
 
     // Legacy fallback
-    if (!header.siteName) header.siteName = data[0] ? (data[0][1] ? data[0][1].toString() : data[0][0].toString()) : "";
-    if (!header.pageTitle) header.pageTitle = data[1] ? (data[1][1] ? data[1][1].toString() : data[1][0].toString()) : "";
-    if (!header.description) header.description = data[2] ? (data[2][1] ? data[2][1].toString() : data[2][0].toString()) : "";
-    if (!header.logoUrl) header.logoUrl = data[3] ? (data[3][1] ? data[3][1].toString() : data[3][0].toString()) : "";
+    if (!header.siteName) header.siteName = data[0] && Array.isArray(data[0]) ? (data[0][1] ? data[0][1].toString() : (data[0][0] ? data[0][0].toString() : "")) : "";
+    if (!header.pageTitle) header.pageTitle = data[1] && Array.isArray(data[1]) ? (data[1][1] ? data[1][1].toString() : (data[1][0] ? data[1][0].toString() : "")) : "";
+    if (!header.description) header.description = data[2] && Array.isArray(data[2]) ? (data[2][1] ? data[2][1].toString() : (data[2][0] ? data[2][0].toString() : "")) : "";
+    if (!header.logoUrl) header.logoUrl = data[3] && Array.isArray(data[3]) ? (data[3][1] ? data[3][1].toString() : (data[3][0] ? data[3][0].toString() : "")) : "";
 
     // 2. Identify column indexes
-    const headers = data[headerRowIndex].map(h => h ? h.toString().trim().toLowerCase() : "");
+    const headerRow = (data[headerRowIndex] && Array.isArray(data[headerRowIndex])) ? data[headerRowIndex] : [];
+    const headers = headerRow.map(h => h ? h.toString().trim().toLowerCase() : "");
     const colIndices = {
       type: headers.indexOf("type"),
       content: headers.indexOf("content"),
@@ -429,6 +441,7 @@ export const firebaseService = {
     try {
       const db = await getFirestoreDb();
       const { doc, getDoc } = await import("firebase/firestore");
+      const targetCollection = "site_configs";
 
       // Helper function to prevent infinite hangs on Firestore calls
       const runWithTimeout = <T>(promise: Promise<T>, timeoutMs: number, errorMessage: string): Promise<T> => {
@@ -444,25 +457,14 @@ export const firebaseService = {
         });
       };
 
-      // We support both "site_configs" and "siteConfigs" collections for robust fallback
-      let docSnap;
-      try {
-        docSnap = await runWithTimeout(
-          getDoc(doc(db, "site_configs", spreadsheetId)),
-          5000,
-          "Database request timed out after 5 seconds while accessing collection 'site_configs'"
-        );
-      } catch (firstError) {
-        console.warn("First fallback fetch from 'site_configs' failed or timed out. Trying 'siteConfigs'...", firstError);
-        docSnap = await runWithTimeout(
-          getDoc(doc(db, "siteConfigs", spreadsheetId)),
-          5000,
-          "Database request timed out after 5 seconds while accessing collection 'siteConfigs'"
-        );
-      }
-      
-      if (!docSnap.exists()) {
-        throw new Error(`No site configuration document found in Firestore with ID/spreadsheetId: ${spreadsheetId}`);
+      const docSnap = await runWithTimeout(
+        getDoc(doc(db, targetCollection, spreadsheetId)),
+        5000,
+        `Database request timed out after 5 seconds while accessing collection '${targetCollection}' document '${spreadsheetId}'`
+      );
+
+      if (!docSnap || !docSnap.exists()) {
+        throw new Error(`No site configuration document found in Firestore (${targetCollection}/${spreadsheetId})`);
       }
 
       const docData = docSnap.data();
@@ -515,7 +517,7 @@ export const firebaseService = {
         sheetsData = docData.sheets;
       } else {
         // Filter out metadata keys from root level
-        const EXCLUDED_KEYS = ['id', 'spreadsheetId', 'spreadsheet_id', 'updatedAt', 'updated_at', 'config_json', 'created_at', 'createdAt', 'data', 'sheetOrder', 'sheet_order'];
+        const EXCLUDED_KEYS = ['id', 'spreadsheetId', 'site_spreadsheetId', 'spreadsheet_id', 'updatedAt', 'updated_at', 'config_json', 'created_at', 'createdAt', 'data', 'sheetOrder', 'sheet_order'];
         Object.keys(docData).forEach(key => {
           if (!EXCLUDED_KEYS.includes(key)) {
             sheetsData[key] = docData[key];
@@ -546,5 +548,59 @@ export const firebaseService = {
       console.error("Error fetching site configuration from Firestore:", error);
       throw error;
     }
+  },
+
+  async saveSiteDataToFirestore(spreadsheetId: string, data: DynsiteData): Promise<void> {
+    const db = await getFirestoreDb();
+    const { doc, setDoc } = await import("firebase/firestore");
+    const docRef = doc(db, "site_configs", spreadsheetId);
+    await setDoc(docRef, {
+      spreadsheetId,
+      site_spreadsheetId: spreadsheetId,
+      config_json: data,
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+  },
+
+  async fetchTenantsFromFirestore(): Promise<any[]> {
+    try {
+      const db = await getFirestoreDb();
+      const { collection, getDocs } = await import("firebase/firestore");
+      const snap = await getDocs(collection(db, "tenant_registry"));
+      const tenants: any[] = [];
+      snap.forEach(d => {
+        const data = d.data();
+        tenants.push({ 
+          id: d.id, 
+          ...data,
+          tenantName: data.site_Title || data.tenantName || data.name || 'Unnamed Tenant',
+          site_Title: data.site_Title || data.tenantName || data.name || 'Unnamed Tenant',
+          spreadsheetId: data.site_spreadsheetId || data.spreadsheetId || data.sheetId || '',
+          site_spreadsheetId: data.site_spreadsheetId || data.spreadsheetId || data.sheetId || ''
+        });
+      });
+      return tenants;
+    } catch (e) {
+      console.warn("Failed to fetch tenant registry from Firestore, fallback to local registry:", e);
+      return [];
+    }
+  },
+
+  async saveTenantToFirestore(tenant: any): Promise<void> {
+    const db = await getFirestoreDb();
+    const { doc, setDoc } = await import("firebase/firestore");
+    const docRef = doc(db, "tenant_registry", tenant.id);
+    await setDoc(docRef, {
+      ...tenant,
+      site_Title: tenant.tenantName || tenant.site_Title || '',
+      site_spreadsheetId: tenant.spreadsheetId || tenant.site_spreadsheetId || '',
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+  },
+
+  async deleteTenantFromFirestore(tenantId: string): Promise<void> {
+    const db = await getFirestoreDb();
+    const { doc, deleteDoc } = await import("firebase/firestore");
+    await deleteDoc(doc(db, "tenant_registry", tenantId));
   }
 };

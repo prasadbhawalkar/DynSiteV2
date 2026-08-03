@@ -2,6 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Menu, X, ChevronDown } from 'lucide-react';
 import { DynpageData, DynsiteData } from '../types';
+import { AdminConsoleTrigger } from './admin/AdminConsoleTrigger';
 import { 
   resolveImageUrl, 
   NavigationNode, 
@@ -34,6 +35,8 @@ interface HeaderProps {
   mobileBtnInactive: string;
   headerLogoPlaceholder: string;
   handleNavClick: (node: NavigationNode) => void;
+  onOpenAdminConsole?: () => void;
+  activeTenantName?: string;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -59,6 +62,8 @@ export const Header: React.FC<HeaderProps> = ({
   mobileBtnInactive,
   headerLogoPlaceholder,
   handleNavClick,
+  onOpenAdminConsole,
+  activeTenantName,
 }) => {
   return (
     <>
@@ -82,64 +87,73 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
             {/* Desktop Nav */}
-            <nav className="hidden md:flex items-center gap-1">
-              {navTree.map(node => {
-                const hasChildren = node.children.length > 0;
-                const isParentActive = currentPage === node.fullPath || node.children.some(c => c.fullPath === currentPage);
-                
-                return (
-                  <div 
-                    key={node.name}
-                    className="relative group"
-                    onMouseEnter={() => setActiveDropdown(node.name)}
-                    onMouseLeave={() => setActiveDropdown(null)}
-                  >
-                    <button
-                      onClick={() => handleNavClick(node)}
-                      className={`px-4 py-2 rounded-full text-sm font-semibold transition-all flex items-center gap-1.5 ${
-                        isParentActive 
-                          ? navActiveBtn 
-                          : navInactiveBtn
-                      }`}
+            <div className="hidden md:flex items-center gap-3">
+              <nav className="flex items-center gap-1">
+                {navTree.map(node => {
+                  const hasChildren = node.children.length > 0;
+                  const isParentActive = currentPage === node.fullPath || node.children.some(c => c.fullPath === currentPage);
+                  
+                  return (
+                    <div 
+                      key={node.name}
+                      className="relative group"
+                      onMouseEnter={() => setActiveDropdown(node.name)}
+                      onMouseLeave={() => setActiveDropdown(null)}
                     >
-                      {node.name}
-                      {hasChildren && <ChevronDown size={14} className={`opacity-70 transition-transform duration-200 ${activeDropdown === node.name ? 'rotate-180' : ''}`} />}
-                    </button>
+                      <button
+                        onClick={() => handleNavClick(node)}
+                        className={`px-4 py-2 rounded-full text-sm font-semibold transition-all flex items-center gap-1.5 ${
+                          isParentActive 
+                            ? navActiveBtn 
+                            : navInactiveBtn
+                        }`}
+                      >
+                        {node.name}
+                        {hasChildren && <ChevronDown size={14} className={`opacity-70 transition-transform duration-200 ${activeDropdown === node.name ? 'rotate-180' : ''}`} />}
+                      </button>
 
-                    {/* Dropdown Menu */}
-                    <AnimatePresence>
-                      {hasChildren && activeDropdown === node.name && (
-                        <motion.div
-                          initial={{ opacity: 0, y: 8, scale: 0.95 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                          transition={{ duration: 0.15, ease: "easeOut" }}
-                          className={getDropdownMenuClass(pageTheme)}
-                        >
-                          {node.children.map(child => {
-                            const isChildActive = currentPage === child.fullPath;
-                            const childBtnClass = getChildBtnClass(pageTheme, isChildActive);
+                      {/* Dropdown Menu */}
+                      <AnimatePresence>
+                        {hasChildren && activeDropdown === node.name && (
+                          <motion.div
+                            initial={{ opacity: 0, y: 8, scale: 0.95 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                            transition={{ duration: 0.15, ease: "easeOut" }}
+                            className={getDropdownMenuClass(pageTheme)}
+                          >
+                            {node.children.map(child => {
+                              const isChildActive = currentPage === child.fullPath;
+                              const childBtnClass = getChildBtnClass(pageTheme, isChildActive);
 
-                            return (
-                              <button
-                                key={child.fullPath}
-                                onClick={() => {
-                                  setCurrentPage(child.fullPath);
-                                  setActiveDropdown(null);
-                                }}
-                                className={childBtnClass}
-                              >
-                                {child.name}
-                              </button>
-                            );
-                          })}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                );
-              })}
-            </nav>
+                              return (
+                                <button
+                                  key={child.fullPath}
+                                  onClick={() => {
+                                    setCurrentPage(child.fullPath);
+                                    setActiveDropdown(null);
+                                  }}
+                                  className={childBtnClass}
+                                >
+                                  {child.name}
+                                </button>
+                              );
+                            })}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  );
+                })}
+              </nav>
+
+              {onOpenAdminConsole && (
+                <AdminConsoleTrigger 
+                  onOpen={onOpenAdminConsole} 
+                  activeTenantName={activeTenantName}
+                />
+              )}
+            </div>
 
             {/* Mobile Menu Toggle */}
             <button 

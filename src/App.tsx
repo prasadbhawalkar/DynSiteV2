@@ -1,13 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import ReactGA from 'react-ga4';
 import { DynsiteData, DynpageData } from './types';
 import { dynsiteService } from './services/dynasiteService';
+import { firebaseService } from './services/firebaseService';
+import { tenantService } from './services/tenantService';
+import { TenantRecord } from './types/tenant';
+import { AdminConsoleModal } from './components/admin/AdminConsoleModal';
+import { TenantStatusBanner } from './components/status/TenantStatusBanner';
+import { ConfigErrorView } from './components/status/ConfigErrorView';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { Footer } from './components/Footer';
 import { ContentRenderer } from './components/ContentRenderer';
 import { MOCK_DYNSITE_DATA } from './constants/mockData';
-import { Loader2, AlertCircle, Info } from 'lucide-react';
+import { useSeoMetaData } from './hooks/useSeoMetaData';
+import { Loader2, AlertCircle } from 'lucide-react';
 import { 
   isValidDate, 
   buildNavTree, 
@@ -37,6 +44,11 @@ export default function App() {
   const [expandedMobileMenus, setExpandedMobileMenus] = useState<Record<string, boolean>>({});
   const [dataSource, setDataSource] = useState<string>('Mock');
   const [fetchError, setFetchError] = useState<string | null>(null);
+
+  // Multi-Tenant Admin & Resolution State
+  const [isAdminConsoleOpen, setIsAdminConsoleOpen] = useState(false);
+  const [activeTenant, setActiveTenant] = useState<TenantRecord | null>(null);
+  const [tenantWarning, setTenantWarning] = useState<string | null>(null);
 
   const isDebug = params.get('debug') === 'true';
 
@@ -102,203 +114,156 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [siteData]);
 
-  useEffect(() => {
-    const loadData = async () => {
-      setLoading(true);
-      setError(null);
-      setFetchError(null);
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    setFetchError(null);
 
-      // 0. Force Mock Data if enabled
-      if (forceMockData) {
-        console.log("Forcing mock data as per VITE_FORCE_MOCK_DATA...");
-        const processedMock = dynsiteService.processSiteData(MOCK_DYNSITE_DATA);
-        setSiteData(processedMock);
-        setDebugData(processedMock);
-        setCurrentPage(urlPageParam || processedMock.homePage || 'Home');
-        setIsDemoMode(true);
-        setDataSource('Mock');
-        setLoading(false);
-        return;
-      }
+    // 0. Force Mock Data if enabled
+    if (forceMockData) {
+      console.log("Forcing mock data as per VITE_FORCE_MOCK_DATA...");
+      const processedMock = dynsiteService.processSiteData(MOCK_DYNSITE_DATA);
+      setSiteData(processedMock);
+      setDebugData(processedMock);
+      setCurrentPage(urlPageParam || processedMock.homePage || 'Home');
+      setIsDemoMode(true);
+      setDataSource('Mock');
+      setLoading(false);
+      return;
+    }
 
-      try {
-        // 1. Try static data first if enabled
-        if (useStaticData) {
-          console.log("Fetching static data...");
-          const response = await fetch('/site-data.json');
-          if (response.ok) {
-            const data = await response.json();
-            if (data && data.pages) {
-              const processedData = dynsiteService.processSiteData(data);
+    // 1. Resolve Multi-Tenant Registry & Route Active Tenant
+    try {
+      const allTenants = await tenantService.getAllTenants();
+      const { tenant: resolvedTenant, isValid: isTenantValid, statusReason } = tenantService.resolveActiveTenant(window.location.href, allTenants);
+
+      if (resolvedTenant) {
+        setActiveTenant(resolvedTenant);
+        if (!isTenantValid) {
+          setTenantWarning(statusReason);
+        } else {
+          setTenantWarning(null);
+        }
+
+        // Route active tenant from registry
+        if (resolvedTenant.spreadsheetId) {
+          // 1. Primary: Load from Firestore collection 'site_configs', document ID = site_spreadsheetId
+          try {
+            console.log(`[Multi-Tenant] Loading tenant '${resolvedTenant.tenantName}' from Firestore collection 'site_configs', doc '${resolvedTenant.spreadsheetId}'...`);
+            const fbData = await firebaseService.fetchSiteDataFromFirestore(resolvedTenant.spreadsheetId);
+            if (fbData && fbData.pages) {
+              const processedData = dynsiteService.processSiteData(fbData);
               setSiteData(processedData);
               setDebugData(processedData);
               setCurrentPage(urlPageParam || processedData.homePage || 'Home');
               setIsDemoMode(false);
-              setDataSource('Static');
+              setDataSource(`Firebase site_configs (${resolvedTenant.spreadsheetId})`);
               setLoading(false);
               return;
             }
+          } catch (fbErr: any) {
+            console.warn(`[Multi-Tenant] Firestore fetch from site_configs failed for tenant '${resolvedTenant.tenantName}':`, fbErr);
           }
-        }
 
-        // 2. Try live fetch
-        const dbProvider = getDbProvider();
-        const hasRequiredConfig = isDbConfigValid(dbProvider, spreadsheetId, gasUrl);
-
-        if (hasRequiredConfig) {
-          console.log(`Fetching live data from ${dbProvider}...`);
-          const cacheUrlParam = params.get('cache');
-          const data = await dynsiteService.fetchSiteData(spreadsheetId, gasUrl, cacheUrlParam);
-          if (data && (data as any).error) throw new Error((data as any).error);
-          
-           if (data && data.pages) {
-            setSiteData(data);
-            setDebugData(data);
-            setCurrentPage(urlPageParam || data.homePage || 'Home');
-            setIsDemoMode(false);
-            setDataSource(data._source || getProviderFriendlyName(dbProvider));
-            const providerError = getProviderError(data, dbProvider);
-            if (providerError) {
-              setFetchError(providerError);
+          // 2. Secondary (if dataSource === 'SPREADSHEET'): Try live tenant spreadsheet fetch
+          if (resolvedTenant.dataSource === 'SPREADSHEET') {
+            try {
+              console.log(`[Multi-Tenant] Loading tenant '${resolvedTenant.tenantName}' from Spreadsheet ID '${resolvedTenant.spreadsheetId}'...`);
+              const cacheUrlParam = params.get('cache');
+              const sheetData = await dynsiteService.fetchSiteData(resolvedTenant.spreadsheetId, gasUrl, cacheUrlParam);
+              if (sheetData && sheetData.pages) {
+                const processedData = dynsiteService.processSiteData(sheetData);
+                setSiteData(processedData);
+                setDebugData(processedData);
+                setCurrentPage(urlPageParam || processedData.homePage || 'Home');
+                setIsDemoMode(false);
+                setDataSource(`Spreadsheet (${resolvedTenant.tenantName})`);
+                setLoading(false);
+                return;
+              }
+            } catch (sheetErr: any) {
+              console.warn(`[Multi-Tenant] Spreadsheet fetch failed for tenant '${resolvedTenant.tenantName}':`, sheetErr);
             }
+          }
+
+          // Do NOT render from default VITE_DYNSITE_SPREADSHEET_ID data source for registry tenants
+          setError(`Could not load configuration for tenant "${resolvedTenant.tenantName}" (ID: ${resolvedTenant.spreadsheetId}) from Firestore collection 'site_configs'.`);
+          setLoading(false);
+          return;
+        }
+      }
+    } catch (tenantErr) {
+      console.warn("Multi-Tenant resolution encountered error, continuing to standard config:", tenantErr);
+    }
+
+    try {
+      // 2. Try static data first if enabled
+      if (useStaticData) {
+        console.log("Fetching static data...");
+        const response = await fetch('/site-data.json');
+        if (response.ok) {
+          const data = await response.json();
+          if (data && data.pages) {
+            const processedData = dynsiteService.processSiteData(data);
+            setSiteData(processedData);
+            setDebugData(processedData);
+            setCurrentPage(urlPageParam || processedData.homePage || 'Home');
+            setIsDemoMode(false);
+            setDataSource('Static');
             setLoading(false);
             return;
           }
-        } else {
-          console.warn("Live sync configuration is missing. spreadsheetId:", spreadsheetId, "dbProvider:", dbProvider);
         }
-      } catch (err: any) {
-        console.warn("Spreadsheet live sync is currently offline or pending configuration. Falling back to local/cached data.", err);
-        setFetchError(err?.message || String(err));
       }
 
-      // 3. Fallback to Mock Data
-      console.log("Using mock data fallback");
-      const processedFallback = dynsiteService.processSiteData(MOCK_DYNSITE_DATA);
-      setSiteData(processedFallback);
-      setDebugData(processedFallback);
-      setCurrentPage(urlPageParam || processedFallback.homePage || 'Home');
-      setIsDemoMode(true);
-      setDataSource('Mock');
-      setLoading(false);
-    };
+      // 3. Try standard live fetch
+      const dbProvider = getDbProvider();
+      const hasRequiredConfig = isDbConfigValid(dbProvider, spreadsheetId, gasUrl);
 
+      if (hasRequiredConfig) {
+        console.log(`Fetching live data from ${dbProvider}...`);
+        const cacheUrlParam = params.get('cache');
+        const data = await dynsiteService.fetchSiteData(spreadsheetId, gasUrl, cacheUrlParam);
+        if (data && (data as any).error) throw new Error((data as any).error);
+        
+        if (data && data.pages) {
+          setSiteData(data);
+          setDebugData(data);
+          setCurrentPage(urlPageParam || data.homePage || 'Home');
+          setIsDemoMode(false);
+          setDataSource(data._source || getProviderFriendlyName(dbProvider));
+          const providerError = getProviderError(data, dbProvider);
+          if (providerError) {
+            setFetchError(providerError);
+          }
+          setLoading(false);
+          return;
+        }
+      } else {
+        console.warn("Live sync configuration is missing. spreadsheetId:", spreadsheetId, "dbProvider:", dbProvider);
+      }
+    } catch (err: any) {
+      console.warn("Spreadsheet live sync is currently offline or pending configuration. Falling back to local/cached data.", err);
+      setFetchError(err?.message || String(err));
+    }
+
+    // 4. Fallback to Mock Data
+    console.log("Using mock data fallback");
+    const processedFallback = dynsiteService.processSiteData(MOCK_DYNSITE_DATA);
+    setSiteData(processedFallback);
+    setDebugData(processedFallback);
+    setCurrentPage(urlPageParam || processedFallback.homePage || 'Home');
+    setIsDemoMode(true);
+    setDataSource('Mock');
+    setLoading(false);
+  }, [spreadsheetId, gasUrl, useStaticData, forceMockData, urlPageParam]);
+
+  useEffect(() => {
     loadData();
-  }, [spreadsheetId, gasUrl, useStaticData, forceMockData]);
+  }, [loadData]);
 
   // Inject JSON-LD Schema for SEO/GEO and update browser/document title
-  useEffect(() => {
-    if (!siteData) return;
-
-    const pageData = siteData.pages[currentPage];
-    if (!pageData) return;
-
-    // Dynamically update document & browser tab title
-    const siteName = pageData.header.siteName ? pageData.header.siteName.trim() : "";
-    const pageTitle = pageData.header.pageTitle ? pageData.header.pageTitle.trim() : "";
-    if (siteName && pageTitle && siteName !== pageTitle) {
-      document.title = `${siteName} | ${pageTitle}`;
-    } else if (siteName) {
-      document.title = siteName;
-    } else if (pageTitle) {
-      document.title = pageTitle;
-    }
-
-    // Google Site Verification Dynamic Insertion
-    const verificationId = resolveConfigValue('VITE_GOOGLE_SITE_VERIFICATION');
-    let verificationMeta: HTMLMetaElement | null = null;
-    if (verificationId) {
-      verificationMeta = document.createElement('meta');
-      verificationMeta.name = 'google-site-verification';
-      verificationMeta.content = verificationId;
-      document.head.appendChild(verificationMeta);
-    }
-
-    // Dynamic Meta Description Action
-    let metaDesc: HTMLMetaElement | null = null;
-    if (pageData.header.description) {
-      metaDesc = document.createElement('meta');
-      metaDesc.name = 'description';
-      metaDesc.content = pageData.header.description;
-      document.head.appendChild(metaDesc);
-    }
-
-    // Dynamic Open Graph Optimization
-    let ogTitle: HTMLMetaElement | null = null;
-    let ogDesc: HTMLMetaElement | null = null;
-
-    ogTitle = document.createElement('meta');
-    ogTitle.setAttribute('property', 'og:title');
-    ogTitle.content = pageTitle || siteName;
-    document.head.appendChild(ogTitle);
-
-    if (pageData.header.description) {
-      ogDesc = document.createElement('meta');
-      ogDesc.setAttribute('property', 'og:description');
-      ogDesc.content = pageData.header.description;
-      document.head.appendChild(ogDesc);
-    }
-
-    const schemas: any[] = [
-      {
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        "name": pageData.header.pageTitle,
-        "description": pageData.header.description,
-        "publisher": {
-          "@type": "Organization",
-          "name": pageData.header.siteName,
-          "logo": pageData.header.logoUrl
-        }
-      }
-    ];
-
-    // Add FAQPage schema if there are collapsible items
-    const collapsibles = pageData.content.filter(item => item.type === 'Collapsible');
-    if (collapsibles.length > 0) {
-      schemas.push({
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": collapsibles.map(item => ({
-          "@type": "Question",
-          "name": item.ctaLabel || "Question",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": item.content
-          }
-        }))
-      });
-    }
-
-    const scripts: HTMLScriptElement[] = [];
-    schemas.forEach(schema => {
-      const script = document.createElement('script');
-      script.type = 'application/ld+json';
-      script.text = JSON.stringify(schema);
-      document.head.appendChild(script);
-      scripts.push(script);
-    });
-
-    return () => {
-      scripts.forEach(script => {
-        if (document.head.contains(script)) {
-          document.head.removeChild(script);
-        }
-      });
-      if (verificationMeta && document.head.contains(verificationMeta)) {
-        document.head.removeChild(verificationMeta);
-      }
-      if (metaDesc && document.head.contains(metaDesc)) {
-        document.head.removeChild(metaDesc);
-      }
-      if (ogTitle && document.head.contains(ogTitle)) {
-        document.head.removeChild(ogTitle);
-      }
-      if (ogDesc && document.head.contains(ogDesc)) {
-        document.head.removeChild(ogDesc);
-      }
-    };
-  }, [siteData, currentPage]);
+  useSeoMetaData(siteData, currentPage);
 
   // If current page is not valid, fallback to first available valid page
   useEffect(() => {
@@ -358,23 +323,7 @@ export default function App() {
   }
 
   if (error || !siteData || !siteData.pages) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50">
-        <div className="max-w-md w-full bg-white p-8 rounded-2xl shadow-xl border border-red-100 text-center">
-          <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-6">
-            <Info size={32} />
-          </div>
-          <h2 className="text-2xl font-bold text-slate-900 mb-4">Configuration Required</h2>
-          <p className="text-slate-600 mb-8 leading-relaxed">
-            {error || "Please configure your environment variables to connect to your Google Spreadsheet."}
-          </p>
-          <div className="p-4 bg-slate-50 rounded-xl text-left text-xs font-mono text-slate-500 overflow-x-auto">
-            VITE_DYNSITE_GAS_URL<br/>
-            VITE_DYNSITE_SPREADSHEET_ID
-          </div>
-        </div>
-      </div>
-    );
+    return <ConfigErrorView error={error} />;
   }
 
   // Prevent entire site rendering if the Home page has valid from/to dates and is currently invalid
@@ -490,7 +439,12 @@ export default function App() {
         mobileBtnInactive={mobileBtnInactive}
         headerLogoPlaceholder={headerLogoPlaceholder}
         handleNavClick={handleNavClick}
+        onOpenAdminConsole={() => setIsAdminConsoleOpen(true)}
+        activeTenantName={activeTenant?.tenantName}
       />
+
+      {/* Tenant Validity Status Banner */}
+      <TenantStatusBanner warningMessage={tenantWarning} />
 
       {/* Hero Section */}
       <Hero
@@ -522,6 +476,21 @@ export default function App() {
         navTree={navTree}
         footerClass={footerClass}
         handleNavClick={handleNavClick}
+      />
+
+      {/* Admin Console Modal */}
+      <AdminConsoleModal
+        isOpen={isAdminConsoleOpen}
+        onClose={() => setIsAdminConsoleOpen(false)}
+        activeTenantId={activeTenant?.id}
+        onSelectTenant={(selected) => {
+          const newParams = new URLSearchParams(window.location.search);
+          newParams.set('tenant', selected.id);
+          window.history.pushState({}, '', `${window.location.pathname}?${newParams.toString()}`);
+          setIsAdminConsoleOpen(false);
+          loadData();
+        }}
+        onRefreshSiteData={loadData}
       />
     </div>
   );

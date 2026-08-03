@@ -1,0 +1,236 @@
+import React from 'react';
+import { 
+  Edit2, 
+  Trash2, 
+  ArrowRightLeft, 
+  Database, 
+  FileSpreadsheet, 
+  ExternalLink, 
+  Copy, 
+  RefreshCw,
+  Clock,
+  AlertCircle,
+  CheckCircle2,
+  Check
+} from 'lucide-react';
+import { TenantRecord } from '../../types/tenant';
+
+interface TenantTableProps {
+  tenants: TenantRecord[];
+  activeTenantId?: string;
+  syncingTenantId: string | null;
+  syncDirection: 'SPREADSHEET_TO_FIREBASE' | 'FIREBASE_TO_SPREADSHEET' | null;
+  copiedId: string | null;
+  onSelectTenant?: (tenant: TenantRecord) => void;
+  onEditTenant: (tenant: TenantRecord) => void;
+  onDeleteTenant: (tenant: TenantRecord) => void;
+  onToggleDataSource: (tenant: TenantRecord) => void;
+  onCopySpreadsheetToFirebase: (tenant: TenantRecord) => void;
+  onCopyFirebaseToSpreadsheet: (tenant: TenantRecord) => void;
+  onCopyText: (text: string, id: string) => void;
+  getValidityBadge: (tenant: TenantRecord) => React.ReactNode;
+}
+
+export const TenantTable: React.FC<TenantTableProps> = ({
+  tenants,
+  activeTenantId,
+  syncingTenantId,
+  syncDirection,
+  copiedId,
+  onSelectTenant,
+  onEditTenant,
+  onDeleteTenant,
+  onToggleDataSource,
+  onCopySpreadsheetToFirebase,
+  onCopyFirebaseToSpreadsheet,
+  onCopyText,
+  getValidityBadge
+}) => {
+  if (tenants.length === 0) {
+    return (
+      <div className="p-12 text-center text-slate-400">
+        <p className="font-medium">No tenants match your search filter.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-xs sm:text-sm">
+        <thead className="bg-slate-100 dark:bg-slate-800/60 text-slate-500 uppercase tracking-wider text-[11px] border-b border-slate-200 dark:border-slate-800">
+          <tr>
+            <th className="p-4 font-bold">Tenant Name & ID</th>
+            <th className="p-4 font-bold">Matched URL / Search Param</th>
+            <th className="p-4 font-bold">Data Source Flag</th>
+            <th className="p-4 font-bold">Spreadsheet / Collection ID</th>
+            <th className="p-4 font-bold">Validity Window</th>
+            <th className="p-4 font-bold text-right">Actions & Sync</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+          {tenants.map((tenant) => {
+            const isActive = activeTenantId === tenant.id;
+            const isSyncing = syncingTenantId === tenant.id;
+
+            return (
+              <tr 
+                key={tenant.id}
+                className={`hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors ${
+                  isActive ? 'bg-indigo-50/60 dark:bg-indigo-950/20' : ''
+                }`}
+              >
+                {/* Tenant Name */}
+                <td className="p-4">
+                  <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    {tenant.tenantName}
+                    {isActive && (
+                      <span className="text-[10px] bg-indigo-600 text-white font-semibold px-2 py-0.5 rounded-full">
+                        ACTIVE
+                      </span>
+                    )}
+                  </div>
+                  <div className="font-mono text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
+                    id: {tenant.id}
+                    <button 
+                      onClick={() => onCopyText(tenant.id, `id-${tenant.id}`)}
+                      className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                      title="Copy ID"
+                    >
+                      {copiedId === `id-${tenant.id}` ? <Check size={12} className="text-emerald-500"/> : <Copy size={12}/>}
+                    </button>
+                  </div>
+                  {tenant.description && (
+                    <p className="text-[11px] text-slate-500 mt-1 italic">{tenant.description}</p>
+                  )}
+                </td>
+
+                {/* Tenant URL / Search Param */}
+                <td className="p-4">
+                  <span className="font-mono text-xs px-2.5 py-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-indigo-600 dark:text-indigo-400 font-semibold">
+                    {tenant.tenantUrl}
+                  </span>
+                  <div className="mt-1">
+                    {onSelectTenant && (
+                      <button
+                        onClick={() => onSelectTenant(tenant)}
+                        className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1"
+                      >
+                        Switch To Tenant <ExternalLink size={10} />
+                      </button>
+                    )}
+                  </div>
+                </td>
+
+                {/* Data Source Toggle Flag */}
+                <td className="p-4">
+                  <div className="flex flex-col gap-1.5">
+                    <button
+                      onClick={() => onToggleDataSource(tenant)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                        tenant.dataSource === 'FIREBASE'
+                          ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800 shadow-sm'
+                          : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 shadow-sm'
+                      }`}
+                      title="Click to toggle data source"
+                    >
+                      {tenant.dataSource === 'FIREBASE' ? (
+                        <>
+                          <Database size={14} className="text-amber-500" />
+                          <span>Firebase Firestore</span>
+                        </>
+                      ) : (
+                        <>
+                          <FileSpreadsheet size={14} className="text-emerald-500" />
+                          <span>Google Spreadsheet</span>
+                        </>
+                      )}
+                      <ArrowRightLeft size={12} className="opacity-60 ml-1" />
+                    </button>
+                  </div>
+                </td>
+
+                {/* Spreadsheet ID / Collection ID */}
+                <td className="p-4 font-mono text-xs space-y-1">
+                  <div className="flex items-center gap-1.5">
+                    <FileSpreadsheet size={13} className="text-emerald-600 shrink-0" />
+                    <span className="truncate max-w-[160px]" title={tenant.spreadsheetId}>
+                      {tenant.spreadsheetId || 'None'}
+                    </span>
+                    {tenant.spreadsheetId && (
+                      <button 
+                        onClick={() => onCopyText(tenant.spreadsheetId, `sheet-${tenant.id}`)}
+                        className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                        title="Copy Sheet/Collection ID"
+                      >
+                        {copiedId === `sheet-${tenant.id}` ? <Check size={12} className="text-emerald-500"/> : <Copy size={12}/>}
+                      </button>
+                    )}
+                  </div>
+                </td>
+
+                {/* Validity Window */}
+                <td className="p-4 space-y-1">
+                  {getValidityBadge(tenant)}
+                  <div className="text-[11px] text-slate-400 dark:text-slate-500 font-mono">
+                    {tenant.validFrom || '∞'} &rarr; {tenant.validTo || '∞'}
+                  </div>
+                </td>
+
+                {/* Actions & Sync Buttons */}
+                <td className="p-4 text-right">
+                  <div className="flex items-center justify-end gap-1.5">
+                    {/* Copy Sheet -> Firebase */}
+                    <button
+                      onClick={() => onCopySpreadsheetToFirebase(tenant)}
+                      disabled={isSyncing || !tenant.spreadsheetId}
+                      className="p-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 rounded-xl transition-colors disabled:opacity-40"
+                      title="Copy Sheet data into Firebase Firestore"
+                    >
+                      {isSyncing && syncDirection === 'SPREADSHEET_TO_FIREBASE' ? (
+                        <RefreshCw size={15} className="animate-spin text-emerald-600" />
+                      ) : (
+                        <FileSpreadsheet size={15} />
+                      )}
+                    </button>
+
+                    {/* Copy Firebase -> Sheet */}
+                    <button
+                      onClick={() => onCopyFirebaseToSpreadsheet(tenant)}
+                      disabled={isSyncing || !tenant.spreadsheetId}
+                      className="p-2 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 rounded-xl transition-colors disabled:opacity-40"
+                      title="Copy Firebase Firestore data into Google Spreadsheet"
+                    >
+                      {isSyncing && syncDirection === 'FIREBASE_TO_SPREADSHEET' ? (
+                        <RefreshCw size={15} className="animate-spin text-amber-600" />
+                      ) : (
+                        <Database size={15} />
+                      )}
+                    </button>
+
+                    {/* Edit */}
+                    <button
+                      onClick={() => onEditTenant(tenant)}
+                      className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
+                      title="Edit Tenant Configuration"
+                    >
+                      <Edit2 size={15} />
+                    </button>
+
+                    {/* Delete */}
+                    <button
+                      onClick={() => onDeleteTenant(tenant)}
+                      className="p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl transition-colors"
+                      title="Delete Tenant"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+};

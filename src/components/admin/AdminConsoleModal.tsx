@@ -1,0 +1,343 @@
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { 
+  Building2, 
+  Plus, 
+  Search, 
+  X, 
+  Database, 
+  FileSpreadsheet, 
+  CheckCircle2, 
+  AlertCircle, 
+  RefreshCw,
+  Clock
+} from 'lucide-react';
+import { TenantRecord, DataSourceType } from '../../types/tenant';
+import { tenantService } from '../../services/tenantService';
+import { TenantTable } from './TenantTable';
+import { TenantFormModal } from './TenantFormModal';
+
+interface AdminConsoleModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  activeTenantId?: string;
+  onSelectTenant?: (tenant: TenantRecord) => void;
+  onRefreshSiteData?: () => void;
+}
+
+export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
+  isOpen,
+  onClose,
+  activeTenantId,
+  onSelectTenant,
+  onRefreshSiteData
+}) => {
+  const [tenants, setTenants] = useState<TenantRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  
+  // CRUD Form State
+  const [isEditing, setIsEditing] = useState(false);
+  const [editingTenant, setEditingTenant] = useState<Partial<TenantRecord>>({
+    id: '',
+    tenantName: '',
+    tenantUrl: '',
+    spreadsheetId: '',
+    dataSource: 'SPREADSHEET',
+    validFrom: new Date().toISOString().split('T')[0],
+    validTo: '2030-12-31',
+    active: true,
+    description: ''
+  });
+
+  // Copy/Sync Log State
+  const [syncingTenantId, setSyncingTenantId] = useState<string | null>(null);
+  const [syncDirection, setSyncDirection] = useState<'SPREADSHEET_TO_FIREBASE' | 'FIREBASE_TO_SPREADSHEET' | null>(null);
+  const [syncMessage, setSyncMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      loadTenants();
+    }
+  }, [isOpen]);
+
+  const loadTenants = async () => {
+    setLoading(true);
+    const data = await tenantService.getAllTenants();
+    setTenants(data);
+    setLoading(false);
+  };
+
+  const handleOpenAddForm = () => {
+    const nextId = `tenant-${Date.now().toString(36)}`;
+    setEditingTenant({
+      id: nextId,
+      tenantName: '',
+      tenantUrl: '',
+      spreadsheetId: '',
+      dataSource: 'SPREADSHEET',
+      validFrom: new Date().toISOString().split('T')[0],
+      validTo: '2030-12-31',
+      active: true,
+      description: ''
+    });
+    setIsEditing(true);
+  };
+
+  const handleOpenEditForm = (tenant: TenantRecord) => {
+    setEditingTenant({ ...tenant });
+    setIsEditing(true);
+  };
+
+  const handleSaveTenant = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTenant.tenantName || !editingTenant.tenantUrl) {
+      setSyncMessage({ type: 'error', text: 'Tenant Name and URL are required.' });
+      return;
+    }
+
+    const tenantToSave: TenantRecord = {
+      id: editingTenant.id || `tenant-${Date.now()}`,
+      tenantName: editingTenant.tenantName.trim(),
+      tenantUrl: editingTenant.tenantUrl.trim(),
+      spreadsheetId: (editingTenant.spreadsheetId || '').trim(),
+      dataSource: editingTenant.dataSource || 'SPREADSHEET',
+      validFrom: editingTenant.validFrom || '',
+      validTo: editingTenant.validTo || '',
+      active: editingTenant.active !== false,
+      description: (editingTenant.description || '').trim()
+    };
+
+    await tenantService.saveTenant(tenantToSave);
+    setIsEditing(false);
+    setSyncMessage({ type: 'success', text: `Tenant "${tenantToSave.tenantName}" saved successfully!` });
+    await loadTenants();
+    if (onRefreshSiteData) onRefreshSiteData();
+  };
+
+  const handleDeleteTenant = async (tenant: TenantRecord) => {
+    if (confirm(`Are you sure you want to delete tenant "${tenant.tenantName}"?`)) {
+      await tenantService.deleteTenant(tenant.id);
+      setSyncMessage({ type: 'success', text: `Tenant "${tenant.tenantName}" removed.` });
+      await loadTenants();
+      if (onRefreshSiteData) onRefreshSiteData();
+    }
+  };
+
+  const handleToggleDataSource = async (tenant: TenantRecord) => {
+    const newSource: DataSourceType = tenant.dataSource === 'FIREBASE' ? 'SPREADSHEET' : 'FIREBASE';
+    const updated = { ...tenant, dataSource: newSource };
+    await tenantService.saveTenant(updated);
+    setSyncMessage({ 
+      type: 'success', 
+      text: `Switched data source for ${tenant.tenantName} to ${newSource === 'FIREBASE' ? 'Firebase Firestore' : 'Google Spreadsheet'}` 
+    });
+    await loadTenants();
+    if (onRefreshSiteData) onRefreshSiteData();
+  };
+
+  const handleCopySpreadsheetToFirebase = async (tenant: TenantRecord) => {
+    setSyncingTenantId(tenant.id);
+    setSyncDirection('SPREADSHEET_TO_FIREBASE');
+    setSyncMessage(null);
+
+    const result = await tenantService.copySpreadsheetToFirebase(tenant);
+
+    setSyncingTenantId(null);
+    setSyncDirection(null);
+
+    if (result.success) {
+      setSyncMessage({ type: 'success', text: result.message });
+      await loadTenants();
+      if (onRefreshSiteData) onRefreshSiteData();
+    } else {
+      setSyncMessage({ type: 'error', text: result.message });
+    }
+  };
+
+  const handleCopyFirebaseToSpreadsheet = async (tenant: TenantRecord) => {
+    setSyncingTenantId(tenant.id);
+    setSyncDirection('FIREBASE_TO_SPREADSHEET');
+    setSyncMessage(null);
+
+    const result = await tenantService.copyFirebaseToSpreadsheet(tenant);
+
+    setSyncingTenantId(null);
+    setSyncDirection(null);
+
+    if (result.success) {
+      setSyncMessage({ type: 'success', text: result.message });
+    } else {
+      setSyncMessage({ type: 'error', text: result.message });
+    }
+  };
+
+  const handleCopyText = (text: string, id: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const filteredTenants = tenants.filter(t => 
+    t.tenantName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    t.tenantUrl.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    t.spreadsheetId.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const getValidityBadge = (tenant: TenantRecord) => {
+    if (tenant.active === false) {
+      return <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-gray-100 text-gray-600 rounded-full text-xs font-semibold"><Clock size={12}/> Inactive</span>;
+    }
+    const now = new Date().getTime();
+    if (tenant.validFrom) {
+      const fromTime = new Date(tenant.validFrom).getTime();
+      if (!isNaN(fromTime) && now < fromTime) {
+        return <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-full text-xs font-semibold"><Clock size={12}/> Pending</span>;
+      }
+    }
+    if (tenant.validTo) {
+      const toTime = new Date(tenant.validTo).getTime();
+      if (!isNaN(toTime) && now > toTime) {
+        return <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-red-50 text-red-700 border border-red-200 rounded-full text-xs font-semibold"><AlertCircle size={12}/> Expired</span>;
+      }
+    }
+    return <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-xs font-semibold"><CheckCircle2 size={12}/> Active</span>;
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <AnimatePresence>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.95, y: 10 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: 10 }}
+          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col overflow-hidden text-slate-800 dark:text-slate-100"
+        >
+          {/* Header */}
+          <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-900/50">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/20">
+                <Building2 size={20} />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  Central Tenant Registry
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 font-semibold uppercase tracking-wider">
+                    Admin Console
+                  </span>
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Manage multi-tenant routes, data source flags, validity dates, and spreadsheet-DB sync
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleOpenAddForm}
+                className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-xl font-medium shadow-md hover:bg-indigo-700 transition-colors text-sm"
+              >
+                <Plus size={16} />
+                Add New Tenant
+              </button>
+              <button
+                onClick={onClose}
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
+          </div>
+
+          {/* Alert Notification Bar */}
+          {syncMessage && (
+            <motion.div 
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              className={`px-6 py-3 flex items-center justify-between text-xs font-medium ${
+                syncMessage.type === 'success' 
+                  ? 'bg-emerald-50 text-emerald-800 border-b border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300' 
+                  : 'bg-red-50 text-red-800 border-b border-red-200 dark:bg-red-950/40 dark:text-red-300'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                {syncMessage.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
+                <span>{syncMessage.text}</span>
+              </div>
+              <button onClick={() => setSyncMessage(null)} className="text-slate-400 hover:text-slate-600">
+                <X size={14} />
+              </button>
+            </motion.div>
+          )}
+
+          {/* Content Body */}
+          <div className="p-6 flex-1 overflow-y-auto space-y-6">
+            {/* Search & Filter Bar */}
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="relative w-full sm:w-80">
+                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Search tenants by name, URL, ID..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div className="flex items-center gap-4 text-xs text-slate-500">
+                <span className="flex items-center gap-1.5">
+                  <FileSpreadsheet size={14} className="text-emerald-600" />
+                  Spreadsheet (GAS)
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Database size={14} className="text-amber-500" />
+                  Firebase Firestore
+                </span>
+                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                  Total Tenants: {filteredTenants.length}
+                </span>
+              </div>
+            </div>
+
+            {/* Registry Table */}
+            {loading ? (
+              <div className="py-12 flex flex-col items-center justify-center text-slate-400">
+                <RefreshCw className="animate-spin mb-2" size={28} />
+                <p className="text-sm">Loading central registry...</p>
+              </div>
+            ) : (
+              <TenantTable
+                tenants={filteredTenants}
+                activeTenantId={activeTenantId}
+                syncingTenantId={syncingTenantId}
+                syncDirection={syncDirection}
+                copiedId={copiedId}
+                onSelectTenant={onSelectTenant}
+                onEditTenant={handleOpenEditForm}
+                onDeleteTenant={handleDeleteTenant}
+                onToggleDataSource={handleToggleDataSource}
+                onCopySpreadsheetToFirebase={handleCopySpreadsheetToFirebase}
+                onCopyFirebaseToSpreadsheet={handleCopyFirebaseToSpreadsheet}
+                onCopyText={handleCopyText}
+                getValidityBadge={getValidityBadge}
+              />
+            )}
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Add / Edit Tenant Form Modal */}
+      <TenantFormModal
+        isOpen={isEditing}
+        editingTenant={editingTenant}
+        onClose={() => setIsEditing(false)}
+        onChange={setEditingTenant}
+        onSubmit={handleSaveTenant}
+      />
+    </AnimatePresence>
+  );
+};
