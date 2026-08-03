@@ -2,23 +2,17 @@ import React, { useEffect, useState } from 'react';
 import ReactGA from 'react-ga4';
 import { DynsiteData, DynpageData } from './types';
 import { dynsiteService } from './services/dynasiteService';
-import { DynpageComponent } from './components/DynpageComponent';
-import { DynsiteForm } from './components/DynsiteForm';
-import { DynsiteCarousel } from './components/DynsiteCarousel';
-import { DynsitePayments } from './components/DynsitePayments';
+import { Header } from './components/Header';
+import { Hero } from './components/Hero';
+import { Footer } from './components/Footer';
+import { ContentRenderer } from './components/ContentRenderer';
 import { MOCK_DYNSITE_DATA } from './constants/mockData';
-import { motion, AnimatePresence } from 'motion/react';
-import { Menu, X, Layout, Info, Mail, Home as HomeIcon, Loader2, AlertCircle, ChevronDown } from 'lucide-react';
+import { Loader2, AlertCircle, Info } from 'lucide-react';
 import { 
   isValidDate, 
   buildNavTree, 
   validThemes, 
   getThemeClasses, 
-  getDropdownMenuClass, 
-  getChildBtnClass, 
-  getMobileMenuBorderClass, 
-  getChildMobileClass,
-  resolveImageUrl,
   NavigationNode 
 } from './utils/themeUtils';
 import { 
@@ -473,415 +467,62 @@ export default function App() {
       )}
 
       {/* Header */}
-      <header className={headerClass}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-20">
-            <div className="flex items-center gap-3">
-              {pageData.header.logoUrl ? (
-                <img src={resolveImageUrl(pageData.header.logoUrl)} alt="Logo" className="h-10 w-auto" referrerPolicy="no-referrer" />
-              ) : (
-                <div className={headerLogoPlaceholder}>{(pageData.header.siteName || "S")[0]}</div>
-              )}
-              <div>
-                <h1 className={brandTextClass}>
-                  {pageData.header.siteName || "Site Name"}
-                </h1>
-                <p className={brandTaglineClass}>
-                  {siteData.settings.tagline || "Dynamic Content"}
-                </p>
-              </div>
-            </div>
-
-            {/* Desktop Nav */}
-            <nav className="hidden md:flex items-center gap-1">
-              {navTree.map(node => {
-                const hasChildren = node.children.length > 0;
-                const isParentActive = currentPage === node.fullPath || node.children.some(c => c.fullPath === currentPage);
-                
-                return (
-                  <div 
-                    key={node.name}
-                    className="relative group"
-                    onMouseEnter={() => setActiveDropdown(node.name)}
-                    onMouseLeave={() => setActiveDropdown(null)}
-                  >
-                    <button
-                      onClick={() => handleNavClick(node)}
-                      className={`px-4 py-2 rounded-full text-sm font-semibold transition-all flex items-center gap-1.5 ${
-                        isParentActive 
-                          ? navActiveBtn 
-                          : navInactiveBtn
-                      }`}
-                    >
-                      {node.name}
-                      {hasChildren && <ChevronDown size={14} className={`opacity-70 transition-transform duration-200 ${activeDropdown === node.name ? 'rotate-180' : ''}`} />}
-                    </button>
-
-                     {/* Dropdown Menu */}
-                    <AnimatePresence>
-                      {hasChildren && activeDropdown === node.name && (
-                        <motion.div
-                          initial={{ opacity: 0, y: 8, scale: 0.95 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                          transition={{ duration: 0.15, ease: "easeOut" }}
-                          className={getDropdownMenuClass(pageTheme)}
-                        >
-                          {node.children.map(child => {
-                            const isChildActive = currentPage === child.fullPath;
-                            
-                            const childBtnClass = getChildBtnClass(pageTheme, isChildActive);
-
-                            return (
-                              <button
-                                key={child.fullPath}
-                                onClick={() => {
-                                  setCurrentPage(child.fullPath);
-                                  setActiveDropdown(null);
-                                }}
-                                className={childBtnClass}
-                              >
-                                {child.name}
-                              </button>
-                            );
-                          })}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                );
-              })}
-            </nav>
-
-            {/* Mobile Menu Toggle */}
-            <button 
-              className="md:hidden p-2"
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-            >
-              {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Mobile Nav */}
-      <AnimatePresence>
-        {isMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className={mobileMenuClass}
-          >
-            <div className="px-4 pt-2 pb-6 space-y-1">
-              {navTree.map(node => {
-                const hasChildren = node.children.length > 0;
-                const isParentActive = currentPage === node.fullPath || node.children.some(c => c.fullPath === currentPage);
-                const isExpanded = expandedMobileMenus[node.name] ?? isParentActive;
-                
-                return (
-                  <div key={node.name} className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <button
-                        onClick={() => {
-                          handleNavClick(node);
-                          if (!hasChildren) {
-                            setIsMenuOpen(false);
-                          }
-                        }}
-                        className={`text-left px-4 py-3 rounded-xl text-base font-bold flex-1 ${
-                          isParentActive ? mobileBtnActive : mobileBtnInactive
-                        }`}
-                      >
-                        {node.name}
-                      </button>
-                      {hasChildren && (
-                        <button
-                          onClick={() => {
-                            setExpandedMobileMenus(prev => ({ ...prev, [node.name]: !isExpanded }));
-                          }}
-                          className="p-3 text-slate-400"
-                        >
-                          <ChevronDown size={18} className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
-                        </button>
-                      )}
-                    </div>
-                    
-                    {/* Collapsible Children */}
-                    {hasChildren && isExpanded && (
-                      <div className={`pl-6 pr-2 py-1 space-y-1 border-l-2 ml-4 ${getMobileMenuBorderClass(pageTheme)}`}>
-                        {node.children.map(child => {
-                          const isChildActive = currentPage === child.fullPath;
-                          
-                          const childMobileClass = getChildMobileClass(pageTheme, isChildActive);
-
-                          return (
-                            <button
-                              key={child.fullPath}
-                              onClick={() => {
-                                  setCurrentPage(child.fullPath);
-                                  setIsMenuOpen(false);
-                              }}
-                              className={childMobileClass}
-                            >
-                              {child.name}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <Header
+        pageData={pageData}
+        siteData={siteData}
+        navTree={navTree}
+        currentPage={currentPage}
+        pageTheme={pageTheme}
+        setCurrentPage={setCurrentPage}
+        isMenuOpen={isMenuOpen}
+        setIsMenuOpen={setIsMenuOpen}
+        activeDropdown={activeDropdown}
+        setActiveDropdown={setActiveDropdown}
+        expandedMobileMenus={expandedMobileMenus}
+        setExpandedMobileMenus={setExpandedMobileMenus}
+        headerClass={headerClass}
+        brandTextClass={brandTextClass}
+        brandTaglineClass={brandTaglineClass}
+        navActiveBtn={navActiveBtn}
+        navInactiveBtn={navInactiveBtn}
+        mobileMenuClass={mobileMenuClass}
+        mobileBtnActive={mobileBtnActive}
+        mobileBtnInactive={mobileBtnInactive}
+        headerLogoPlaceholder={headerLogoPlaceholder}
+        handleNavClick={handleNavClick}
+      />
 
       {/* Hero Section */}
-      {currentPage.toLowerCase() !== '_payments' && (
-        <section className="relative py-20 overflow-hidden">
-          {pageTheme !== "retro" && (
-            <div className="absolute inset-0 -z-10">
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[600px] bg-indigo-100/50 blur-3xl rounded-full opacity-40 mix-blend-multiply dark:opacity-10 dark:bg-indigo-950/20" />
-            </div>
-          )}
-          
-          <div className="max-w-4xl mx-auto px-4 text-center">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-            >
-              <h2 className={titleClass}>
-                {pageData.header.pageTitle}
-              </h2>
-              <p className={descClass}>
-                {pageData.header.description}
-              </p>
-            </motion.div>
-          </div>
-        </section>
-      )}
+      <Hero
+        currentPage={currentPage}
+        pageData={pageData}
+        pageTheme={pageTheme}
+        titleClass={titleClass}
+        descClass={descClass}
+      />
 
       {/* Main Content */}
-      <main className="max-w-4xl mx-auto px-4 pb-32">
-        <div className="space-y-4">
-          {currentPage.toLowerCase() === '_payments' ? (
-            <DynsitePayments
-              siteData={siteData}
-              pageData={pageData}
-              theme={pageTheme}
-              onNavigate={setCurrentPage}
-            />
-          ) : (
-            (() => {
-              const isInlineItem = (item: any) => {
-                if (!item) return false;
-                const typeStr = (item.type || '').toString().toLowerCase().trim();
-                if (typeStr === 'flashcards' || typeStr === 'url') {
-                  return true;
-                }
-                const rawStyle = (item.styleOverride || '').toLowerCase().trim();
-                return rawStyle.includes('inline') || rawStyle.includes('w-') || rawStyle.includes('flex');
-              };
-
-              const renderInlineGroup = (groupItems: any[], groupIdx: number) => {
-                return (
-                  <div 
-                    key={`inline-group-${groupIdx}`} 
-                    className="flex flex-wrap w-full items-stretch justify-between gap-y-6 gap-x-4 py-4"
-                  >
-                    {groupItems.map((item, itemIdx) => {
-                      let rawStyle = (item.styleOverride || '').trim();
-                      if ((rawStyle.startsWith('"') && rawStyle.endsWith('"')) || (rawStyle.startsWith("'") && rawStyle.endsWith("'"))) {
-                        rawStyle = rawStyle.slice(1, -1).trim();
-                      }
-                      
-                      let colClass = rawStyle;
-                      if (!colClass) {
-                        const typeStr = (item.type || '').toString().toLowerCase().trim();
-                        if (typeStr === 'flashcards') {
-                          const count = groupItems.filter(i => (i.type || '').toString().toLowerCase().trim() === 'flashcards').length;
-                          if (count >= 3) {
-                            colClass = "w-full md:w-[calc(33.333%-0.75rem)] flex-shrink-0";
-                          } else {
-                            colClass = "w-full md:w-[calc(50%-0.5rem)] flex-shrink-0";
-                          }
-                        } else if (typeStr === 'url') {
-                          colClass = "flex-1 min-w-[150px] flex justify-center";
-                        } else {
-                          colClass = "w-full";
-                        }
-                      } else {
-                        if (!colClass.includes('flex-shrink')) {
-                          colClass += " flex-shrink-0";
-                        }
-                      }
-
-                      return (
-                        <div key={item.id || itemIdx} className={colClass}>
-                          <DynpageComponent 
-                            item={item} 
-                            formFields={siteData.formFields}
-                            forms={siteData.forms}
-                            formButtonText={siteData.settings.form_button_text}
-                            formGasUrl={formGasUrl}
-                            formId={formId}
-                            onNavigate={setCurrentPage}
-                            theme={pageTheme}
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                );
-              };
-
-              const elements: React.ReactNode[] = [];
-              let currentCarousel: any[] = [];
-              let currentInlineGroup: any[] = [];
-              const now = new Date().getTime();
-
-              pageData.content.forEach((item, idx) => {
-                // Inline date validations inside elements mapper
-                const isFromValid = !isValidDate(item.validFrom) || new Date(item.validFrom!).getTime() <= now;
-                const isToValid = !isValidDate(item.validTo) || new Date(item.validTo!).getTime() >= now;
-                if (!isFromValid || !isToValid) {
-                  return;
-                }
-
-                if (item.type === 'Carousel') {
-                  if (currentInlineGroup.length > 0) {
-                    elements.push(renderInlineGroup(currentInlineGroup, elements.length));
-                    currentInlineGroup = [];
-                  }
-                  currentCarousel.push(item);
-                } else if (isInlineItem(item)) {
-                  if (currentCarousel.length > 0) {
-                    elements.push(<DynsiteCarousel key={`carousel-${idx}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />);
-                    currentCarousel = [];
-                  }
-                  currentInlineGroup.push(item);
-                } else {
-                  if (currentCarousel.length > 0) {
-                    elements.push(<DynsiteCarousel key={`carousel-${idx}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />);
-                    currentCarousel = [];
-                  }
-                  if (currentInlineGroup.length > 0) {
-                    elements.push(renderInlineGroup(currentInlineGroup, elements.length));
-                    currentInlineGroup = [];
-                  }
-
-                  // Row Style Override handling
-                  let rawStyle = (item.styleOverride || '').trim();
-                  if ((rawStyle.startsWith('"') && rawStyle.endsWith('"')) || (rawStyle.startsWith("'") && rawStyle.endsWith("'"))) {
-                    rawStyle = rawStyle.slice(1, -1).trim();
-                  }
-                  const hasStyleOverride = rawStyle !== "";
-                  const rowStyleClass = hasStyleOverride ? rawStyle : "";
-
-                  elements.push(
-                    <div key={item.id || idx} className={rowStyleClass}>
-                      <DynpageComponent 
-                        item={item} 
-                        formFields={siteData.formFields}
-                        forms={siteData.forms}
-                        formButtonText={siteData.settings.form_button_text}
-                        formGasUrl={formGasUrl}
-                        formId={formId}
-                        onNavigate={setCurrentPage}
-                        theme={pageTheme}
-                      />
-                    </div>
-                  );
-                }
-              });
-
-              if (currentCarousel.length > 0) {
-                elements.push(<DynsiteCarousel key="carousel-final" items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />);
-              }
-              if (currentInlineGroup.length > 0) {
-                elements.push(renderInlineGroup(currentInlineGroup, elements.length));
-              }
-
-              return elements;
-            })()
-          )}
-
-          {/* Contact Info from Settings (Only on Contact page) */}
-          {currentPage.toLowerCase().includes('contact') && Object.keys(siteData.settings).length > 0 && (
-            <div className="mt-16 grid grid-cols-1 md:grid-cols-2 gap-8">
-              {Object.entries(siteData.settings)
-                .filter(([key, value]) => value && value.toString().trim() !== "" && !['site_name', 'tagline', 'description', 'logo_url', 'valid_from', 'valid_to', 'footer_text', 'footer_description', 'form_button_text'].includes(key))
-                .map(([key, value]) => (
-                <div key={key} className={cardClass}>
-                  <h4 className="text-xs font-bold text-indigo-505 uppercase tracking-widest mb-1">{key.replace('_', ' ')}</h4>
-                  <p className="font-medium">{value}</p>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Debug View */}
-          {isDebug && (
-            <div className="mt-20 p-6 bg-slate-900 rounded-2xl overflow-hidden border border-slate-800">
-              <h3 className="text-white font-bold mb-4 flex items-center gap-2 font-mono">
-                <AlertCircle size={18} className="text-amber-400" />
-                Dynasite Debug Inspector
-              </h3>
-              <pre className="text-[10px] text-emerald-400 font-mono overflow-auto max-h-[500px]">
-                {JSON.stringify(debugData, null, 2)}
-              </pre>
-            </div>
-          )}
-        </div>
-      </main>
+      <ContentRenderer
+        currentPage={currentPage}
+        siteData={siteData}
+        pageData={pageData}
+        pageTheme={pageTheme}
+        formGasUrl={formGasUrl}
+        formId={formId}
+        isDebug={isDebug}
+        debugData={debugData}
+        cardClass={cardClass}
+        setCurrentPage={setCurrentPage}
+      />
 
       {/* Footer */}
-      <footer className={footerClass}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12 items-center font-sans">
-            <div>
-              <div className="flex items-center gap-3 mb-4">
-                {pageData.header.logoUrl ? (
-                  <img src={pageData.header.logoUrl} alt="Logo" className="h-8 w-auto" referrerPolicy="no-referrer" />
-                ) : (
-                  <div className="w-8 h-8 bg-indigo-500 rounded-lg flex items-center justify-center text-white font-bold">
-                    {(pageData.header.siteName || "S")[0]}
-                  </div>
-                )}
-                <span className="text-xl font-black tracking-tight uppercase">{pageData.header.siteName || "Site Name"}</span>
-              </div>
-              <p className="text-slate-400 text-sm leading-relaxed">
-                {siteData.settings.footer_description || ""}
-              </p>
-            </div>
-            
-            <div className="flex justify-center gap-8">
-              {navTree.slice(0, 3).map(node => (
-                <button 
-                  key={node.name} 
-                  onClick={() => handleNavClick(node)}
-                  className="text-slate-450 hover:text-white text-sm font-medium transition-colors"
-                >
-                  {node.name}
-                </button>
-              ))}
-            </div>
-
-            <div className="text-right">
-              <p className="text-slate-500 text-xs uppercase tracking-widest font-bold mb-2">
-                © {new Date().getFullYear()} {pageData.header.siteName || "Site Name"}
-              </p>
-              <p className="text-slate-405 text-sm">
-                {siteData.settings.footer_text || ""}
-              </p>
-            </div>
-          </div>
-        </div>
-      </footer>
-
+      <Footer
+        pageData={pageData}
+        siteData={siteData}
+        navTree={navTree}
+        footerClass={footerClass}
+        handleNavClick={handleNavClick}
+      />
     </div>
   );
 }
