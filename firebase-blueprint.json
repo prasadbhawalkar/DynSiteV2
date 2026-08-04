@@ -34,6 +34,10 @@
     "site_configs/{spreadsheetId}": {
       "schema": "SpreadsheetBackup",
       "description": "Collection of spreadsheet backups indexed by Google Spreadsheet ID"
+    },
+    "tenant_registry/{tenantId}": {
+      "schema": "TenantRecord",
+      "description": "Registry collection for tenants"
     }
   }
 }
