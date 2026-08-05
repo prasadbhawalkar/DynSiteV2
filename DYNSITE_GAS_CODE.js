@@ -129,6 +129,67 @@ function doGet(e) {
         };
         return;
       }
+
+      // SCHEMA C: Tenant Registry / Tabular Sheet Detection
+      const row0Lower = data[0].map(function(h) { return h ? h.toString().trim().toLowerCase().replace(/[^a-z0-9]/g, '') : ""; });
+      const isTenantHeader = row0Lower.some(function(h) {
+        return ['sitetitle', 'site_title', 'tenantname', 'tenant_name', 'sitespreadsheetid', 'site_spreadsheetid', 'spreadsheetid', 'sheetid', 'tenanturl', 'slug', 'datasource', 'data_source'].indexOf(h) !== -1;
+      });
+      const hasTypeHeader = data.slice(0, Math.min(data.length, 12)).some(function(r) {
+        return r && r[0] && r[0].toString().trim().toLowerCase() === "type";
+      });
+
+      if (isTenantHeader || (!hasTypeHeader && data[0][0] && data[0][0].toString().trim().toLowerCase() !== "key")) {
+        var rowHeaders = data[0].map(function(h) { return h ? h.toString().trim() : ""; });
+        var rows = [];
+        if (!dynsiteData.sheets) dynsiteData.sheets = {};
+        if (!dynsiteData.tenants) dynsiteData.tenants = [];
+
+        for (var trIdx = 1; trIdx < data.length; trIdx++) {
+          var rowData = data[trIdx];
+          if (!rowData || rowData.length === 0) continue;
+          var rowObj = {};
+          var hasVal = false;
+          rowHeaders.forEach(function(h, hIdx) {
+            var val = rowData[hIdx] !== undefined && rowData[hIdx] !== null ? rowData[hIdx].toString().trim() : "";
+            if (val) {
+              hasVal = true;
+              if (h) rowObj[h] = val;
+            }
+          });
+          if (hasVal) {
+            rows.push(rowObj);
+            if (isTenantHeader || rowObj.site_Title || rowObj.site_spreadsheetId || rowObj.tenantName || rowObj.spreadsheetId) {
+              dynsiteData.tenants.push(rowObj);
+            }
+          }
+        }
+
+        dynsiteData.sheets[name] = rows;
+        dynsiteData.pages[name] = {
+          header: {
+            siteName: name,
+            pageTitle: name,
+            description: "Tenant Registry Sheet",
+            logoUrl: "",
+            theme: "light"
+          },
+          content: rows.map(function(r) {
+            return {
+              type: "tenant",
+              content: r.site_Title || r.siteTitle || r.tenantName || r.name || "",
+              ctaUrl: r.site_spreadsheetId || r.siteSpreadsheetId || r.spreadsheetId || r.sheetId || "",
+              ctaLabel: r.tenantUrl || r.tenant_url || r.url || r.slug || "",
+              tags: r.dataSource || r.data_source || r.source || "SPREADSHEET",
+              validFrom: r.validFrom || r.valid_from || "",
+              validTo: r.validTo || r.valid_to || "",
+              description: r.description || r.desc || ""
+            };
+          }),
+          sheetName: name
+        };
+        return;
+      }
       
       // SCHEMA B: Content Page (Dynamic Header & Layout Detection)
       let headerRowIndex = 6; // Default fallback to index 6 (Row 7)

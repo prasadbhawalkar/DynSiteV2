@@ -90,11 +90,18 @@ export const tenantService = {
         const site_Title = getVal('site_Title', 'siteTitle', 'tenantName', 'tenant_name', 'name', 'title', 'content', 'heading', 'site');
         const site_spreadsheetId = getVal('site_spreadsheetId', 'siteSpreadsheetId', 'spreadsheetId', 'spreadsheet_id', 'sheetId', 'sheet_id', 'ctaUrl', 'link', 'id');
         const tenantUrlVal = getVal('tenantUrl', 'tenant_url', 'url', 'slug', 'domain', 'hostname') || (site_Title ? site_Title.toLowerCase().replace(/[^a-z0-9-]/g, '-') : `tenant-${idx + 1}`);
-        const dataSourceVal = getVal('dataSource', 'data_source', 'source', 'type', 'provider');
+        const dataSourceVal = getVal('dataSource', 'data_source', 'source', 'type', 'provider', 'tags');
         const validFromVal = getVal('validFrom', 'valid_from', 'start_date', 'validstart');
         const validToVal = getVal('validTo', 'valid_to', 'end_date', 'validend');
         const activeVal = getVal('active', 'status', 'enabled', 'isactive');
         const descVal = getVal('description', 'desc', 'summary', 'details');
+
+        // Skip header row if site_Title or site_spreadsheetId matches header names
+        const normTitle = site_Title.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const normSheetId = site_spreadsheetId.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (normTitle === 'sitetitle' || normTitle === 'tenantname' || normTitle === 'title' || normSheetId === 'sitespreadsheetid' || normSheetId === 'spreadsheetid') {
+          return;
+        }
 
         if (site_Title || site_spreadsheetId) {
           const id = getVal('id', 'tenantId', 'tenant_id') || `tenant-${idx + 1}`;
@@ -117,10 +124,22 @@ export const tenantService = {
         }
       };
 
-      if (Array.isArray(rawData)) {
+      if (Array.isArray((rawData as any).tenants)) {
+        (rawData as any).tenants.forEach((item: any, idx: number) => processItem(item, idx));
+      }
+
+      if (tenantRecords.length === 0 && Array.isArray(rawData)) {
         rawData.forEach((item, idx) => processItem(item, idx));
-      } else {
-        if (rawData.pages) {
+      } else if (tenantRecords.length === 0) {
+        if ((rawData as any).sheets) {
+          Object.keys((rawData as any).sheets).forEach(sheetName => {
+            const rows = (rawData as any).sheets[sheetName];
+            if (Array.isArray(rows)) {
+              rows.forEach((item: any, idx: number) => processItem(item, idx));
+            }
+          });
+        }
+        if (tenantRecords.length === 0 && rawData.pages) {
           Object.keys(rawData.pages).forEach(pageName => {
             const page = rawData.pages[pageName];
             if (page && Array.isArray(page.content)) {
@@ -131,14 +150,6 @@ export const tenantService = {
             }
             if (page && Array.isArray((page as any).items)) {
               (page as any).items.forEach((item: any, idx: number) => processItem(item, idx));
-            }
-          });
-        }
-        if ((rawData as any).sheets) {
-          Object.keys((rawData as any).sheets).forEach(sheetName => {
-            const rows = (rawData as any).sheets[sheetName];
-            if (Array.isArray(rows)) {
-              rows.forEach((item: any, idx: number) => processItem(item, idx));
             }
           });
         }
@@ -163,51 +174,60 @@ export const tenantService = {
   async getAllTenants(): Promise<TenantRecord[]> {
     const tenantsMap = new Map<string, TenantRecord>();
 
-    // 1. Fetch from Google Spreadsheet via GAS script using VITE_TENANT_SPREADSHEET_ID or default tenant registry ID
-    const tenantRegistrySpreadsheetId = resolveConfigValue('VITE_TENANT_SPREADSHEET_ID') || '1WFH69AQXVZ20Z52n2sjy9iGJQwwSA23tAqhKS_Pczw0';
-    if (tenantRegistrySpreadsheetId) {
+    const configuredSource = (resolveConfigValue('VITE_TENANT_DATA_SOURCE') || resolveConfigValue('VITE_DB_PROVIDER') || 'SPREADSHEET').toUpperCase();
+    const isFirebaseRegistry = configuredSource === 'FIREBASE' || configuredSource === 'FIRESTORE';
+
+    // 1. Primary: Fetch from Firestore if configured for FIREBASE
+    if (isFirebaseRegistry) {
       try {
-        console.log(`[TenantRegistry] Fetching tenant registry spreadsheet (${tenantRegistrySpreadsheetId}) via GAS...`);
-        const gasTenants = await this.fetchTenantsFromSpreadsheet(tenantRegistrySpreadsheetId);
-        if (gasTenants && gasTenants.length > 0) {
-          gasTenants.forEach(t => {
-            const key = t.id || t.tenantUrl || t.spreadsheetId || t.tenantName;
-            tenantsMap.set(key, t);
+        const remoteTenants = await firebaseService.fetchTenantsFromFirestore();
+        if (remoteTenants && remoteTenants.length > 0) {
+          remoteTenants.forEach((t: any) => {
+            const tenantName = t.site_Title || t.tenantName || t.name || 'Unnamed Tenant';
+            const spreadsheetId = t.site_spreadsheetId || t.spreadsheetId || t.sheetId || resolveConfigValue('VITE_TENANT_SPREADSHEET_ID') || '';
+            const record: TenantRecord = {
+              id: t.id || `tenant-${Date.now()}`,
+              tenantName,
+              site_Title: tenantName,
+              tenantUrl: t.tenantUrl || t.url || 'default',
+              spreadsheetId,
+              site_spreadsheetId: spreadsheetId,
+              dataSource: 'FIREBASE',
+              validFrom: t.validFrom || '',
+              validTo: t.validTo || '',
+              active: t.active !== false,
+              description: t.description || '',
+              createdAt: t.createdAt,
+              updatedAt: t.updatedAt
+            };
+            const key = record.id || record.tenantUrl || record.spreadsheetId || record.tenantName;
+            tenantsMap.set(key, record);
           });
         }
-      } catch (gasErr) {
-        console.warn("[TenantRegistry] GAS fetch for tenant registry spreadsheet failed:", gasErr);
+      } catch (err) {
+        console.warn("[TenantRegistry] Firestore fetch for tenant registry failed, falling back to spreadsheet/local:", err);
       }
     }
 
-    // 2. Fetch from Firestore (tenant_registry collection)
-    try {
-      const remoteTenants = await firebaseService.fetchTenantsFromFirestore();
-      if (remoteTenants && remoteTenants.length > 0) {
-        remoteTenants.forEach((t: any) => {
-          const tenantName = t.site_Title || t.tenantName || t.name || 'Unnamed Tenant';
-          const spreadsheetId = t.site_spreadsheetId || t.spreadsheetId || t.sheetId || resolveConfigValue('VITE_TENANT_SPREADSHEET_ID') || '';
-          const record: TenantRecord = {
-            id: t.id || `tenant-${Date.now()}`,
-            tenantName,
-            site_Title: tenantName,
-            tenantUrl: t.tenantUrl || t.url || 'default',
-            spreadsheetId,
-            site_spreadsheetId: spreadsheetId,
-            dataSource: t.dataSource === 'FIREBASE' ? 'FIREBASE' : (resolveConfigValue('VITE_TENANT_DATA_SOURCE') === 'FIREBASE' ? 'FIREBASE' : 'SPREADSHEET'),
-            validFrom: t.validFrom || '',
-            validTo: t.validTo || '',
-            active: t.active !== false,
-            description: t.description || '',
-            createdAt: t.createdAt,
-            updatedAt: t.updatedAt
-          };
-          const key = record.id || record.tenantUrl || record.spreadsheetId || record.tenantName;
-          tenantsMap.set(key, record);
-        });
+    // 2. Primary for SPREADSHEET or Fallback for FIREBASE (if Firestore returned no records)
+    if (!isFirebaseRegistry || tenantsMap.size === 0) {
+      const tenantRegistrySpreadsheetId = resolveConfigValue('VITE_TENANT_SPREADSHEET_ID') || '1WFH69AQXVZ20Z52n2sjy9iGJQwwSA23tAqhKS_Pczw0';
+      if (tenantRegistrySpreadsheetId) {
+        try {
+          console.log(`[TenantRegistry] Fetching tenant registry spreadsheet (${tenantRegistrySpreadsheetId}) via GAS...`);
+          const gasTenants = await this.fetchTenantsFromSpreadsheet(tenantRegistrySpreadsheetId);
+          if (gasTenants && gasTenants.length > 0) {
+            gasTenants.forEach(t => {
+              const key = t.id || t.tenantUrl || t.spreadsheetId || t.tenantName;
+              if (!tenantsMap.has(key)) {
+                tenantsMap.set(key, t);
+              }
+            });
+          }
+        } catch (gasErr) {
+          console.warn("[TenantRegistry] GAS fetch for tenant registry spreadsheet failed:", gasErr);
+        }
       }
-    } catch (err) {
-      console.warn("[TenantRegistry] Firestore fetch for tenant registry failed:", err);
     }
 
     // 3. Merge local / fallback tenants
@@ -245,11 +265,14 @@ export const tenantService = {
     }
     this.saveLocalTenants(current);
 
-    // Save to Firestore
-    try {
-      await firebaseService.saveTenantToFirestore(updatedTenant);
-    } catch (e) {
-      console.warn("Could not save tenant to Firestore, stored locally:", e);
+    // Save to Firestore if configured for FIREBASE
+    const configuredSource = (resolveConfigValue('VITE_TENANT_DATA_SOURCE') || resolveConfigValue('VITE_DB_PROVIDER') || 'SPREADSHEET').toUpperCase();
+    if (configuredSource === 'FIREBASE' || configuredSource === 'FIRESTORE') {
+      try {
+        await firebaseService.saveTenantToFirestore(updatedTenant);
+      } catch (e) {
+        console.warn("Could not save tenant to Firestore, stored locally:", e);
+      }
     }
 
     return updatedTenant;
@@ -259,10 +282,13 @@ export const tenantService = {
     const current = this.getLocalTenants().filter(t => t.id !== tenantId);
     this.saveLocalTenants(current);
 
-    try {
-      await firebaseService.deleteTenantFromFirestore(tenantId);
-    } catch (e) {
-      console.warn("Could not delete tenant from Firestore, deleted locally:", e);
+    const configuredSource = (resolveConfigValue('VITE_TENANT_DATA_SOURCE') || resolveConfigValue('VITE_DB_PROVIDER') || 'SPREADSHEET').toUpperCase();
+    if (configuredSource === 'FIREBASE' || configuredSource === 'FIRESTORE') {
+      try {
+        await firebaseService.deleteTenantFromFirestore(tenantId);
+      } catch (e) {
+        console.warn("Could not delete tenant from Firestore, deleted locally:", e);
+      }
     }
   },
 

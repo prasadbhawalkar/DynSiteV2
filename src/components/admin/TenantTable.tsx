@@ -68,13 +68,13 @@ export const TenantTable: React.FC<TenantTableProps> = ({
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-          {tenants.map((tenant) => {
+          {tenants.map((tenant, idx) => {
             const isActive = activeTenantId === tenant.id;
             const isSyncing = syncingTenantId === tenant.id;
 
             return (
               <tr 
-                key={tenant.id}
+                key={`tenant-${tenant.id || ''}-${idx}`}
                 className={`hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors ${
                   isActive ? 'bg-indigo-50/60 dark:bg-indigo-950/20' : ''
                 }`}

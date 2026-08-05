@@ -87,7 +87,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                     }
 
                     return (
-                      <div key={item.id || itemIdx} className={colClass}>
+                      <div key={`inline-item-${item.id || ''}-${itemIdx}`} className={colClass}>
                         <DynpageComponent 
                           item={item} 
                           formFields={siteData.formFields}
@@ -149,7 +149,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 const rowStyleClass = hasStyleOverride ? rawStyle : "";
 
                 elements.push(
-                  <div key={item.id || idx} className={rowStyleClass}>
+                  <div key={`content-item-${item.id || ''}-${idx}`} className={rowStyleClass}>
                     <DynpageComponent 
                       item={item} 
                       formFields={siteData.formFields}
@@ -181,8 +181,8 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
           <div className="mt-16 grid grid-cols-1 md:grid-cols-2 gap-8">
             {Object.entries(siteData.settings)
               .filter(([key, value]) => value && value.toString().trim() !== "" && !['site_name', 'tagline', 'description', 'logo_url', 'valid_from', 'valid_to', 'footer_text', 'footer_description', 'form_button_text'].includes(key))
-              .map(([key, value]) => (
-              <div key={key} className={cardClass}>
+              .map(([key, value], idx) => (
+              <div key={`contact-setting-${key}-${idx}`} className={cardClass}>
                 <h4 className="text-xs font-bold text-indigo-505 uppercase tracking-widest mb-1">{key.replace('_', ' ')}</h4>
                 <p className="font-medium">{value}</p>
               </div>

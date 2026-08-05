@@ -421,6 +421,16 @@ const getFirestoreDb = async () => {
   }
 
   const app = getApps().length === 0 ? initializeApp(config) : getApp();
+
+  try {
+    const { getAuth, signInAnonymously } = await import("firebase/auth");
+    const auth = getAuth(app);
+    if (!auth.currentUser) {
+      await signInAnonymously(auth);
+    }
+  } catch (authErr) {
+    console.warn("[Firebase] Anonymous authentication notice:", authErr);
+  }
   
   const firestoreSettings = {
     experimentalForceLongPolling: true,
@@ -566,22 +576,47 @@ export const firebaseService = {
     try {
       const db = await getFirestoreDb();
       const { collection, getDocs } = await import("firebase/firestore");
-      const snap = await getDocs(collection(db, "tenant_registry"));
-      const tenants: any[] = [];
-      snap.forEach(d => {
-        const data = d.data();
-        tenants.push({ 
-          id: d.id, 
-          ...data,
-          tenantName: data.site_Title || data.tenantName || data.name || 'Unnamed Tenant',
-          site_Title: data.site_Title || data.tenantName || data.name || 'Unnamed Tenant',
-          spreadsheetId: data.site_spreadsheetId || data.spreadsheetId || data.sheetId || '',
-          site_spreadsheetId: data.site_spreadsheetId || data.spreadsheetId || data.sheetId || ''
+
+      const runWithTimeout = <T>(promise: Promise<T>, timeoutMs: number, errorMessage: string): Promise<T> => {
+        let timeoutId: any;
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          timeoutId = setTimeout(() => {
+            reject(new Error(errorMessage));
+          }, timeoutMs);
         });
-      });
+
+        return Promise.race([promise, timeoutPromise]).finally(() => {
+          clearTimeout(timeoutId);
+        });
+      };
+
+      const snap = await runWithTimeout(
+        getDocs(collection(db, "tenant_registry")),
+        5000,
+        "Tenant registry Firestore request timed out after 5 seconds"
+      );
+
+      const tenants: any[] = [];
+      if (snap && snap.docs) {
+        snap.forEach(d => {
+          const data = d.data();
+          tenants.push({ 
+            id: d.id, 
+            ...data,
+            tenantName: data.site_Title || data.tenantName || data.name || 'Unnamed Tenant',
+            site_Title: data.site_Title || data.tenantName || data.name || 'Unnamed Tenant',
+            spreadsheetId: data.site_spreadsheetId || data.spreadsheetId || data.sheetId || '',
+            site_spreadsheetId: data.site_spreadsheetId || data.spreadsheetId || data.sheetId || ''
+          });
+        });
+      }
       return tenants;
-    } catch (e) {
-      console.warn("Failed to fetch tenant registry from Firestore, fallback to local registry:", e);
+    } catch (e: any) {
+      if (e?.code === 'permission-denied' || e?.message?.includes('permissions')) {
+        console.warn("[TenantRegistry] Firestore security rules warning or propagation delay. Falling back to local/spreadsheet registry.");
+      } else {
+        console.warn("[TenantRegistry] Could not fetch tenant registry from Firestore:", e?.message || e);
+      }
       return [];
     }
   },

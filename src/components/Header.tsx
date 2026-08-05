@@ -89,13 +89,13 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Desktop Nav */}
             <div className="hidden md:flex items-center gap-3">
               <nav className="flex items-center gap-1">
-                {navTree.map(node => {
+                {navTree.map((node, nodeIdx) => {
                   const hasChildren = node.children.length > 0;
                   const isParentActive = currentPage === node.fullPath || node.children.some(c => c.fullPath === currentPage);
                   
                   return (
                     <div 
-                      key={node.name}
+                      key={`desktop-nav-${node.fullPath || node.name}-${nodeIdx}`}
                       className="relative group"
                       onMouseEnter={() => setActiveDropdown(node.name)}
                       onMouseLeave={() => setActiveDropdown(null)}
@@ -122,13 +122,13 @@ export const Header: React.FC<HeaderProps> = ({
                             transition={{ duration: 0.15, ease: "easeOut" }}
                             className={getDropdownMenuClass(pageTheme)}
                           >
-                            {node.children.map(child => {
+                            {node.children.map((child, childIdx) => {
                               const isChildActive = currentPage === child.fullPath;
                               const childBtnClass = getChildBtnClass(pageTheme, isChildActive);
 
                               return (
                                 <button
-                                  key={child.fullPath}
+                                  key={`desktop-child-${child.fullPath || child.name}-${childIdx}`}
                                   onClick={() => {
                                     setCurrentPage(child.fullPath);
                                     setActiveDropdown(null);
@@ -176,13 +176,13 @@ export const Header: React.FC<HeaderProps> = ({
             className={mobileMenuClass}
           >
             <div className="px-4 pt-2 pb-6 space-y-1">
-              {navTree.map(node => {
+              {navTree.map((node, nodeIdx) => {
                 const hasChildren = node.children.length > 0;
                 const isParentActive = currentPage === node.fullPath || node.children.some(c => c.fullPath === currentPage);
                 const isExpanded = expandedMobileMenus[node.name] ?? isParentActive;
                 
                 return (
-                  <div key={node.name} className="space-y-1">
+                  <div key={`mobile-nav-${node.fullPath || node.name}-${nodeIdx}`} className="space-y-1">
                     <div className="flex items-center justify-between">
                       <button
                         onClick={() => {
@@ -212,13 +212,13 @@ export const Header: React.FC<HeaderProps> = ({
                     {/* Collapsible Children */}
                     {hasChildren && isExpanded && (
                       <div className={`pl-6 pr-2 py-1 space-y-1 border-l-2 ml-4 ${getMobileMenuBorderClass(pageTheme)}`}>
-                        {node.children.map(child => {
+                        {node.children.map((child, childIdx) => {
                           const isChildActive = currentPage === child.fullPath;
                           const childMobileClass = getChildMobileClass(pageTheme, isChildActive);
 
                           return (
                             <button
-                              key={child.fullPath}
+                              key={`mobile-child-${child.fullPath || child.name}-${childIdx}`}
                               onClick={() => {
                                   setCurrentPage(child.fullPath);
                                   setIsMenuOpen(false);
