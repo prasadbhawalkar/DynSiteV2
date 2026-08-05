@@ -237,6 +237,15 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
 
             <div className="flex items-center gap-2">
               <button
+                onClick={loadTenants}
+                disabled={loading}
+                className="flex items-center gap-1.5 px-3 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl font-medium hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-sm disabled:opacity-50"
+                title="Refresh Tenant Registry"
+              >
+                <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+                <span className="hidden sm:inline">Refresh</span>
+              </button>
+              <button
                 onClick={handleOpenAddForm}
                 className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-xl font-medium shadow-md hover:bg-indigo-700 transition-colors text-sm"
               >

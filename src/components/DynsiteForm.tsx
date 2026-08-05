@@ -101,7 +101,7 @@ export const DynsiteForm: React.FC<Props> = ({ fields, buttonText, customFormGas
         );
 
         return (
-          <div key={`${label}-${idx}`} className="space-y-2">
+          <div key={`field-${label || ''}-${idx}`} className="space-y-2">
             <label className={formLabelClass}>
               {label}
             </label>

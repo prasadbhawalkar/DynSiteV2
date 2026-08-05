@@ -87,7 +87,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                     }
 
                     return (
-                      <div key={`inline-item-${item.id || ''}-${itemIdx}`} className={colClass}>
+                      <div key={`inline-item-${groupIdx}-${item.id || ''}-${itemIdx}`} className={colClass}>
                         <DynpageComponent 
                           item={item} 
                           formFields={siteData.formFields}

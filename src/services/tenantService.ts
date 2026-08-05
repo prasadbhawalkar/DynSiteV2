@@ -47,13 +47,19 @@ export const tenantService = {
 
   async fetchTenantsFromSpreadsheet(spreadsheetId: string): Promise<TenantRecord[]> {
     try {
-      const rawData = await dynsiteService.fetchSiteData(spreadsheetId);
+      const rawData = await dynsiteService.fetchGasSiteData(spreadsheetId);
       if (!rawData) return [];
 
       const tenantRecords: TenantRecord[] = [];
 
       const processItem = (item: any, idx: number) => {
         if (!item || typeof item !== 'object') return;
+
+        // Skip non-tenant structural items from pages.content (e.g. config, header, formfield)
+        const itemType = (item.type ? String(item.type) : '').toLowerCase().trim();
+        if (['config', 'formfield', 'field', 'form_start', 'formstart', 'form_end', 'formend', 'header'].includes(itemType)) {
+          return;
+        }
 
         const getVal = (...keys: string[]): string => {
           if (!item) return '';
@@ -80,7 +86,11 @@ export const tenantService = {
             for (const ik of itemKeys) {
               const normIk = ik.toLowerCase().replace(/[^a-z0-9]/g, '');
               if (normIk === normKey && item[ik] !== undefined && item[ik] !== null && item[ik] !== '') {
-                return String(item[ik]).trim();
+                const val = item[ik];
+                if (Array.isArray(val)) {
+                  return val.join(',').trim();
+                }
+                return String(val).trim();
               }
             }
           }
@@ -89,7 +99,7 @@ export const tenantService = {
 
         const site_Title = getVal('site_Title', 'siteTitle', 'tenantName', 'tenant_name', 'name', 'title', 'content', 'heading', 'site');
         const site_spreadsheetId = getVal('site_spreadsheetId', 'siteSpreadsheetId', 'spreadsheetId', 'spreadsheet_id', 'sheetId', 'sheet_id', 'ctaUrl', 'link', 'id');
-        const tenantUrlVal = getVal('tenantUrl', 'tenant_url', 'url', 'slug', 'domain', 'hostname') || (site_Title ? site_Title.toLowerCase().replace(/[^a-z0-9-]/g, '-') : `tenant-${idx + 1}`);
+        const tenantUrlVal = getVal('tenantUrl', 'tenant_url', 'url', 'slug', 'domain', 'hostname', 'ctaLabel') || (site_Title ? site_Title.toLowerCase().replace(/[^a-z0-9-]/g, '-') : `tenant-${idx + 1}`);
         const dataSourceVal = getVal('dataSource', 'data_source', 'source', 'type', 'provider', 'tags');
         const validFromVal = getVal('validFrom', 'valid_from', 'start_date', 'validstart');
         const validToVal = getVal('validTo', 'valid_to', 'end_date', 'validend');
@@ -104,7 +114,7 @@ export const tenantService = {
         }
 
         if (site_Title || site_spreadsheetId) {
-          const id = getVal('id', 'tenantId', 'tenant_id') || `tenant-${idx + 1}`;
+          const id = getVal('id', 'tenantId', 'tenant_id') || (tenantUrlVal && tenantUrlVal !== 'default' ? `tenant-${tenantUrlVal}` : `tenant-${idx + 1}`);
           const tenantName = site_Title || 'Unnamed Tenant';
           const sheetId = site_spreadsheetId || '';
 
@@ -124,18 +134,43 @@ export const tenantService = {
         }
       };
 
+      const normalizeRowItems = (items: any[]): any[] => {
+        if (!items || !Array.isArray(items) || items.length === 0) return [];
+        if (Array.isArray(items[0]) && items[0].some((h: any) => typeof h === 'string' && h.trim().length > 0)) {
+          const headers = items[0].map((h: any) => String(h || '').trim());
+          const result: any[] = [];
+          for (let r = 1; r < items.length; r++) {
+            const row = items[r];
+            if (!Array.isArray(row) || row.length === 0) continue;
+            const rowObj: Record<string, any> = {};
+            let hasVal = false;
+            headers.forEach((h, hIdx) => {
+              if (h && row[hIdx] !== undefined && row[hIdx] !== null && String(row[hIdx]).trim() !== '') {
+                rowObj[h] = String(row[hIdx]).trim();
+                hasVal = true;
+              }
+            });
+            if (hasVal) {
+              result.push(rowObj);
+            }
+          }
+          return result;
+        }
+        return items;
+      };
+
       if (Array.isArray((rawData as any).tenants)) {
-        (rawData as any).tenants.forEach((item: any, idx: number) => processItem(item, idx));
+        normalizeRowItems((rawData as any).tenants).forEach((item: any, idx: number) => processItem(item, idx));
       }
 
       if (tenantRecords.length === 0 && Array.isArray(rawData)) {
-        rawData.forEach((item, idx) => processItem(item, idx));
+        normalizeRowItems(rawData as any).forEach((item, idx) => processItem(item, idx));
       } else if (tenantRecords.length === 0) {
         if ((rawData as any).sheets) {
           Object.keys((rawData as any).sheets).forEach(sheetName => {
             const rows = (rawData as any).sheets[sheetName];
             if (Array.isArray(rows)) {
-              rows.forEach((item: any, idx: number) => processItem(item, idx));
+              normalizeRowItems(rows).forEach((item: any, idx: number) => processItem(item, idx));
             }
           });
         }
@@ -143,24 +178,24 @@ export const tenantService = {
           Object.keys(rawData.pages).forEach(pageName => {
             const page = rawData.pages[pageName];
             if (page && Array.isArray(page.content)) {
-              page.content.forEach((item: any, idx: number) => processItem(item, idx));
+              normalizeRowItems(page.content).forEach((item: any, idx: number) => processItem(item, idx));
             }
             if (page && Array.isArray((page as any).rows)) {
-              (page as any).rows.forEach((item: any, idx: number) => processItem(item, idx));
+              normalizeRowItems((page as any).rows).forEach((item: any, idx: number) => processItem(item, idx));
             }
             if (page && Array.isArray((page as any).items)) {
-              (page as any).items.forEach((item: any, idx: number) => processItem(item, idx));
+              normalizeRowItems((page as any).items).forEach((item: any, idx: number) => processItem(item, idx));
             }
           });
         }
         if (Array.isArray((rawData as any).data)) {
-          (rawData as any).data.forEach((item: any, idx: number) => processItem(item, idx));
+          normalizeRowItems((rawData as any).data).forEach((item: any, idx: number) => processItem(item, idx));
         }
         if (Array.isArray((rawData as any).rows)) {
-          (rawData as any).rows.forEach((item: any, idx: number) => processItem(item, idx));
+          normalizeRowItems((rawData as any).rows).forEach((item: any, idx: number) => processItem(item, idx));
         }
         if (Array.isArray((rawData as any).items)) {
-          (rawData as any).items.forEach((item: any, idx: number) => processItem(item, idx));
+          normalizeRowItems((rawData as any).items).forEach((item: any, idx: number) => processItem(item, idx));
         }
       }
 
