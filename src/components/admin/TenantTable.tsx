@@ -54,6 +54,21 @@ export const TenantTable: React.FC<TenantTableProps> = ({
     );
   }
 
+  const getTenantTargetUrl = (tenant: TenantRecord): string => {
+    if (tenant.tenantUrl && (tenant.tenantUrl.startsWith('http://') || tenant.tenantUrl.startsWith('https://'))) {
+      return tenant.tenantUrl;
+    }
+    if (tenant.tenantUrl && tenant.tenantUrl.startsWith('?')) {
+      return `${window.location.origin}${window.location.pathname}${tenant.tenantUrl}`;
+    }
+    if (tenant.tenantUrl && tenant.tenantUrl.includes('=')) {
+      return `${window.location.origin}${window.location.pathname}?${tenant.tenantUrl}`;
+    }
+    const newParams = new URLSearchParams(window.location.search);
+    newParams.set('tenant', tenant.id || tenant.tenantUrl);
+    return `${window.location.origin}${window.location.pathname}?${newParams.toString()}`;
+  };
+
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-xs sm:text-sm">
@@ -106,18 +121,26 @@ export const TenantTable: React.FC<TenantTableProps> = ({
 
                 {/* Tenant URL / Search Param */}
                 <td className="p-4">
-                  <span className="font-mono text-xs px-2.5 py-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-indigo-600 dark:text-indigo-400 font-semibold">
-                    {tenant.tenantUrl}
-                  </span>
-                  <div className="mt-1">
-                    {onSelectTenant && (
-                      <button
-                        onClick={() => onSelectTenant(tenant)}
-                        className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1"
-                      >
-                        Switch To Tenant <ExternalLink size={10} />
-                      </button>
-                    )}
+                  <div className="flex flex-col gap-1 max-w-[280px]">
+                    <span className="font-mono text-xs px-2.5 py-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-indigo-600 dark:text-indigo-400 font-semibold w-fit">
+                      {tenant.tenantUrl}
+                    </span>
+                    <a
+                      href={getTenantTargetUrl(tenant)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => {
+                        if (onSelectTenant) {
+                          e.preventDefault();
+                          onSelectTenant(tenant);
+                        }
+                      }}
+                      className="text-[11px] font-mono text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1.5 break-all mt-0.5"
+                      title={getTenantTargetUrl(tenant)}
+                    >
+                      <span>{getTenantTargetUrl(tenant)}</span>
+                      <ExternalLink size={11} className="shrink-0" />
+                    </a>
                   </div>
                 </td>
 

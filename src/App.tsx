@@ -484,11 +484,19 @@ export default function App() {
         onClose={() => setIsAdminConsoleOpen(false)}
         activeTenantId={activeTenant?.id}
         onSelectTenant={(selected) => {
-          const newParams = new URLSearchParams(window.location.search);
-          newParams.set('tenant', selected.id);
-          window.history.pushState({}, '', `${window.location.pathname}?${newParams.toString()}`);
-          setIsAdminConsoleOpen(false);
-          loadData();
+          let targetUrl = '';
+          if (selected.tenantUrl && (selected.tenantUrl.startsWith('http://') || selected.tenantUrl.startsWith('https://'))) {
+            targetUrl = selected.tenantUrl;
+          } else if (selected.tenantUrl && selected.tenantUrl.startsWith('?')) {
+            targetUrl = `${window.location.origin}${window.location.pathname}${selected.tenantUrl}`;
+          } else if (selected.tenantUrl && selected.tenantUrl.includes('=')) {
+            targetUrl = `${window.location.origin}${window.location.pathname}?${selected.tenantUrl}`;
+          } else {
+            const newParams = new URLSearchParams(window.location.search);
+            newParams.set('tenant', selected.id || selected.tenantUrl);
+            targetUrl = `${window.location.origin}${window.location.pathname}?${newParams.toString()}`;
+          }
+          window.open(targetUrl, '_blank', 'noopener,noreferrer');
         }}
         onRefreshSiteData={loadData}
       />

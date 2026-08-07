@@ -4,6 +4,7 @@ import { dynsiteService } from './dynasiteService';
 import { resolveConfigValue } from '../utils/configResolver';
 
 const LOCAL_STORAGE_TENANTS_KEY = 'dynsite_tenant_registry_v1';
+const LOCAL_STORAGE_DELETED_TENANTS_KEY = 'dynsite_deleted_tenant_ids_v1';
 
 export interface RegistryDiagnostics {
   timestamp: string;
@@ -37,30 +38,43 @@ export const DEFAULT_TENANTS: TenantRecord[] = [
 ];
 
 export const tenantService = {
+  getRegistrySpreadsheetId(): string {
+    return resolveConfigValue('VITE_TENANT_SPREADSHEET_ID') || resolveConfigValue('VITE_DYNSITE_SPREADSHEET_ID') || '1WFH69AQXVZ20Z52n2sjy9iGJQwwSA23tAqhKS_Pczw0';
+  },
+
   getDiagnostics(): RegistryDiagnostics | null {
     return lastRegistryDiagnostics;
   },
 
-  getLocalTenants(): TenantRecord[] {
+  getDeletedTenantIds(): string[] {
     try {
-      const stored = localStorage.getItem(LOCAL_STORAGE_TENANTS_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
-        }
-      }
-    } catch (e) {
-      console.warn("Error reading local tenant registry from localStorage:", e);
+      const stored = localStorage.getItem(LOCAL_STORAGE_DELETED_TENANTS_KEY);
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
     }
-    return DEFAULT_TENANTS;
   },
 
-  saveLocalTenants(tenants: TenantRecord[]): void {
+  addDeletedTenantId(idOrUrl: string): void {
+    if (!idOrUrl) return;
     try {
-      localStorage.setItem(LOCAL_STORAGE_TENANTS_KEY, JSON.stringify(tenants));
+      const current = this.getDeletedTenantIds();
+      if (!current.includes(idOrUrl)) {
+        current.push(idOrUrl);
+        localStorage.setItem(LOCAL_STORAGE_DELETED_TENANTS_KEY, JSON.stringify(current));
+      }
     } catch (e) {
-      console.warn("Error saving tenant registry to localStorage:", e);
+      console.warn("Error saving deleted tenant ID:", e);
+    }
+  },
+
+  removeDeletedTenantId(idOrUrl: string): void {
+    if (!idOrUrl) return;
+    try {
+      const current = this.getDeletedTenantIds().filter(i => i !== idOrUrl);
+      localStorage.setItem(LOCAL_STORAGE_DELETED_TENANTS_KEY, JSON.stringify(current));
+    } catch (e) {
+      console.warn("Error removing deleted tenant ID:", e);
     }
   },
 
@@ -106,7 +120,7 @@ export const tenantService = {
             const keyMap: Record<string, number> = {
               title: 0, sitetitle: 0, tenantname: 0, name: 0, content: 0, heading: 0,
               spreadsheetid: 1, sitespreadsheetid: 1, sheetid: 1, ctaurl: 1, link: 1, id: 1,
-              tenanturl: 2, url: 2, slug: 2, ctalabel: 2, domain: 2,
+              sitevercelurl: 2, vercelurl: 2, tenanturl: 2, url: 2, slug: 2, ctalabel: 2, domain: 2,
               datasource: 3, source: 3, tags: 3, type: 3, provider: 3,
               validfrom: 4, startdate: 4,
               validto: 5, enddate: 5,
@@ -141,7 +155,8 @@ export const tenantService = {
 
         const site_Title = getVal('site_Title', 'siteTitle', 'tenantName', 'tenant_name', 'name', 'title', 'content', 'heading', 'site');
         const site_spreadsheetId = getVal('site_spreadsheetId', 'siteSpreadsheetId', 'spreadsheetId', 'spreadsheet_id', 'sheetId', 'sheet_id', 'ctaUrl', 'link', 'id');
-        const tenantUrlVal = getVal('tenantUrl', 'tenant_url', 'url', 'slug', 'domain', 'hostname', 'ctaLabel') || (site_Title ? site_Title.toLowerCase().replace(/[^a-z0-9-]/g, '-') : `tenant-${idx + 1}`);
+        const site_VercelURL = getVal('site_VercelURL', 'siteVercelUrl', 'site_vercel_url', 'vercelUrl', 'vercel_url');
+        const tenantUrlVal = site_VercelURL || getVal('tenantUrl', 'tenant_url', 'url', 'slug', 'domain', 'hostname', 'ctaLabel') || (site_Title ? site_Title.toLowerCase().replace(/[^a-z0-9-]/g, '-') : `tenant-${idx + 1}`);
         const dataSourceVal = getVal('dataSource', 'data_source', 'source', 'type', 'provider', 'tags');
         const validFromVal = getVal('validFrom', 'valid_from', 'start_date', 'validstart');
         const validToVal = getVal('validTo', 'valid_to', 'end_date', 'validend');
@@ -165,6 +180,7 @@ export const tenantService = {
             tenantName,
             site_Title: tenantName,
             tenantUrl: tenantUrlVal || 'default',
+            site_VercelURL: site_VercelURL || tenantUrlVal,
             spreadsheetId: sheetId,
             site_spreadsheetId: sheetId,
             dataSource: (dataSourceVal.toUpperCase() === 'FIREBASE' || dataSourceVal.toUpperCase() === 'FIRESTORE') ? 'FIREBASE' : 'SPREADSHEET',
@@ -181,7 +197,7 @@ export const tenantService = {
         if (Array.isArray(items[0])) {
           // Smart Header Detection in 2D array
           let headerIdx = -1;
-          const knownHeaderTokens = ['title', 'sitetitle', 'site_title', 'tenantname', 'tenant_name', 'spreadsheetid', 'site_spreadsheetid', 'sheetid', 'tenanturl', 'slug', 'datasource', 'data_source', 'url', 'id'];
+          const knownHeaderTokens = ['title', 'sitetitle', 'site_title', 'tenantname', 'tenant_name', 'spreadsheetid', 'site_spreadsheetid', 'sheetid', 'site_vercelurl', 'sitevercelurl', 'vercelurl', 'tenanturl', 'slug', 'datasource', 'data_source', 'url', 'id'];
           
           for (let r = 0; r < Math.min(items.length, 10); r++) {
             const row = items[r];
@@ -332,19 +348,9 @@ export const tenantService = {
 
   async forceRefreshSpreadsheetTenants(spreadsheetId?: string): Promise<{ tenants: TenantRecord[]; diagnostics: RegistryDiagnostics | null }> {
     const targetSpreadsheetId = spreadsheetId || resolveConfigValue('VITE_TENANT_SPREADSHEET_ID') || '1WFH69AQXVZ20Z52n2sjy9iGJQwwSA23tAqhKS_Pczw0';
-    // Clear cached local storage
-    try {
-      localStorage.removeItem(LOCAL_STORAGE_TENANTS_KEY);
-    } catch (e) {
-      console.warn("Error clearing localStorage tenant key:", e);
-    }
-
     const fetchedTenants = await this.fetchTenantsFromSpreadsheet(targetSpreadsheetId);
-    if (fetchedTenants.length > 0) {
-      this.saveLocalTenants(fetchedTenants);
-    }
     return {
-      tenants: fetchedTenants.length > 0 ? fetchedTenants : this.getLocalTenants(),
+      tenants: fetchedTenants.length > 0 ? fetchedTenants : DEFAULT_TENANTS,
       diagnostics: this.getDiagnostics()
     };
   },
@@ -383,7 +389,7 @@ export const tenantService = {
           });
         }
       } catch (err) {
-        console.warn("[TenantRegistry] Firestore fetch for tenant registry failed, falling back to spreadsheet/local:", err);
+        console.warn("[TenantRegistry] Firestore fetch for tenant registry failed:", err);
       }
     }
 
@@ -408,23 +414,59 @@ export const tenantService = {
       }
     }
 
-    // 3. Merge local / fallback tenants
-    const local = this.getLocalTenants();
-    local.forEach(t => {
-      const key = t.id || t.tenantUrl || t.spreadsheetId || t.tenantName;
-      if (!tenantsMap.has(key)) {
+    // 3. Fallback to DEFAULT_TENANTS if still empty
+    if (tenantsMap.size === 0) {
+      DEFAULT_TENANTS.forEach(t => {
+        const key = t.id || t.tenantUrl || t.spreadsheetId || t.tenantName;
         tenantsMap.set(key, t);
-      }
-    });
+      });
+    }
 
     const merged = Array.from(tenantsMap.values());
-    if (merged.length > 0) {
-      this.saveLocalTenants(merged);
+    const deletedSet = new Set(this.getDeletedTenantIds());
+    const finalTenants = merged.filter(t => !deletedSet.has(t.id) && !deletedSet.has(t.tenantUrl));
+
+    return finalTenants;
+  },
+
+  async saveTenantToSpreadsheet(tenant: TenantRecord): Promise<void> {
+    const tenantRegistrySpreadsheetId = resolveConfigValue('VITE_TENANT_SPREADSHEET_ID') || resolveConfigValue('VITE_DYNSITE_SPREADSHEET_ID') || '1WFH69AQXVZ20Z52n2sjy9iGJQwwSA23tAqhKS_Pczw0';
+    const formGasUrl = resolveConfigValue('VITE_DYNSITE_FORM_GAS_URL') || resolveConfigValue('VITE_DYNSITE_GAS_URL');
+    
+    if (!formGasUrl) {
+      console.warn("[TenantRegistry] Neither VITE_DYNSITE_FORM_GAS_URL nor VITE_DYNSITE_GAS_URL is configured to write to spreadsheet.");
+      return;
     }
-    return merged;
+
+    const payload = {
+      form_id: tenantRegistrySpreadsheetId,
+      siteTitle: tenant.site_Title || tenant.tenantName,
+      site_Title: tenant.site_Title || tenant.tenantName,
+      tenantName: tenant.tenantName,
+      site_spreadsheetId: tenant.spreadsheetId || tenant.site_spreadsheetId,
+      spreadsheetId: tenant.spreadsheetId || tenant.site_spreadsheetId,
+      tenantUrl: tenant.tenantUrl,
+      dataSource: tenant.dataSource,
+      validFrom: tenant.validFrom || '',
+      validTo: tenant.validTo || '',
+      active: tenant.active !== false ? 'true' : 'false',
+      description: tenant.description || ''
+    };
+
+    console.log(`[TenantRegistry] Appending tenant row to Google Spreadsheet (${tenantRegistrySpreadsheetId}) via GAS...`, payload);
+    
+    try {
+      await dynsiteService.submitForm(payload, formGasUrl, tenantRegistrySpreadsheetId);
+      console.log(`[TenantRegistry] Successfully appended tenant row to Google Spreadsheet.`);
+    } catch (e) {
+      console.error("[TenantRegistry] Error writing tenant row to Google Spreadsheet:", e);
+    }
   },
 
   async saveTenant(tenant: TenantRecord): Promise<TenantRecord> {
+    if (tenant.id) this.removeDeletedTenantId(tenant.id);
+    if (tenant.tenantUrl) this.removeDeletedTenantId(tenant.tenantUrl);
+
     const updatedTenant: TenantRecord = {
       ...tenant,
       updatedAt: new Date().toISOString()
@@ -433,39 +475,35 @@ export const tenantService = {
       updatedTenant.createdAt = new Date().toISOString();
     }
 
-    // Update local cache
-    const current = this.getLocalTenants();
-    const existingIndex = current.findIndex(t => t.id === updatedTenant.id);
-    if (existingIndex !== -1) {
-      current[existingIndex] = updatedTenant;
-    } else {
-      current.push(updatedTenant);
-    }
-    this.saveLocalTenants(current);
-
-    // Save to Firestore if configured for FIREBASE
+    // 1. Save to Firestore if configured for FIREBASE / FIRESTORE
     const configuredSource = (resolveConfigValue('VITE_TENANT_DATA_SOURCE') || resolveConfigValue('VITE_DB_PROVIDER') || 'SPREADSHEET').toUpperCase();
     if (configuredSource === 'FIREBASE' || configuredSource === 'FIRESTORE') {
       try {
         await firebaseService.saveTenantToFirestore(updatedTenant);
       } catch (e) {
-        console.warn("Could not save tenant to Firestore, stored locally:", e);
+        console.warn("Could not save tenant to Firestore:", e);
       }
+    }
+
+    // 2. Append/Update tenant row in Google Spreadsheet via GAS
+    try {
+      await this.saveTenantToSpreadsheet(updatedTenant);
+    } catch (e) {
+      console.warn("Could not save tenant to Google Spreadsheet:", e);
     }
 
     return updatedTenant;
   },
 
   async deleteTenant(tenantId: string): Promise<void> {
-    const current = this.getLocalTenants().filter(t => t.id !== tenantId);
-    this.saveLocalTenants(current);
+    if (tenantId) this.addDeletedTenantId(tenantId);
 
     const configuredSource = (resolveConfigValue('VITE_TENANT_DATA_SOURCE') || resolveConfigValue('VITE_DB_PROVIDER') || 'SPREADSHEET').toUpperCase();
     if (configuredSource === 'FIREBASE' || configuredSource === 'FIRESTORE') {
       try {
         await firebaseService.deleteTenantFromFirestore(tenantId);
       } catch (e) {
-        console.warn("Could not delete tenant from Firestore, deleted locally:", e);
+        console.warn("Could not delete tenant from Firestore:", e);
       }
     }
   },

@@ -7,6 +7,7 @@ export interface TenantRecord {
   spreadsheetId: string;         // Tenant Spreadsheet ID (site_spreadsheetId, used as Document ID in site_configs)
   site_Title?: string;           // Column alias for tenant name
   site_spreadsheetId?: string;   // Column alias for tenant spreadsheet source / doc ID in site_configs
+  site_VercelURL?: string;       // Column alias for tenant Vercel/live site URL
   dataSource: DataSourceType;    // 'SPREADSHEET' (or GAS) vs 'FIREBASE' (or Firestore)
   validFrom?: string;            // Validity Start Date (YYYY-MM-DD or ISO string)
   validTo?: string;              // Validity End Date (YYYY-MM-DD or ISO string)

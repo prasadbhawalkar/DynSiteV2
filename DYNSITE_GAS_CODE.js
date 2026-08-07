@@ -131,7 +131,7 @@ function doGet(e) {
       }
 
       // SCHEMA C: Tenant Registry / Tabular Sheet Detection
-      const row0Lower = data[0].map(function(h) { return h ? h.toString().trim().toLowerCase().replace(/[^a-z0-9]/g, '') : ""; });
+      const row0Lower = (data[0] || []).map(function(h) { return h ? h.toString().trim().toLowerCase().replace(/[^a-z0-9]/g, '') : ""; });
       const isAdminSheet = name.toLowerCase() === 'admin';
       const isTenantHeader = row0Lower.some(function(h) {
         return ['sitetitle', 'site_title', 'tenantname', 'tenant_name', 'sitespreadsheetid', 'site_spreadsheetid', 'spreadsheetid', 'sheetid', 'tenanturl', 'slug', 'datasource', 'data_source'].indexOf(h) !== -1;
@@ -140,8 +140,8 @@ function doGet(e) {
         return r && r[0] && r[0].toString().trim().toLowerCase() === "type";
       });
 
-      if (isAdminSheet || isTenantHeader || (!hasTypeHeader && data[0][0] && data[0][0].toString().trim().toLowerCase() !== "key")) {
-        var rowHeaders = data[0].map(function(h) { return h ? h.toString().trim() : ""; });
+      if (isAdminSheet || isTenantHeader || (!hasTypeHeader && data[0] && data[0][0] && data[0][0].toString().trim().toLowerCase() !== "key")) {
+        var rowHeaders = (data[0] || []).map(function(h) { return h ? h.toString().trim() : ""; });
         var rows = [];
         if (!dynsiteData.sheets) dynsiteData.sheets = {};
         if (!dynsiteData.tenants) dynsiteData.tenants = [];
@@ -193,12 +193,15 @@ function doGet(e) {
       }
       
       // SCHEMA B: Content Page (Dynamic Header & Layout Detection)
-      let headerRowIndex = 6; // Default fallback to index 6 (Row 7)
+      let headerRowIndex = -1;
       for (let i = 0; i < Math.min(data.length, 12); i++) {
         if (data[i] && data[i][0] && data[i][0].toString().trim().toLowerCase() === "type") {
           headerRowIndex = i;
           break;
         }
+      }
+      if (headerRowIndex === -1) {
+        headerRowIndex = data.length > 6 ? 6 : 0;
       }
 
       const header = {
@@ -249,7 +252,8 @@ function doGet(e) {
       if (!header.logoUrl) header.logoUrl = data[3] ? (data[3][1] ? data[3][1].toString() : data[3][0].toString()) : "";
 
       // 2. Identify and validate content column indexes
-      const headers = data[headerRowIndex].map(h => h ? h.toString().trim().toLowerCase() : "");
+      const targetHeaderRow = data[headerRowIndex] || [];
+      const headers = targetHeaderRow.map(h => h ? h.toString().trim().toLowerCase() : "");
       
       const colIndices = {
         type: headers.indexOf("type"),

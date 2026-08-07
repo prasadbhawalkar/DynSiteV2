@@ -53,10 +53,10 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               return rawStyle.includes('inline') || rawStyle.includes('w-') || rawStyle.includes('flex');
             };
 
-            const renderInlineGroup = (groupItems: any[], groupIdx: number) => {
+            const renderInlineGroup = (groupItems: any[], groupKey: string | number) => {
               return (
                 <div 
-                  key={`inline-group-${groupIdx}`} 
+                  key={`inline-group-${groupKey}`} 
                   className="flex flex-wrap w-full items-stretch justify-between gap-y-6 gap-x-4 py-4"
                 >
                   {groupItems.map((item, itemIdx) => {
@@ -87,7 +87,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                     }
 
                     return (
-                      <div key={`inline-item-${groupIdx}-${item.id || ''}-${itemIdx}`} className={colClass}>
+                      <div key={`inline-item-${groupKey}-${item.id || ''}-${itemIdx}`} className={colClass}>
                         <DynpageComponent 
                           item={item} 
                           formFields={siteData.formFields}
@@ -109,6 +109,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
             let currentCarousel: any[] = [];
             let currentInlineGroup: any[] = [];
             const now = new Date().getTime();
+            let elementSeq = 0;
 
             pageData.content.forEach((item, idx) => {
               // Inline date validations inside elements mapper
@@ -120,23 +121,23 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
 
               if (item.type === 'Carousel') {
                 if (currentInlineGroup.length > 0) {
-                  elements.push(renderInlineGroup(currentInlineGroup, elements.length));
+                  elements.push(renderInlineGroup(currentInlineGroup, `seq-${elementSeq++}`));
                   currentInlineGroup = [];
                 }
                 currentCarousel.push(item);
               } else if (isInlineItem(item)) {
                 if (currentCarousel.length > 0) {
-                  elements.push(<DynsiteCarousel key={`carousel-${idx}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />);
+                  elements.push(<DynsiteCarousel key={`carousel-${elementSeq++}-${idx}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />);
                   currentCarousel = [];
                 }
                 currentInlineGroup.push(item);
               } else {
                 if (currentCarousel.length > 0) {
-                  elements.push(<DynsiteCarousel key={`carousel-${idx}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />);
+                  elements.push(<DynsiteCarousel key={`carousel-${elementSeq++}-${idx}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />);
                   currentCarousel = [];
                 }
                 if (currentInlineGroup.length > 0) {
-                  elements.push(renderInlineGroup(currentInlineGroup, elements.length));
+                  elements.push(renderInlineGroup(currentInlineGroup, `seq-${elementSeq++}`));
                   currentInlineGroup = [];
                 }
 
@@ -149,7 +150,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 const rowStyleClass = hasStyleOverride ? rawStyle : "";
 
                 elements.push(
-                  <div key={`content-item-${item.id || ''}-${idx}`} className={rowStyleClass}>
+                  <div key={`content-item-${elementSeq++}-${item.id || ''}-${idx}`} className={rowStyleClass}>
                     <DynpageComponent 
                       item={item} 
                       formFields={siteData.formFields}
@@ -166,10 +167,10 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
             });
 
             if (currentCarousel.length > 0) {
-              elements.push(<DynsiteCarousel key="carousel-final" items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />);
+              elements.push(<DynsiteCarousel key={`carousel-final-${elementSeq++}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />);
             }
             if (currentInlineGroup.length > 0) {
-              elements.push(renderInlineGroup(currentInlineGroup, elements.length));
+              elements.push(renderInlineGroup(currentInlineGroup, `seq-${elementSeq++}`));
             }
 
             return elements;

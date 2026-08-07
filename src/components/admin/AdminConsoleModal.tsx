@@ -16,7 +16,8 @@ import {
   Terminal,
   Copy,
   RotateCcw,
-  Check
+  Check,
+  Trash2
 } from 'lucide-react';
 import { TenantRecord, DataSourceType } from '../../types/tenant';
 import { tenantService, RegistryDiagnostics } from '../../services/tenantService';
@@ -49,6 +50,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
   
   // CRUD Form State
   const [isEditing, setIsEditing] = useState(false);
+  const [deletingTenant, setDeletingTenant] = useState<TenantRecord | null>(null);
   const [editingTenant, setEditingTenant] = useState<Partial<TenantRecord>>({
     id: '',
     tenantName: '',
@@ -158,13 +160,20 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
     if (onRefreshSiteData) onRefreshSiteData();
   };
 
-  const handleDeleteTenant = async (tenant: TenantRecord) => {
-    if (confirm(`Are you sure you want to delete tenant "${tenant.tenantName}"?`)) {
-      await tenantService.deleteTenant(tenant.id);
-      setSyncMessage({ type: 'success', text: `Tenant "${tenant.tenantName}" removed.` });
-      await loadTenants();
-      if (onRefreshSiteData) onRefreshSiteData();
-    }
+  const handleRequestDeleteTenant = (tenant: TenantRecord) => {
+    setDeletingTenant(tenant);
+  };
+
+  const handleConfirmDeleteTenant = async () => {
+    if (!deletingTenant) return;
+    const name = deletingTenant.tenantName;
+    const tenantId = deletingTenant.id;
+    setDeletingTenant(null);
+    setLoading(true);
+    await tenantService.deleteTenant(tenantId);
+    setSyncMessage({ type: 'success', text: `Tenant "${name}" deleted successfully.` });
+    await loadTenants();
+    if (onRefreshSiteData) onRefreshSiteData();
   };
 
   const handleToggleDataSource = async (tenant: TenantRecord) => {
@@ -414,7 +423,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                       <h5 className="font-semibold text-slate-700 dark:text-slate-300 mb-1">Parser Step-by-Step Logs:</h5>
                       <div className="bg-slate-900 text-emerald-400 font-mono text-[11px] p-2.5 rounded-lg max-h-36 overflow-y-auto space-y-1">
                         {diagnostics.logs.map((log, i) => (
-                          <div key={i}>{log}</div>
+                          <div key={`diag-log-${i}-${log.substring(0, 15)}`}>{log}</div>
                         ))}
                       </div>
                     </div>
@@ -447,19 +456,36 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
           {/* Content Body */}
           <div className="p-6 flex-1 overflow-y-auto space-y-6">
             {/* Search & Filter Bar */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="relative w-full sm:w-80">
-                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Search tenants by name, URL, ID..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
+            <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <div className="relative w-full sm:w-72">
+                  <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Search tenants by name, URL, ID..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <div 
+                  onClick={() => handleCopyText(tenantService.getRegistrySpreadsheetId(), 'registry-sheet-id')}
+                  className="flex items-center gap-2 px-3 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-600 dark:text-slate-300 font-mono cursor-pointer hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors group"
+                  title="Click to copy Tenants Registry Spreadsheet ID"
+                >
+                  <FileSpreadsheet size={15} className="text-emerald-600 shrink-0" />
+                  <span className="font-sans text-[11px] text-slate-500 dark:text-slate-400 font-medium">Registry Sheet ID:</span>
+                  <span className="font-bold text-slate-800 dark:text-slate-200">{tenantService.getRegistrySpreadsheetId()}</span>
+                  {copiedId === 'registry-sheet-id' ? (
+                    <Check size={13} className="text-emerald-500 shrink-0" />
+                  ) : (
+                    <Copy size={13} className="text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200 shrink-0" />
+                  )}
+                </div>
               </div>
 
-              <div className="flex items-center gap-4 text-xs text-slate-500">
+              <div className="flex items-center gap-4 text-xs text-slate-500 flex-wrap">
                 <span className="flex items-center gap-1.5">
                   <FileSpreadsheet size={14} className="text-emerald-600" />
                   Spreadsheet (GAS)
@@ -489,7 +515,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                 copiedId={copiedId}
                 onSelectTenant={onSelectTenant}
                 onEditTenant={handleOpenEditForm}
-                onDeleteTenant={handleDeleteTenant}
+                onDeleteTenant={handleRequestDeleteTenant}
                 onToggleDataSource={handleToggleDataSource}
                 onCopySpreadsheetToFirebase={handleCopySpreadsheetToFirebase}
                 onCopyFirebaseToSpreadsheet={handleCopyFirebaseToSpreadsheet}
@@ -509,6 +535,51 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
         onChange={setEditingTenant}
         onSubmit={handleSaveTenant}
       />
+
+      {/* Delete Confirmation Modal */}
+      {deletingTenant && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4"
+          >
+            <div className="flex items-start gap-3">
+              <div className="p-3 bg-red-100 dark:bg-red-950/60 text-red-600 rounded-xl shrink-0">
+                <Trash2 size={22} />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  Delete Tenant Account?
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  Are you sure you want to delete <span className="font-bold text-slate-900 dark:text-white">{deletingTenant.tenantName}</span> (ID: <code className="font-mono bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded text-amber-600">{deletingTenant.id}</code>)?
+                </p>
+                <p className="text-[11px] text-slate-400 mt-1">
+                  This tenant will be removed from your active tenant registry view.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button
+                onClick={() => setDeletingTenant(null)}
+                className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmDeleteTenant}
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-semibold shadow-lg shadow-red-600/20 transition-colors flex items-center gap-1.5"
+              >
+                <Trash2 size={14} />
+                Yes, Delete Tenant
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
     </AnimatePresence>
   );
 };
