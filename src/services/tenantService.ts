@@ -5,6 +5,21 @@ import { resolveConfigValue } from '../utils/configResolver';
 
 const LOCAL_STORAGE_TENANTS_KEY = 'dynsite_tenant_registry_v1';
 
+export interface RegistryDiagnostics {
+  timestamp: string;
+  spreadsheetId: string;
+  gasUrl: string;
+  httpStatus?: number;
+  rawJsonResponse?: any;
+  error?: string;
+  extractedCount: number;
+  extractedTenants: TenantRecord[];
+  configuredSource: string;
+  logs: string[];
+}
+
+let lastRegistryDiagnostics: RegistryDiagnostics | null = null;
+
 export const DEFAULT_TENANTS: TenantRecord[] = [
   {
     id: 'tenant-1',
@@ -22,6 +37,10 @@ export const DEFAULT_TENANTS: TenantRecord[] = [
 ];
 
 export const tenantService = {
+  getDiagnostics(): RegistryDiagnostics | null {
+    return lastRegistryDiagnostics;
+  },
+
   getLocalTenants(): TenantRecord[] {
     try {
       const stored = localStorage.getItem(LOCAL_STORAGE_TENANTS_KEY);
@@ -46,9 +65,29 @@ export const tenantService = {
   },
 
   async fetchTenantsFromSpreadsheet(spreadsheetId: string): Promise<TenantRecord[]> {
+    const logs: string[] = [];
+    const gasUrl = resolveConfigValue('VITE_DYNSITE_GAS_URL') || 'NOT_CONFIGURED';
+    logs.push(`[${new Date().toLocaleTimeString()}] Fetching GAS spreadsheet data for ID: ${spreadsheetId}`);
+    logs.push(`GAS Endpoint URL: ${gasUrl}`);
+
     try {
       const rawData = await dynsiteService.fetchGasSiteData(spreadsheetId);
-      if (!rawData) return [];
+      logs.push(`Successfully received response from GAS endpoint.`);
+
+      if (!rawData) {
+        logs.push(`Response rawData is empty or null.`);
+        lastRegistryDiagnostics = {
+          timestamp: new Date().toISOString(),
+          spreadsheetId,
+          gasUrl,
+          rawJsonResponse: rawData,
+          extractedCount: 0,
+          extractedTenants: [],
+          configuredSource: resolveConfigValue('VITE_TENANT_DATA_SOURCE') || 'SPREADSHEET',
+          logs
+        };
+        return [];
+      }
 
       const tenantRecords: TenantRecord[] = [];
 
@@ -65,15 +104,18 @@ export const tenantService = {
           if (!item) return '';
           if (Array.isArray(item)) {
             const keyMap: Record<string, number> = {
-              title: 0, sitetitle: 0, tenantname: 0, name: 0,
-              spreadsheetid: 1, sitespreadsheetid: 1, sheetid: 1, ctaurl: 1,
-              tenanturl: 2, url: 2, slug: 2,
-              datasource: 3, source: 3,
-              validfrom: 4, validto: 5, active: 6, description: 7
+              title: 0, sitetitle: 0, tenantname: 0, name: 0, content: 0, heading: 0,
+              spreadsheetid: 1, sitespreadsheetid: 1, sheetid: 1, ctaurl: 1, link: 1, id: 1,
+              tenanturl: 2, url: 2, slug: 2, ctalabel: 2, domain: 2,
+              datasource: 3, source: 3, tags: 3, type: 3, provider: 3,
+              validfrom: 4, startdate: 4,
+              validto: 5, enddate: 5,
+              active: 6, status: 6,
+              description: 7, desc: 7
             };
             for (const k of keys) {
               const norm = k.toLowerCase().replace(/[^a-z0-9]/g, '');
-              if (keyMap[norm] !== undefined && item[keyMap[norm]] !== undefined) {
+              if (keyMap[norm] !== undefined && item[keyMap[norm]] !== undefined && item[keyMap[norm]] !== null) {
                 return String(item[keyMap[norm]]).trim();
               }
             }
@@ -136,10 +178,27 @@ export const tenantService = {
 
       const normalizeRowItems = (items: any[]): any[] => {
         if (!items || !Array.isArray(items) || items.length === 0) return [];
-        if (Array.isArray(items[0]) && items[0].some((h: any) => typeof h === 'string' && h.trim().length > 0)) {
-          const headers = items[0].map((h: any) => String(h || '').trim());
+        if (Array.isArray(items[0])) {
+          // Smart Header Detection in 2D array
+          let headerIdx = -1;
+          const knownHeaderTokens = ['title', 'sitetitle', 'site_title', 'tenantname', 'tenant_name', 'spreadsheetid', 'site_spreadsheetid', 'sheetid', 'tenanturl', 'slug', 'datasource', 'data_source', 'url', 'id'];
+          
+          for (let r = 0; r < Math.min(items.length, 10); r++) {
+            const row = items[r];
+            if (Array.isArray(row)) {
+              const rowLower = row.map((cell: any) => String(cell || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
+              if (rowLower.some(c => knownHeaderTokens.includes(c))) {
+                headerIdx = r;
+                break;
+              }
+            }
+          }
+          if (headerIdx === -1) headerIdx = 0;
+
+          logs.push(`Identified header row at index ${headerIdx} in 2D sheet array.`);
+          const headers = items[headerIdx].map((h: any) => String(h || '').trim());
           const result: any[] = [];
-          for (let r = 1; r < items.length; r++) {
+          for (let r = headerIdx + 1; r < items.length; r++) {
             const row = items[r];
             if (!Array.isArray(row) || row.length === 0) continue;
             const rowObj: Record<string, any> = {};
@@ -160,23 +219,43 @@ export const tenantService = {
       };
 
       if (Array.isArray((rawData as any).tenants)) {
+        logs.push(`Found 'tenants' array with ${(rawData as any).tenants.length} items.`);
         normalizeRowItems((rawData as any).tenants).forEach((item: any, idx: number) => processItem(item, idx));
       }
 
       if (tenantRecords.length === 0 && Array.isArray(rawData)) {
+        logs.push(`Response is root array with ${rawData.length} items.`);
         normalizeRowItems(rawData as any).forEach((item, idx) => processItem(item, idx));
       } else if (tenantRecords.length === 0) {
         if ((rawData as any).sheets) {
-          Object.keys((rawData as any).sheets).forEach(sheetName => {
-            const rows = (rawData as any).sheets[sheetName];
+          const sheetNames = Object.keys((rawData as any).sheets);
+          logs.push(`Found 'sheets' object with tabs: ${sheetNames.join(', ')}`);
+          // Check 'Admin' tab first
+          const adminSheet = sheetNames.find(s => s.toLowerCase() === 'admin');
+          if (adminSheet) {
+            logs.push(`Processing 'Admin' tab from sheets...`);
+            const rows = (rawData as any).sheets[adminSheet];
             if (Array.isArray(rows)) {
               normalizeRowItems(rows).forEach((item: any, idx: number) => processItem(item, idx));
             }
-          });
+          }
+          if (tenantRecords.length === 0) {
+            sheetNames.forEach(sheetName => {
+              logs.push(`Processing '${sheetName}' tab from sheets...`);
+              const rows = (rawData as any).sheets[sheetName];
+              if (Array.isArray(rows)) {
+                normalizeRowItems(rows).forEach((item: any, idx: number) => processItem(item, idx));
+              }
+            });
+          }
         }
         if (tenantRecords.length === 0 && rawData.pages) {
-          Object.keys(rawData.pages).forEach(pageName => {
-            const page = rawData.pages[pageName];
+          const pageNames = Object.keys(rawData.pages);
+          logs.push(`Found 'pages' object with keys: ${pageNames.join(', ')}`);
+          const adminPage = pageNames.find(p => p.toLowerCase() === 'admin');
+          if (adminPage) {
+            logs.push(`Processing 'Admin' page...`);
+            const page = rawData.pages[adminPage];
             if (page && Array.isArray(page.content)) {
               normalizeRowItems(page.content).forEach((item: any, idx: number) => processItem(item, idx));
             }
@@ -186,24 +265,88 @@ export const tenantService = {
             if (page && Array.isArray((page as any).items)) {
               normalizeRowItems((page as any).items).forEach((item: any, idx: number) => processItem(item, idx));
             }
-          });
+          }
+          if (tenantRecords.length === 0) {
+            pageNames.forEach(pageName => {
+              logs.push(`Processing '${pageName}' page...`);
+              const page = rawData.pages[pageName];
+              if (page && Array.isArray(page.content)) {
+                normalizeRowItems(page.content).forEach((item: any, idx: number) => processItem(item, idx));
+              }
+              if (page && Array.isArray((page as any).rows)) {
+                normalizeRowItems((page as any).rows).forEach((item: any, idx: number) => processItem(item, idx));
+              }
+              if (page && Array.isArray((page as any).items)) {
+                normalizeRowItems((page as any).items).forEach((item: any, idx: number) => processItem(item, idx));
+              }
+            });
+          }
         }
-        if (Array.isArray((rawData as any).data)) {
+        if (tenantRecords.length === 0 && Array.isArray((rawData as any).data)) {
+          logs.push(`Processing 'data' array...`);
           normalizeRowItems((rawData as any).data).forEach((item: any, idx: number) => processItem(item, idx));
         }
-        if (Array.isArray((rawData as any).rows)) {
+        if (tenantRecords.length === 0 && Array.isArray((rawData as any).rows)) {
+          logs.push(`Processing 'rows' array...`);
           normalizeRowItems((rawData as any).rows).forEach((item: any, idx: number) => processItem(item, idx));
         }
-        if (Array.isArray((rawData as any).items)) {
+        if (tenantRecords.length === 0 && Array.isArray((rawData as any).items)) {
+          logs.push(`Processing 'items' array...`);
           normalizeRowItems((rawData as any).items).forEach((item: any, idx: number) => processItem(item, idx));
         }
       }
 
+      logs.push(`Successfully extracted ${tenantRecords.length} tenant record(s).`);
+
+      lastRegistryDiagnostics = {
+        timestamp: new Date().toISOString(),
+        spreadsheetId,
+        gasUrl,
+        rawJsonResponse: rawData,
+        extractedCount: tenantRecords.length,
+        extractedTenants: tenantRecords,
+        configuredSource: resolveConfigValue('VITE_TENANT_DATA_SOURCE') || 'SPREADSHEET',
+        logs
+      };
+
       return tenantRecords;
-    } catch (err) {
+    } catch (err: any) {
+      const errMsg = err?.message || String(err);
+      logs.push(`ERROR fetching tenant spreadsheet: ${errMsg}`);
       console.warn("Failed to fetch tenant registry from Google Spreadsheet via GAS:", err);
+
+      lastRegistryDiagnostics = {
+        timestamp: new Date().toISOString(),
+        spreadsheetId,
+        gasUrl,
+        error: errMsg,
+        extractedCount: 0,
+        extractedTenants: [],
+        configuredSource: resolveConfigValue('VITE_TENANT_DATA_SOURCE') || 'SPREADSHEET',
+        logs
+      };
+
       return [];
     }
+  },
+
+  async forceRefreshSpreadsheetTenants(spreadsheetId?: string): Promise<{ tenants: TenantRecord[]; diagnostics: RegistryDiagnostics | null }> {
+    const targetSpreadsheetId = spreadsheetId || resolveConfigValue('VITE_TENANT_SPREADSHEET_ID') || '1WFH69AQXVZ20Z52n2sjy9iGJQwwSA23tAqhKS_Pczw0';
+    // Clear cached local storage
+    try {
+      localStorage.removeItem(LOCAL_STORAGE_TENANTS_KEY);
+    } catch (e) {
+      console.warn("Error clearing localStorage tenant key:", e);
+    }
+
+    const fetchedTenants = await this.fetchTenantsFromSpreadsheet(targetSpreadsheetId);
+    if (fetchedTenants.length > 0) {
+      this.saveLocalTenants(fetchedTenants);
+    }
+    return {
+      tenants: fetchedTenants.length > 0 ? fetchedTenants : this.getLocalTenants(),
+      diagnostics: this.getDiagnostics()
+    };
   },
 
   async getAllTenants(): Promise<TenantRecord[]> {

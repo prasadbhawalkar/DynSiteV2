@@ -132,6 +132,7 @@ function doGet(e) {
 
       // SCHEMA C: Tenant Registry / Tabular Sheet Detection
       const row0Lower = data[0].map(function(h) { return h ? h.toString().trim().toLowerCase().replace(/[^a-z0-9]/g, '') : ""; });
+      const isAdminSheet = name.toLowerCase() === 'admin';
       const isTenantHeader = row0Lower.some(function(h) {
         return ['sitetitle', 'site_title', 'tenantname', 'tenant_name', 'sitespreadsheetid', 'site_spreadsheetid', 'spreadsheetid', 'sheetid', 'tenanturl', 'slug', 'datasource', 'data_source'].indexOf(h) !== -1;
       });
@@ -139,7 +140,7 @@ function doGet(e) {
         return r && r[0] && r[0].toString().trim().toLowerCase() === "type";
       });
 
-      if (isTenantHeader || (!hasTypeHeader && data[0][0] && data[0][0].toString().trim().toLowerCase() !== "key")) {
+      if (isAdminSheet || isTenantHeader || (!hasTypeHeader && data[0][0] && data[0][0].toString().trim().toLowerCase() !== "key")) {
         var rowHeaders = data[0].map(function(h) { return h ? h.toString().trim() : ""; });
         var rows = [];
         if (!dynsiteData.sheets) dynsiteData.sheets = {};
@@ -159,7 +160,7 @@ function doGet(e) {
           });
           if (hasVal) {
             rows.push(rowObj);
-            if (isTenantHeader || rowObj.site_Title || rowObj.site_spreadsheetId || rowObj.tenantName || rowObj.spreadsheetId) {
+            if (isAdminSheet || isTenantHeader || rowObj.site_Title || rowObj.site_spreadsheetId || rowObj.tenantName || rowObj.spreadsheetId) {
               dynsiteData.tenants.push(rowObj);
             }
           }
