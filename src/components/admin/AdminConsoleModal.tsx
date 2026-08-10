@@ -117,14 +117,23 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
     const nextId = `tenant-${Date.now().toString(36)}`;
     setEditingTenant({
       id: nextId,
+      site_Number: '',
       tenantName: '',
+      site_Title: '',
       tenantUrl: '',
+      site_VercelURL: '',
       spreadsheetId: '',
+      site_spreadsheetId: '',
+      site_VITE_GA_MEASUREMENT_ID: '',
+      gaMeasurementId: '',
+      site_gasScriptExecURL: '',
+      gasScriptExecURL: '',
       dataSource: 'SPREADSHEET',
       validFrom: new Date().toISOString().split('T')[0],
       validTo: '2030-12-31',
       active: true,
-      description: ''
+      description: '',
+      site_Description: ''
     });
     setIsEditing(true);
   };
@@ -136,21 +145,32 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
 
   const handleSaveTenant = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingTenant.tenantName || !editingTenant.tenantUrl) {
-      setSyncMessage({ type: 'error', text: 'Tenant Name and URL are required.' });
+    const name = editingTenant.tenantName || editingTenant.site_Title || '';
+    const url = editingTenant.tenantUrl || editingTenant.site_VercelURL || '';
+    if (!name || !url) {
+      setSyncMessage({ type: 'error', text: 'Tenant Name (site_Title) and URL (site_VercelURL) are required.' });
       return;
     }
 
     const tenantToSave: TenantRecord = {
       id: editingTenant.id || `tenant-${Date.now()}`,
-      tenantName: editingTenant.tenantName.trim(),
-      tenantUrl: editingTenant.tenantUrl.trim(),
-      spreadsheetId: (editingTenant.spreadsheetId || '').trim(),
+      site_Number: editingTenant.site_Number || '',
+      tenantName: name.trim(),
+      site_Title: name.trim(),
+      tenantUrl: url.trim(),
+      site_VercelURL: url.trim(),
+      spreadsheetId: (editingTenant.spreadsheetId || editingTenant.site_spreadsheetId || '').trim(),
+      site_spreadsheetId: (editingTenant.spreadsheetId || editingTenant.site_spreadsheetId || '').trim(),
       dataSource: editingTenant.dataSource || 'SPREADSHEET',
       validFrom: editingTenant.validFrom || '',
       validTo: editingTenant.validTo || '',
       active: editingTenant.active !== false,
-      description: (editingTenant.description || '').trim()
+      description: (editingTenant.description || editingTenant.site_Description || '').trim(),
+      site_Description: (editingTenant.site_Description || editingTenant.description || '').trim(),
+      site_VITE_GA_MEASUREMENT_ID: (editingTenant.site_VITE_GA_MEASUREMENT_ID || editingTenant.gaMeasurementId || '').trim(),
+      gaMeasurementId: (editingTenant.gaMeasurementId || editingTenant.site_VITE_GA_MEASUREMENT_ID || '').trim(),
+      site_gasScriptExecURL: (editingTenant.site_gasScriptExecURL || editingTenant.gasScriptExecURL || '').trim(),
+      gasScriptExecURL: (editingTenant.gasScriptExecURL || editingTenant.site_gasScriptExecURL || '').trim()
     };
 
     await tenantService.saveTenant(tenantToSave);

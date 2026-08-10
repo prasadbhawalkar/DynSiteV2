@@ -39,133 +39,170 @@ export const TenantFormModal: React.FC<TenantFormModalProps> = ({
             </button>
           </div>
 
-          <form onSubmit={onSubmit} className="space-y-4 text-xs sm:text-sm">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="max-h-[80vh] overflow-y-auto pr-1">
+            <form onSubmit={onSubmit} className="space-y-4 text-xs sm:text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">Tenant Number <span className="text-slate-400 font-normal">(site_Number)</span></label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 101"
+                    value={editingTenant.site_Number || ''}
+                    onChange={(e) => onChange({ ...editingTenant, site_Number: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-xs focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1">Tenant Name <span className="text-slate-400 font-normal">(site_Title)</span></label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Acme Corporation"
+                    value={editingTenant.tenantName || editingTenant.site_Title || ''}
+                    onChange={(e) => onChange({ ...editingTenant, tenantName: e.target.value, site_Title: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1">Tenant ID <span className="text-slate-400 font-normal">(Slug)</span></label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. acme-corp"
+                    value={editingTenant.id || ''}
+                    onChange={(e) => onChange({ ...editingTenant, id: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, '') })}
+                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-xs focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="block font-semibold mb-1">Tenant ID (Slug)</label>
+                <label className="block font-semibold mb-1">Tenant URL / Host / Vercel URL <span className="text-slate-400 font-normal">(site_VercelURL)</span></label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. acme-corp"
-                  value={editingTenant.id || ''}
-                  onChange={(e) => onChange({ ...editingTenant, id: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, '') })}
+                  placeholder="e.g. acme.vercel.app, acme, tenant=acme"
+                  value={editingTenant.tenantUrl || editingTenant.site_VercelURL || ''}
+                  onChange={(e) => onChange({ ...editingTenant, tenantUrl: e.target.value, site_VercelURL: e.target.value })}
                   className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-xs focus:ring-2 focus:ring-indigo-500"
                 />
+                <p className="text-[11px] text-slate-400 mt-1">Matched against host header or ?tenant= URL search param.</p>
               </div>
 
               <div>
-                <label className="block font-semibold mb-1">Tenant Name</label>
+                <label className="block font-semibold mb-1">Google Spreadsheet ID <span className="text-slate-400 font-normal">(site_spreadsheetId)</span></label>
                 <input
                   type="text"
-                  required
-                  placeholder="e.g. Acme Corporation"
-                  value={editingTenant.tenantName || ''}
-                  onChange={(e) => onChange({ ...editingTenant, tenantName: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500"
+                  placeholder="e.g. 1A2b3C4d5E6f7G8h9I0j..."
+                  value={editingTenant.spreadsheetId || editingTenant.site_spreadsheetId || ''}
+                  onChange={(e) => onChange({ ...editingTenant, spreadsheetId: e.target.value, site_spreadsheetId: e.target.value })}
+                  className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-xs focus:ring-2 focus:ring-indigo-500"
                 />
-              </div>
-            </div>
-
-            <div>
-              <label className="block font-semibold mb-1">Tenant URL / Host / Query Parameter</label>
-              <input
-                type="text"
-                required
-                placeholder="e.g. acme, acme.app.com, tenant=acme"
-                value={editingTenant.tenantUrl || ''}
-                onChange={(e) => onChange({ ...editingTenant, tenantUrl: e.target.value })}
-                className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-xs focus:ring-2 focus:ring-indigo-500"
-              />
-              <p className="text-[11px] text-slate-400 mt-1">Matched against host header or ?tenant= URL search param.</p>
-            </div>
-
-            <div>
-              <label className="block font-semibold mb-1">Google Spreadsheet ID (Firestore Collection ID)</label>
-              <input
-                type="text"
-                placeholder="e.g. 1A2b3C4d5E6f7G8h9I0j..."
-                value={editingTenant.spreadsheetId || ''}
-                onChange={(e) => onChange({ ...editingTenant, spreadsheetId: e.target.value })}
-                className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-xs focus:ring-2 focus:ring-indigo-500"
-              />
-              <p className="text-[11px] text-slate-400 mt-1">Used for both Google Apps Script and as the Firestore collection ID.</p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block font-semibold mb-1">Data Source Flag</label>
-                <select
-                  value={editingTenant.dataSource || 'SPREADSHEET'}
-                  onChange={(e) => onChange({ ...editingTenant, dataSource: e.target.value as DataSourceType })}
-                  className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500"
-                >
-                  <option value="SPREADSHEET">Google Spreadsheet (GAS)</option>
-                  <option value="FIREBASE">Firebase Database (Firestore)</option>
-                </select>
+                <p className="text-[11px] text-slate-400 mt-1">Used for both Google Apps Script and as the Firestore collection ID.</p>
               </div>
 
-              <div className="flex items-center gap-3 pt-6">
-                <label className="flex items-center gap-2 cursor-pointer">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">GA Measurement ID <span className="text-slate-400 font-normal">(site_VITE_GA_MEASUREMENT_ID)</span></label>
                   <input
-                    type="checkbox"
-                    checked={editingTenant.active !== false}
-                    onChange={(e) => onChange({ ...editingTenant, active: e.target.checked })}
-                    className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                    type="text"
+                    placeholder="e.g. G-XXXXXXXXXX"
+                    value={editingTenant.site_VITE_GA_MEASUREMENT_ID || editingTenant.gaMeasurementId || ''}
+                    onChange={(e) => onChange({ ...editingTenant, site_VITE_GA_MEASUREMENT_ID: e.target.value, gaMeasurementId: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-xs focus:ring-2 focus:ring-indigo-500"
                   />
-                  <span className="font-semibold">Tenant Active</span>
-                </label>
-              </div>
-            </div>
+                </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-semibold mb-1">GAS Exec URL <span className="text-slate-400 font-normal">(site_gasScriptExecURL)</span></label>
+                  <input
+                    type="text"
+                    placeholder="e.g. https://script.google.com/macros/s/.../exec"
+                    value={editingTenant.site_gasScriptExecURL || editingTenant.gasScriptExecURL || ''}
+                    onChange={(e) => onChange({ ...editingTenant, site_gasScriptExecURL: e.target.value, gasScriptExecURL: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-xs focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-semibold mb-1">Data Source Flag</label>
+                  <select
+                    value={editingTenant.dataSource || 'SPREADSHEET'}
+                    onChange={(e) => onChange({ ...editingTenant, dataSource: e.target.value as DataSourceType })}
+                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500"
+                  >
+                    <option value="SPREADSHEET">Google Spreadsheet (GAS)</option>
+                    <option value="FIREBASE">Firebase Database (Firestore)</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-3 pt-6">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editingTenant.active !== false}
+                      onChange={(e) => onChange({ ...editingTenant, active: e.target.checked })}
+                      className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <span className="font-semibold">Tenant Active</span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-semibold mb-1">Valid From Date</label>
+                  <input
+                    type="date"
+                    value={editingTenant.validFrom || ''}
+                    onChange={(e) => onChange({ ...editingTenant, validFrom: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1">Valid To Date</label>
+                  <input
+                    type="date"
+                    value={editingTenant.validTo || ''}
+                    onChange={(e) => onChange({ ...editingTenant, validTo: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="block font-semibold mb-1">Valid From Date</label>
-                <input
-                  type="date"
-                  value={editingTenant.validFrom || ''}
-                  onChange={(e) => onChange({ ...editingTenant, validFrom: e.target.value })}
+                <label className="block font-semibold mb-1">Tenant Description <span className="text-slate-400 font-normal">(site_Description)</span></label>
+                <textarea
+                  rows={2}
+                  placeholder="Tenant description / notes"
+                  value={editingTenant.site_Description || editingTenant.description || ''}
+                  onChange={(e) => onChange({ ...editingTenant, site_Description: e.target.value, description: e.target.value })}
                   className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
 
-              <div>
-                <label className="block font-semibold mb-1">Valid To Date</label>
-                <input
-                  type="date"
-                  value={editingTenant.validTo || ''}
-                  onChange={(e) => onChange({ ...editingTenant, validTo: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500"
-                />
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-xl font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 bg-indigo-600 text-white rounded-xl font-medium shadow-md hover:bg-indigo-700 transition-colors"
+                >
+                  Save Tenant
+                </button>
               </div>
-            </div>
-
-            <div>
-              <label className="block font-semibold mb-1">Description / Notes</label>
-              <textarea
-                rows={2}
-                placeholder="Optional notes or tenant contract details"
-                value={editingTenant.description || ''}
-                onChange={(e) => onChange({ ...editingTenant, description: e.target.value })}
-                className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500"
-              />
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-xl font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-5 py-2 bg-indigo-600 text-white rounded-xl font-medium shadow-md hover:bg-indigo-700 transition-colors"
-              >
-                Save Tenant
-              </button>
-            </div>
-          </form>
+            </form>
+          </div>
         </motion.div>
       </div>
     </AnimatePresence>

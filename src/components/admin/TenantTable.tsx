@@ -97,7 +97,12 @@ export const TenantTable: React.FC<TenantTableProps> = ({
                 {/* Tenant Name */}
                 <td className="p-4">
                   <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    {tenant.tenantName}
+                    {tenant.site_Number && (
+                      <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-mono px-2 py-0.5 rounded-md" title="site_Number">
+                        #{tenant.site_Number}
+                      </span>
+                    )}
+                    <span>{tenant.site_Title || tenant.tenantName}</span>
                     {isActive && (
                       <span className="text-[10px] bg-indigo-600 text-white font-semibold px-2 py-0.5 rounded-full">
                         ACTIVE
@@ -114,8 +119,8 @@ export const TenantTable: React.FC<TenantTableProps> = ({
                       {copiedId === `id-${tenant.id}` ? <Check size={12} className="text-emerald-500"/> : <Copy size={12}/>}
                     </button>
                   </div>
-                  {tenant.description && (
-                    <p className="text-[11px] text-slate-500 mt-1 italic">{tenant.description}</p>
+                  {(tenant.site_Description || tenant.description) && (
+                    <p className="text-[11px] text-slate-500 mt-1 italic max-w-xs">{tenant.site_Description || tenant.description}</p>
                   )}
                 </td>
 
@@ -189,6 +194,16 @@ export const TenantTable: React.FC<TenantTableProps> = ({
                       </button>
                     )}
                   </div>
+                  {(tenant.site_VITE_GA_MEASUREMENT_ID || tenant.gaMeasurementId) && (
+                    <div className="text-[10px] font-sans text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/60 dark:border-indigo-800/60 px-1.5 py-0.5 rounded w-fit" title="Measurement ID">
+                      GA: {tenant.site_VITE_GA_MEASUREMENT_ID || tenant.gaMeasurementId}
+                    </div>
+                  )}
+                  {(tenant.site_gasScriptExecURL || tenant.gasScriptExecURL) && (
+                    <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate max-w-[160px]" title={tenant.site_gasScriptExecURL || tenant.gasScriptExecURL}>
+                      GAS: {tenant.site_gasScriptExecURL || tenant.gasScriptExecURL}
+                    </div>
+                  )}
                 </td>
 
                 {/* Validity Window */}

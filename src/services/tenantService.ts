@@ -153,6 +153,7 @@ export const tenantService = {
           return '';
         };
 
+        const site_Number = getVal('site_Number', 'siteNumber', 'tenantNumber', 'tenant_number', 'number');
         const site_Title = getVal('site_Title', 'siteTitle', 'tenantName', 'tenant_name', 'name', 'title', 'content', 'heading', 'site');
         const site_spreadsheetId = getVal('site_spreadsheetId', 'siteSpreadsheetId', 'spreadsheetId', 'spreadsheet_id', 'sheetId', 'sheet_id', 'ctaUrl', 'link', 'id');
         const site_VercelURL = getVal('site_VercelURL', 'siteVercelUrl', 'site_vercel_url', 'vercelUrl', 'vercel_url');
@@ -161,7 +162,9 @@ export const tenantService = {
         const validFromVal = getVal('validFrom', 'valid_from', 'start_date', 'validstart');
         const validToVal = getVal('validTo', 'valid_to', 'end_date', 'validend');
         const activeVal = getVal('active', 'status', 'enabled', 'isactive');
-        const descVal = getVal('description', 'desc', 'summary', 'details');
+        const descVal = getVal('site_Description', 'siteDescription', 'description', 'desc', 'summary', 'details');
+        const site_VITE_GA_MEASUREMENT_ID = getVal('site_VITE_GA_MEASUREMENT_ID', 'site_GA_MEASUREMENT_ID', 'gaMeasurementId', 'measurementId', 'ga_measurement_id', 'gameasurementid');
+        const site_gasScriptExecURL = getVal('site_gasScriptExecURL', 'siteGasScriptExecURL', 'gasScriptExecURL', 'gas_script_exec_url', 'gasScriptUrl', 'gasUrl');
 
         // Skip header row if site_Title or site_spreadsheetId matches header names
         const normTitle = site_Title.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -170,13 +173,14 @@ export const tenantService = {
           return;
         }
 
-        if (site_Title || site_spreadsheetId) {
+        if (site_Title || site_spreadsheetId || site_Number) {
           const id = getVal('id', 'tenantId', 'tenant_id') || (tenantUrlVal && tenantUrlVal !== 'default' ? `tenant-${tenantUrlVal}` : `tenant-${idx + 1}`);
           const tenantName = site_Title || 'Unnamed Tenant';
           const sheetId = site_spreadsheetId || '';
 
           tenantRecords.push({
             id,
+            site_Number,
             tenantName,
             site_Title: tenantName,
             tenantUrl: tenantUrlVal || 'default',
@@ -187,7 +191,12 @@ export const tenantService = {
             validFrom: validFromVal,
             validTo: validToVal,
             active: activeVal !== 'false' && activeVal !== '0' && activeVal !== 'inactive',
-            description: descVal
+            description: descVal,
+            site_Description: descVal,
+            site_VITE_GA_MEASUREMENT_ID,
+            gaMeasurementId: site_VITE_GA_MEASUREMENT_ID,
+            site_gasScriptExecURL,
+            gasScriptExecURL: site_gasScriptExecURL
           });
         }
       };
@@ -197,7 +206,14 @@ export const tenantService = {
         if (Array.isArray(items[0])) {
           // Smart Header Detection in 2D array
           let headerIdx = -1;
-          const knownHeaderTokens = ['title', 'sitetitle', 'site_title', 'tenantname', 'tenant_name', 'spreadsheetid', 'site_spreadsheetid', 'sheetid', 'site_vercelurl', 'sitevercelurl', 'vercelurl', 'tenanturl', 'slug', 'datasource', 'data_source', 'url', 'id'];
+          const knownHeaderTokens = [
+            'title', 'sitetitle', 'site_title', 'tenantname', 'tenant_name', 
+            'spreadsheetid', 'site_spreadsheetid', 'sheetid', 'site_vercelurl', 
+            'sitevercelurl', 'vercelurl', 'tenanturl', 'slug', 'datasource', 
+            'data_source', 'url', 'id', 'sitenumber', 'site_number', 'tenantnumber',
+            'site_description', 'sitedescription', 'site_vite_ga_measurement_id', 
+            'gameasurementid', 'site_gasscriptexecurl', 'gasscriptexecurl'
+          ];
           
           for (let r = 0; r < Math.min(items.length, 10); r++) {
             const row = items[r];
@@ -440,17 +456,26 @@ export const tenantService = {
 
     const payload = {
       form_id: tenantRegistrySpreadsheetId,
+      site_Number: tenant.site_Number || '',
+      siteNumber: tenant.site_Number || '',
+      tenantNumber: tenant.site_Number || '',
       siteTitle: tenant.site_Title || tenant.tenantName,
       site_Title: tenant.site_Title || tenant.tenantName,
       tenantName: tenant.tenantName,
       site_spreadsheetId: tenant.spreadsheetId || tenant.site_spreadsheetId,
       spreadsheetId: tenant.spreadsheetId || tenant.site_spreadsheetId,
+      site_VercelURL: tenant.site_VercelURL || tenant.tenantUrl,
       tenantUrl: tenant.tenantUrl,
       dataSource: tenant.dataSource,
       validFrom: tenant.validFrom || '',
       validTo: tenant.validTo || '',
       active: tenant.active !== false ? 'true' : 'false',
-      description: tenant.description || ''
+      site_Description: tenant.site_Description || tenant.description || '',
+      description: tenant.site_Description || tenant.description || '',
+      site_VITE_GA_MEASUREMENT_ID: tenant.site_VITE_GA_MEASUREMENT_ID || tenant.gaMeasurementId || '',
+      gaMeasurementId: tenant.site_VITE_GA_MEASUREMENT_ID || tenant.gaMeasurementId || '',
+      site_gasScriptExecURL: tenant.site_gasScriptExecURL || tenant.gasScriptExecURL || '',
+      gasScriptExecURL: tenant.site_gasScriptExecURL || tenant.gasScriptExecURL || ''
     };
 
     console.log(`[TenantRegistry] Appending tenant row to Google Spreadsheet (${tenantRegistrySpreadsheetId}) via GAS...`, payload);

@@ -2,12 +2,18 @@ export type DataSourceType = 'SPREADSHEET' | 'FIREBASE';
 
 export interface TenantRecord {
   id: string;                    // Unique tenant identifier or slug (e.g. 'acme-corp')
+  site_Number?: string | number; // Tenant Number (from site_Number)
   tenantName: string;            // Display Name (mapped from site_Title)
   tenantUrl: string;             // Hostname, URL, domain, or query parameter (e.g. 'acme.com', 'acme', 'tenant=acme')
   spreadsheetId: string;         // Tenant Spreadsheet ID (site_spreadsheetId, used as Document ID in site_configs)
   site_Title?: string;           // Column alias for tenant name
   site_spreadsheetId?: string;   // Column alias for tenant spreadsheet source / doc ID in site_configs
   site_VercelURL?: string;       // Column alias for tenant Vercel/live site URL
+  site_Description?: string;     // Column alias for tenant description
+  site_VITE_GA_MEASUREMENT_ID?: string; // Column alias for Google Analytics Measurement ID
+  gaMeasurementId?: string;      // Alias for GA Measurement ID
+  site_gasScriptExecURL?: string; // Column alias for GAS script execution URL
+  gasScriptExecURL?: string;      // Alias for GAS script execution URL
   dataSource: DataSourceType;    // 'SPREADSHEET' (or GAS) vs 'FIREBASE' (or Firestore)
   validFrom?: string;            // Validity Start Date (YYYY-MM-DD or ISO string)
   validTo?: string;              // Validity End Date (YYYY-MM-DD or ISO string)
