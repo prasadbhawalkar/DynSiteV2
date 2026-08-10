@@ -89,7 +89,7 @@ export const TenantTable: React.FC<TenantTableProps> = ({
 
             return (
               <tr 
-                key={`tenant-${tenant.id || ''}-${idx}`}
+                key={`tenant-${idx}-${tenant.id || tenant.site_Number || ''}`}
                 className={`hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors ${
                   isActive ? 'bg-indigo-50/60 dark:bg-indigo-950/20' : ''
                 }`}

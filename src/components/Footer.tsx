@@ -40,7 +40,7 @@ export const Footer: React.FC<FooterProps> = ({
           <div className="flex justify-center gap-8">
             {navTree.slice(0, 3).map((node, idx) => (
               <button 
-                key={`footer-nav-${node.fullPath || node.name}-${idx}`} 
+                key={`footer-nav-${idx}-${node.name}-${node.fullPath || ''}`} 
                 onClick={() => handleNavClick(node)}
                 className="text-slate-450 hover:text-white text-sm font-medium transition-colors"
               >

@@ -95,7 +95,7 @@ export const Header: React.FC<HeaderProps> = ({
                   
                   return (
                     <div 
-                      key={`desktop-nav-${node.fullPath || node.name}-${nodeIdx}`}
+                      key={`desktop-nav-${nodeIdx}-${node.name}-${node.fullPath || ''}`}
                       className="relative group"
                       onMouseEnter={() => setActiveDropdown(node.name)}
                       onMouseLeave={() => setActiveDropdown(null)}
@@ -128,7 +128,7 @@ export const Header: React.FC<HeaderProps> = ({
 
                               return (
                                 <button
-                                  key={`desktop-child-${child.fullPath || child.name}-${childIdx}`}
+                                  key={`desktop-child-${nodeIdx}-${childIdx}-${child.name}-${child.fullPath || ''}`}
                                   onClick={() => {
                                     setCurrentPage(child.fullPath);
                                     setActiveDropdown(null);
@@ -182,7 +182,7 @@ export const Header: React.FC<HeaderProps> = ({
                 const isExpanded = expandedMobileMenus[node.name] ?? isParentActive;
                 
                 return (
-                  <div key={`mobile-nav-${node.fullPath || node.name}-${nodeIdx}`} className="space-y-1">
+                  <div key={`mobile-nav-${nodeIdx}-${node.name}-${node.fullPath || ''}`} className="space-y-1">
                     <div className="flex items-center justify-between">
                       <button
                         onClick={() => {
@@ -216,11 +216,11 @@ export const Header: React.FC<HeaderProps> = ({
                           const isChildActive = currentPage === child.fullPath;
                           const childMobileClass = getChildMobileClass(pageTheme, isChildActive);
 
-                          return (
-                            <button
-                              key={`mobile-child-${child.fullPath || child.name}-${childIdx}`}
-                              onClick={() => {
-                                  setCurrentPage(child.fullPath);
+                            return (
+                              <button
+                                key={`mobile-child-${nodeIdx}-${childIdx}-${child.name}-${child.fullPath || ''}`}
+                                onClick={() => {
+                                    setCurrentPage(child.fullPath);
                                   setIsMenuOpen(false);
                               }}
                               className={childMobileClass}

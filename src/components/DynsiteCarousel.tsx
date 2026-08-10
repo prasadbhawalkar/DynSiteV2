@@ -25,7 +25,7 @@ export const DynsiteCarousel: React.FC<Props> = ({ items, onNavigate, theme = 'l
       <div className="flex overflow-x-auto gap-6 pb-8 scrollbar-hide snap-x px-4 -mx-4">
         {items.map((item, idx) => (
           <motion.div
-            key={`carousel-item-${item.id || ''}-${idx}`}
+            key={`carousel-item-${idx}-${item.id || ''}`}
             initial={{ opacity: 0, x: 20 }}
             whileInView={{ opacity: 1, x: 0 }}
             transition={{ delay: idx * 0.1 }}

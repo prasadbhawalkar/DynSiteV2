@@ -87,7 +87,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                     }
 
                     return (
-                      <div key={`inline-item-${groupKey}-${item.id || ''}-${itemIdx}`} className={colClass}>
+                      <div key={`inline-item-${groupKey}-${itemIdx}-${item.id || ''}`} className={colClass}>
                         <DynpageComponent 
                           item={item} 
                           formFields={siteData.formFields}
@@ -127,13 +127,13 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 currentCarousel.push(item);
               } else if (isInlineItem(item)) {
                 if (currentCarousel.length > 0) {
-                  elements.push(<DynsiteCarousel key={`carousel-${elementSeq++}-${idx}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />);
+                  elements.push(<DynsiteCarousel key={`carousel-seq-${elementSeq++}-idx-${idx}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />);
                   currentCarousel = [];
                 }
                 currentInlineGroup.push(item);
               } else {
                 if (currentCarousel.length > 0) {
-                  elements.push(<DynsiteCarousel key={`carousel-${elementSeq++}-${idx}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />);
+                  elements.push(<DynsiteCarousel key={`carousel-seq-${elementSeq++}-idx-${idx}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />);
                   currentCarousel = [];
                 }
                 if (currentInlineGroup.length > 0) {
@@ -150,7 +150,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 const rowStyleClass = hasStyleOverride ? rawStyle : "";
 
                 elements.push(
-                  <div key={`content-item-${elementSeq++}-${item.id || ''}-${idx}`} className={rowStyleClass}>
+                  <div key={`content-item-seq-${elementSeq++}-idx-${idx}-${item.id || ''}`} className={rowStyleClass}>
                     <DynpageComponent 
                       item={item} 
                       formFields={siteData.formFields}

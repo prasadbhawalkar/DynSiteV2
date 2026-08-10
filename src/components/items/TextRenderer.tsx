@@ -30,7 +30,7 @@ export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light
       {isMultiCol ? (
         <div className={`grid grid-cols-1 md:grid-cols-${columns.length} gap-8 md:gap-12 w-full`}>
           {columns.map((colStr, colIdx) => (
-            <div key={colIdx} className={`${compiledTextStyle} whitespace-pre-wrap prose prose-slate max-w-none`}>
+            <div key={`text-col-${colIdx}`} className={`${compiledTextStyle} whitespace-pre-wrap prose prose-slate max-w-none`}>
               {colStr.trim()}
             </div>
           ))}
