@@ -14,6 +14,7 @@ export interface TenantRecord {
   gaMeasurementId?: string;      // Alias for GA Measurement ID
   site_gasScriptExecURL?: string; // Column alias for GAS script execution URL
   gasScriptExecURL?: string;      // Alias for GAS script execution URL
+  site_DataSource?: string;      // Column alias for tenant data source (e.g. 'GAS' / 'SPREADSHEET' vs 'FIRESTORE' / 'FIREBASE')
   dataSource: DataSourceType;    // 'SPREADSHEET' (or GAS) vs 'FIREBASE' (or Firestore)
   validFrom?: string;            // Validity Start Date (YYYY-MM-DD or ISO string)
   validTo?: string;              // Validity End Date (YYYY-MM-DD or ISO string)

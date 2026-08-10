@@ -166,7 +166,6 @@ export const DynsitePayments: React.FC<Props> = ({ siteData, pageData, theme, on
               <DynpageComponent
                 key={`pmt-item-${idx}-${item.id || ''}`}
                 item={item}
-                siteData={siteData}
                 onNavigate={onNavigate}
                 theme={theme}
               />

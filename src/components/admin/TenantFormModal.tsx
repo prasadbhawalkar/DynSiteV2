@@ -129,14 +129,21 @@ export const TenantFormModal: React.FC<TenantFormModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold mb-1">Data Source Flag</label>
+                  <label className="block font-semibold mb-1">Data Source Flag <span className="text-slate-400 font-normal">(site_DataSource)</span></label>
                   <select
-                    value={editingTenant.dataSource || 'SPREADSHEET'}
-                    onChange={(e) => onChange({ ...editingTenant, dataSource: e.target.value as DataSourceType })}
+                    value={editingTenant.dataSource === 'FIREBASE' || editingTenant.site_DataSource?.toUpperCase() === 'FIRESTORE' || editingTenant.site_DataSource?.toUpperCase() === 'FIREBASE' ? 'FIREBASE' : 'SPREADSHEET'}
+                    onChange={(e) => {
+                      const val = e.target.value as DataSourceType;
+                      onChange({ 
+                        ...editingTenant, 
+                        dataSource: val,
+                        site_DataSource: val === 'FIREBASE' ? 'FIRESTORE' : 'GAS'
+                      });
+                    }}
                     className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500"
                   >
-                    <option value="SPREADSHEET">Google Spreadsheet (GAS)</option>
-                    <option value="FIREBASE">Firebase Database (Firestore)</option>
+                    <option value="SPREADSHEET">GAS / Google Spreadsheet</option>
+                    <option value="FIREBASE">Firestore / Firebase Database</option>
                   </select>
                 </div>
 

@@ -2,10 +2,10 @@ import React from 'react';
 import { 
   Edit2, 
   Trash2, 
-  ArrowRightLeft, 
   Database, 
   FileSpreadsheet, 
   ExternalLink, 
+  Eye,
   Copy, 
   RefreshCw,
   Clock,
@@ -24,12 +24,40 @@ interface TenantTableProps {
   onSelectTenant?: (tenant: TenantRecord) => void;
   onEditTenant: (tenant: TenantRecord) => void;
   onDeleteTenant: (tenant: TenantRecord) => void;
-  onToggleDataSource: (tenant: TenantRecord) => void;
+  onToggleDataSource?: (tenant: TenantRecord) => void;
   onCopySpreadsheetToFirebase: (tenant: TenantRecord) => void;
   onCopyFirebaseToSpreadsheet: (tenant: TenantRecord) => void;
   onCopyText: (text: string, id: string) => void;
   getValidityBadge: (tenant: TenantRecord) => React.ReactNode;
 }
+
+/**
+ * Direct Link mode: Opens the exact tenant.url in a new browser tab (target="_blank").
+ */
+export const getDirectTenantUrl = (tenant: TenantRecord): string => {
+  const url = tenant.tenantUrl || tenant.site_VercelURL || '';
+  if (!url) return '#';
+  if (url.startsWith('http://') || url.startsWith('https://')) {
+    return url;
+  }
+  if (url.startsWith('?')) {
+    return `${window.location.origin}${window.location.pathname}${url}`;
+  }
+  if (url.includes('.')) {
+    return `https://${url}`;
+  }
+  return `https://${url}`;
+};
+
+/**
+ * Fallback / Preview mode: Converts the link to use a ?tenant=code query parameter so you can preview any tenant inside the current app directly.
+ */
+export const getPreviewTenantUrl = (tenant: TenantRecord): string => {
+  const code = String(tenant.id || tenant.site_Number || tenant.tenantUrl || 'default');
+  const newParams = new URLSearchParams(window.location.search);
+  newParams.set('tenant', code);
+  return `${window.location.origin}${window.location.pathname}?${newParams.toString()}`;
+};
 
 export const TenantTable: React.FC<TenantTableProps> = ({
   tenants,
@@ -54,28 +82,13 @@ export const TenantTable: React.FC<TenantTableProps> = ({
     );
   }
 
-  const getTenantTargetUrl = (tenant: TenantRecord): string => {
-    if (tenant.tenantUrl && (tenant.tenantUrl.startsWith('http://') || tenant.tenantUrl.startsWith('https://'))) {
-      return tenant.tenantUrl;
-    }
-    if (tenant.tenantUrl && tenant.tenantUrl.startsWith('?')) {
-      return `${window.location.origin}${window.location.pathname}${tenant.tenantUrl}`;
-    }
-    if (tenant.tenantUrl && tenant.tenantUrl.includes('=')) {
-      return `${window.location.origin}${window.location.pathname}?${tenant.tenantUrl}`;
-    }
-    const newParams = new URLSearchParams(window.location.search);
-    newParams.set('tenant', tenant.id || tenant.tenantUrl);
-    return `${window.location.origin}${window.location.pathname}?${newParams.toString()}`;
-  };
-
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-xs sm:text-sm">
         <thead className="bg-slate-100 dark:bg-slate-800/60 text-slate-500 uppercase tracking-wider text-[11px] border-b border-slate-200 dark:border-slate-800">
           <tr>
             <th className="p-4 font-bold">Tenant Name & ID</th>
-            <th className="p-4 font-bold">Matched URL / Search Param</th>
+            <th className="p-4 font-bold">Routing Modes (Direct vs Preview)</th>
             <th className="p-4 font-bold">Data Source Flag</th>
             <th className="p-4 font-bold">Spreadsheet / Collection ID</th>
             <th className="p-4 font-bold">Validity Window</th>
@@ -86,6 +99,9 @@ export const TenantTable: React.FC<TenantTableProps> = ({
           {tenants.map((tenant, idx) => {
             const isActive = activeTenantId === tenant.id;
             const isSyncing = syncingTenantId === tenant.id;
+            const directUrl = getDirectTenantUrl(tenant);
+            const previewUrl = getPreviewTenantUrl(tenant);
+            const tenantCode = String(tenant.id || tenant.site_Number || tenant.tenantUrl || 'default');
 
             return (
               <tr 
@@ -124,56 +140,77 @@ export const TenantTable: React.FC<TenantTableProps> = ({
                   )}
                 </td>
 
-                {/* Tenant URL / Search Param */}
+                {/* Routing Modes: Direct Link Mode & Fallback / Preview Mode */}
                 <td className="p-4">
-                  <div className="flex flex-col gap-1 max-w-[280px]">
-                    <span className="font-mono text-xs px-2.5 py-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-indigo-600 dark:text-indigo-400 font-semibold w-fit">
-                      {tenant.tenantUrl}
-                    </span>
-                    <a
-                      href={getTenantTargetUrl(tenant)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => {
-                        if (onSelectTenant) {
-                          e.preventDefault();
-                          onSelectTenant(tenant);
-                        }
-                      }}
-                      className="text-[11px] font-mono text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1.5 break-all mt-0.5"
-                      title={getTenantTargetUrl(tenant)}
-                    >
-                      <span>{getTenantTargetUrl(tenant)}</span>
-                      <ExternalLink size={11} className="shrink-0" />
-                    </a>
+                  <div className="flex flex-col gap-2 max-w-[300px]">
+                    {/* Configured Raw tenantUrl */}
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-mono text-xs px-2 py-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-slate-700 dark:text-slate-300 font-semibold truncate max-w-[240px]" title={`Raw tenantUrl: ${tenant.tenantUrl}`}>
+                        {tenant.tenantUrl || 'default'}
+                      </span>
+                    </div>
+
+                    {/* Mode Buttons */}
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {/* Direct Link mode */}
+                      <a
+                        href={directUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/80 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 transition-colors group shadow-sm"
+                        title={`Direct Link mode: Opens ${directUrl} in new tab (target="_blank")`}
+                      >
+                        <span>Direct Link</span>
+                        <ExternalLink size={11} className="shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                      </a>
+
+                      {/* Fallback / Preview mode */}
+                      <a
+                        href={previewUrl}
+                        onClick={(e) => {
+                          if (onSelectTenant) {
+                            e.preventDefault();
+                            onSelectTenant(tenant);
+                          }
+                        }}
+                        className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/80 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 transition-colors group shadow-sm"
+                        title={`Fallback / Preview mode: Preview inside app via ?tenant=${tenantCode}`}
+                      >
+                        <Eye size={11} className="shrink-0" />
+                        <span>Preview Mode</span>
+                      </a>
+                    </div>
+
+                    {/* Mode URL parameter preview hint */}
+                    <div className="text-[10px] font-mono text-slate-400 dark:text-slate-500 truncate" title={`Preview Query: ?tenant=${tenantCode}`}>
+                      Preview: ?tenant={tenantCode}
+                    </div>
                   </div>
                 </td>
 
-                {/* Data Source Toggle Flag */}
+                {/* Data Source Flag (site_DataSource) */}
                 <td className="p-4">
                   <div className="flex flex-col gap-1.5">
-                    <button
-                      onClick={() => onToggleDataSource(tenant)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
-                        tenant.dataSource === 'FIREBASE'
+                    <div
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border ${
+                        (tenant.dataSource === 'FIREBASE' || tenant.site_DataSource?.toUpperCase() === 'FIRESTORE' || tenant.site_DataSource?.toUpperCase() === 'FIREBASE')
                           ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800 shadow-sm'
                           : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 shadow-sm'
                       }`}
-                      title="Click to toggle data source"
+                      title={`Configured site_DataSource: ${tenant.site_DataSource || (tenant.dataSource === 'FIREBASE' ? 'FIRESTORE' : 'GAS')}`}
                     >
-                      {tenant.dataSource === 'FIREBASE' ? (
+                      {(tenant.dataSource === 'FIREBASE' || tenant.site_DataSource?.toUpperCase() === 'FIRESTORE' || tenant.site_DataSource?.toUpperCase() === 'FIREBASE') ? (
                         <>
-                          <Database size={14} className="text-amber-500" />
-                          <span>Firebase Firestore</span>
+                          <Database size={14} className="text-amber-500 shrink-0" />
+                          <span>Firestore ({tenant.site_DataSource || 'FIRESTORE'})</span>
                         </>
                       ) : (
                         <>
-                          <FileSpreadsheet size={14} className="text-emerald-500" />
-                          <span>Google Spreadsheet</span>
+                          <FileSpreadsheet size={14} className="text-emerald-500 shrink-0" />
+                          <span>GAS ({tenant.site_DataSource || 'GAS'})</span>
                         </>
                       )}
-                      <ArrowRightLeft size={12} className="opacity-60 ml-1" />
-                    </button>
+                    </div>
                   </div>
                 </td>
 

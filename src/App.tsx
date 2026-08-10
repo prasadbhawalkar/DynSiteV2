@@ -145,30 +145,14 @@ export default function App() {
           setTenantWarning(null);
         }
 
-        // Route active tenant from registry
+        // Route active tenant from registry using site_DataSource (GAS vs Firestore)
         if (resolvedTenant.spreadsheetId) {
-          // 1. Primary: Load from Firestore collection 'site_configs', document ID = site_spreadsheetId
-          try {
-            console.log(`[Multi-Tenant] Loading tenant '${resolvedTenant.tenantName}' from Firestore collection 'site_configs', doc '${resolvedTenant.spreadsheetId}'...`);
-            const fbData = await firebaseService.fetchSiteDataFromFirestore(resolvedTenant.spreadsheetId);
-            if (fbData && fbData.pages) {
-              const processedData = dynsiteService.processSiteData(fbData);
-              setSiteData(processedData);
-              setDebugData(processedData);
-              setCurrentPage(urlPageParam || processedData.homePage || 'Home');
-              setIsDemoMode(false);
-              setDataSource(`Firebase site_configs (${resolvedTenant.spreadsheetId})`);
-              setLoading(false);
-              return;
-            }
-          } catch (fbErr: any) {
-            console.warn(`[Multi-Tenant] Firestore fetch from site_configs failed for tenant '${resolvedTenant.tenantName}':`, fbErr);
-          }
+          const dsUpper = (resolvedTenant.site_DataSource || resolvedTenant.dataSource || '').trim().toUpperCase();
+          const isGasPrimary = dsUpper === 'GAS' || dsUpper === 'SPREADSHEET' || dsUpper === 'GOOGLE SPREADSHEET' || dsUpper === 'SHEET' || resolvedTenant.dataSource === 'SPREADSHEET';
 
-          // 2. Secondary (if dataSource === 'SPREADSHEET'): Try live tenant spreadsheet fetch
-          if (resolvedTenant.dataSource === 'SPREADSHEET') {
+          const tryLoadFromGas = async (): Promise<boolean> => {
             try {
-              console.log(`[Multi-Tenant] Loading tenant '${resolvedTenant.tenantName}' from Spreadsheet ID '${resolvedTenant.spreadsheetId}'...`);
+              console.log(`[Multi-Tenant] Loading tenant '${resolvedTenant.tenantName}' from Spreadsheet/GAS ID '${resolvedTenant.spreadsheetId}' (site_DataSource: ${resolvedTenant.site_DataSource || 'GAS'})...`);
               const cacheUrlParam = params.get('cache');
               const sheetData = await dynsiteService.fetchSiteData(resolvedTenant.spreadsheetId, gasUrl, cacheUrlParam);
               if (sheetData && sheetData.pages) {
@@ -177,17 +161,52 @@ export default function App() {
                 setDebugData(processedData);
                 setCurrentPage(urlPageParam || processedData.homePage || 'Home');
                 setIsDemoMode(false);
-                setDataSource(`Spreadsheet (${resolvedTenant.tenantName})`);
+                setDataSource(`GAS / Google Spreadsheet (${resolvedTenant.tenantName})`);
                 setLoading(false);
-                return;
+                return true;
               }
             } catch (sheetErr: any) {
-              console.warn(`[Multi-Tenant] Spreadsheet fetch failed for tenant '${resolvedTenant.tenantName}':`, sheetErr);
+              console.warn(`[Multi-Tenant] GAS fetch failed for tenant '${resolvedTenant.tenantName}':`, sheetErr);
             }
+            return false;
+          };
+
+          const tryLoadFromFirestore = async (): Promise<boolean> => {
+            try {
+              console.log(`[Multi-Tenant] Loading tenant '${resolvedTenant.tenantName}' from Firestore collection 'site_configs', doc '${resolvedTenant.spreadsheetId}' (site_DataSource: ${resolvedTenant.site_DataSource || 'FIRESTORE'})...`);
+              const fbData = await firebaseService.fetchSiteDataFromFirestore(resolvedTenant.spreadsheetId);
+              if (fbData && fbData.pages) {
+                const processedData = dynsiteService.processSiteData(fbData);
+                setSiteData(processedData);
+                setDebugData(processedData);
+                setCurrentPage(urlPageParam || processedData.homePage || 'Home');
+                setIsDemoMode(false);
+                setDataSource(`Firestore site_configs (${resolvedTenant.spreadsheetId})`);
+                setLoading(false);
+                return true;
+              }
+            } catch (fbErr: any) {
+              console.warn(`[Multi-Tenant] Firestore fetch from site_configs failed for tenant '${resolvedTenant.tenantName}':`, fbErr);
+            }
+            return false;
+          };
+
+          if (isGasPrimary) {
+            // Primary: GAS -> Fallback: Firestore
+            const loadedFromGas = await tryLoadFromGas();
+            if (loadedFromGas) return;
+            const loadedFromFb = await tryLoadFromFirestore();
+            if (loadedFromFb) return;
+          } else {
+            // Primary: Firestore -> Fallback: GAS
+            const loadedFromFb = await tryLoadFromFirestore();
+            if (loadedFromFb) return;
+            const loadedFromGas = await tryLoadFromGas();
+            if (loadedFromGas) return;
           }
 
           // Do NOT render from default VITE_DYNSITE_SPREADSHEET_ID data source for registry tenants
-          setError(`Could not load configuration for tenant "${resolvedTenant.tenantName}" (ID: ${resolvedTenant.spreadsheetId}) from Firestore collection 'site_configs'.`);
+          setError(`Could not load configuration for tenant "${resolvedTenant.tenantName}" (ID: ${resolvedTenant.spreadsheetId}) from specified data source site_DataSource (${resolvedTenant.site_DataSource || resolvedTenant.dataSource}).`);
           setLoading(false);
           return;
         }
@@ -484,19 +503,11 @@ export default function App() {
         onClose={() => setIsAdminConsoleOpen(false)}
         activeTenantId={activeTenant?.id}
         onSelectTenant={(selected) => {
-          let targetUrl = '';
-          if (selected.tenantUrl && (selected.tenantUrl.startsWith('http://') || selected.tenantUrl.startsWith('https://'))) {
-            targetUrl = selected.tenantUrl;
-          } else if (selected.tenantUrl && selected.tenantUrl.startsWith('?')) {
-            targetUrl = `${window.location.origin}${window.location.pathname}${selected.tenantUrl}`;
-          } else if (selected.tenantUrl && selected.tenantUrl.includes('=')) {
-            targetUrl = `${window.location.origin}${window.location.pathname}?${selected.tenantUrl}`;
-          } else {
-            const newParams = new URLSearchParams(window.location.search);
-            newParams.set('tenant', selected.id || selected.tenantUrl);
-            targetUrl = `${window.location.origin}${window.location.pathname}?${newParams.toString()}`;
-          }
-          window.open(targetUrl, '_blank', 'noopener,noreferrer');
+          const tenantCode = String(selected.id || selected.site_Number || selected.tenantUrl || 'default');
+          const newParams = new URLSearchParams(window.location.search);
+          newParams.set('tenant', tenantCode);
+          const targetUrl = `${window.location.origin}${window.location.pathname}?${newParams.toString()}`;
+          window.location.href = targetUrl;
         }}
         onRefreshSiteData={loadData}
       />

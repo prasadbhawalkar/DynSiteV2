@@ -158,7 +158,7 @@ export const tenantService = {
         const site_spreadsheetId = getVal('site_spreadsheetId', 'siteSpreadsheetId', 'spreadsheetId', 'spreadsheet_id', 'sheetId', 'sheet_id', 'ctaUrl', 'link', 'id');
         const site_VercelURL = getVal('site_VercelURL', 'siteVercelUrl', 'site_vercel_url', 'vercelUrl', 'vercel_url');
         const tenantUrlVal = site_VercelURL || getVal('tenantUrl', 'tenant_url', 'url', 'slug', 'domain', 'hostname', 'ctaLabel') || (site_Title ? site_Title.toLowerCase().replace(/[^a-z0-9-]/g, '-') : `tenant-${idx + 1}`);
-        const dataSourceVal = getVal('dataSource', 'data_source', 'source', 'type', 'provider', 'tags');
+        const site_DataSource = getVal('site_DataSource', 'siteDataSource', 'site_datasource', 'sitedatasource', 'dataSource', 'data_source', 'source', 'type', 'provider', 'tags');
         const validFromVal = getVal('validFrom', 'valid_from', 'start_date', 'validstart');
         const validToVal = getVal('validTo', 'valid_to', 'end_date', 'validend');
         const activeVal = getVal('active', 'status', 'enabled', 'isactive');
@@ -178,6 +178,9 @@ export const tenantService = {
           const tenantName = site_Title || 'Unnamed Tenant';
           const sheetId = site_spreadsheetId || '';
 
+          const dsUpper = site_DataSource.trim().toUpperCase();
+          const isFirestore = dsUpper === 'FIREBASE' || dsUpper === 'FIRESTORE';
+
           tenantRecords.push({
             id,
             site_Number,
@@ -187,7 +190,8 @@ export const tenantService = {
             site_VercelURL: site_VercelURL || tenantUrlVal,
             spreadsheetId: sheetId,
             site_spreadsheetId: sheetId,
-            dataSource: (dataSourceVal.toUpperCase() === 'FIREBASE' || dataSourceVal.toUpperCase() === 'FIRESTORE') ? 'FIREBASE' : 'SPREADSHEET',
+            site_DataSource: site_DataSource || (isFirestore ? 'FIRESTORE' : 'GAS'),
+            dataSource: isFirestore ? 'FIREBASE' : 'SPREADSHEET',
             validFrom: validFromVal,
             validTo: validToVal,
             active: activeVal !== 'false' && activeVal !== '0' && activeVal !== 'inactive',
@@ -466,6 +470,8 @@ export const tenantService = {
       spreadsheetId: tenant.spreadsheetId || tenant.site_spreadsheetId,
       site_VercelURL: tenant.site_VercelURL || tenant.tenantUrl,
       tenantUrl: tenant.tenantUrl,
+      site_DataSource: tenant.site_DataSource || (tenant.dataSource === 'FIREBASE' ? 'FIRESTORE' : 'GAS'),
+      siteDataSource: tenant.site_DataSource || (tenant.dataSource === 'FIREBASE' ? 'FIRESTORE' : 'GAS'),
       dataSource: tenant.dataSource,
       validFrom: tenant.validFrom || '',
       validTo: tenant.validTo || '',
@@ -552,9 +558,11 @@ export const tenantService = {
     // 1. Try matching explicitly passed ?tenant= parameter
     let matchedTenant: TenantRecord | undefined;
     if (tenantQueryParam) {
+      const q = tenantQueryParam.toLowerCase();
       matchedTenant = tenants.find(
-        t => t.id.toLowerCase() === tenantQueryParam.toLowerCase() ||
-             t.tenantUrl.toLowerCase() === tenantQueryParam.toLowerCase()
+        t => t.id.toLowerCase() === q ||
+             t.tenantUrl.toLowerCase() === q ||
+             (t.site_Number && String(t.site_Number).toLowerCase() === q)
       );
     }
 

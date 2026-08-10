@@ -161,6 +161,7 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
       site_VercelURL: url.trim(),
       spreadsheetId: (editingTenant.spreadsheetId || editingTenant.site_spreadsheetId || '').trim(),
       site_spreadsheetId: (editingTenant.spreadsheetId || editingTenant.site_spreadsheetId || '').trim(),
+      site_DataSource: editingTenant.site_DataSource || (editingTenant.dataSource === 'FIREBASE' ? 'FIRESTORE' : 'GAS'),
       dataSource: editingTenant.dataSource || 'SPREADSHEET',
       validFrom: editingTenant.validFrom || '',
       validTo: editingTenant.validTo || '',
@@ -197,12 +198,14 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
   };
 
   const handleToggleDataSource = async (tenant: TenantRecord) => {
-    const newSource: DataSourceType = tenant.dataSource === 'FIREBASE' ? 'SPREADSHEET' : 'FIREBASE';
-    const updated = { ...tenant, dataSource: newSource };
+    const isCurrentFb = tenant.dataSource === 'FIREBASE' || tenant.site_DataSource?.toUpperCase() === 'FIREBASE' || tenant.site_DataSource?.toUpperCase() === 'FIRESTORE';
+    const newSource: DataSourceType = isCurrentFb ? 'SPREADSHEET' : 'FIREBASE';
+    const newSiteDataSource = isCurrentFb ? 'GAS' : 'FIRESTORE';
+    const updated: TenantRecord = { ...tenant, dataSource: newSource, site_DataSource: newSiteDataSource };
     await tenantService.saveTenant(updated);
     setSyncMessage({ 
       type: 'success', 
-      text: `Switched data source for ${tenant.tenantName} to ${newSource === 'FIREBASE' ? 'Firebase Firestore' : 'Google Spreadsheet'}` 
+      text: `Switched data source (site_DataSource: ${newSiteDataSource}) for ${tenant.tenantName} to ${newSource === 'FIREBASE' ? 'Firebase Firestore' : 'Google Spreadsheet (GAS)'}` 
     });
     await loadTenants();
     if (onRefreshSiteData) onRefreshSiteData();

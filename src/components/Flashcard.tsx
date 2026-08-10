@@ -33,7 +33,7 @@ export const Flashcard: React.FC<Props> = ({ item, theme = 'light' }) => {
         <motion.div
           initial={false}
           animate={{ rotateY: isFlipped ? 180 : 0 }}
-          transition={{ duration: 0.6, transition: { type: 'spring', stiffness: 260, damping: 20 } }}
+          transition={{ duration: 0.6, type: 'spring', stiffness: 260, damping: 20 }}
           className="relative w-full h-full [transform-style:preserve-3d]"
         >
           {/* Front Side */}
