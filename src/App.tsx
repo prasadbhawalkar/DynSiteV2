@@ -348,26 +348,10 @@ export default function App() {
   // If active tenant is invalid (inactive or subscription dates outside valid window), DO NOT render site content
   if (activeTenant && tenantWarning) {
     return (
-      <>
-        <TenantInvalidView
-          tenant={activeTenant}
-          statusReason={tenantWarning}
-          onOpenAdminConsole={() => setIsAdminConsoleOpen(true)}
-        />
-        <AdminConsoleModal
-          isOpen={isAdminConsoleOpen}
-          onClose={() => setIsAdminConsoleOpen(false)}
-          activeTenantId={activeTenant?.id}
-          onSelectTenant={(selected) => {
-            const tenantCode = String(selected.id || selected.site_Number || selected.tenantUrl || 'default');
-            const newParams = new URLSearchParams(window.location.search);
-            newParams.set('tenant', tenantCode);
-            const targetUrl = `${window.location.origin}${window.location.pathname}?${newParams.toString()}`;
-            window.location.href = targetUrl;
-          }}
-          onRefreshSiteData={loadData}
-        />
-      </>
+      <TenantInvalidView
+        tenant={activeTenant}
+        statusReason={tenantWarning}
+      />
     );
   }
 
@@ -387,26 +371,10 @@ export default function App() {
         ? `Site content is scheduled to go live on ${new Date(homePage.header.validFrom!).toLocaleDateString()}`
         : `Site content expired on ${new Date(homePage.header.validTo!).toLocaleDateString()}`;
       return (
-        <>
-          <TenantInvalidView
-            tenant={activeTenant}
-            statusReason={dateReason}
-            onOpenAdminConsole={() => setIsAdminConsoleOpen(true)}
-          />
-          <AdminConsoleModal
-            isOpen={isAdminConsoleOpen}
-            onClose={() => setIsAdminConsoleOpen(false)}
-            activeTenantId={activeTenant?.id}
-            onSelectTenant={(selected) => {
-              const tenantCode = String(selected.id || selected.site_Number || selected.tenantUrl || 'default');
-              const newParams = new URLSearchParams(window.location.search);
-              newParams.set('tenant', tenantCode);
-              const targetUrl = `${window.location.origin}${window.location.pathname}?${newParams.toString()}`;
-              window.location.href = targetUrl;
-            }}
-            onRefreshSiteData={loadData}
-          />
-        </>
+        <TenantInvalidView
+          tenant={activeTenant}
+          statusReason={dateReason}
+        />
       );
     }
   }

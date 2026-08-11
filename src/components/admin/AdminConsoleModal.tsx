@@ -57,8 +57,8 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
     tenantUrl: '',
     spreadsheetId: '',
     dataSource: 'SPREADSHEET',
-    validFrom: new Date().toISOString().split('T')[0],
-    validTo: '2030-12-31',
+    validFrom: '',
+    validTo: '',
     active: true,
     description: ''
   });
@@ -137,8 +137,8 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
       formGasUrl: '',
       site_formGasUrl: '',
       dataSource: 'SPREADSHEET',
-      validFrom: new Date().toISOString().split('T')[0],
-      validTo: '2030-12-31',
+      validFrom: '',
+      validTo: '',
       active: true,
       description: '',
       site_Description: ''

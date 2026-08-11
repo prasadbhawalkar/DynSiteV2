@@ -646,8 +646,8 @@ export const tenantService = {
     }
 
     const now = new Date().getTime();
-    if (matchedTenant.validFrom) {
-      const fromTime = new Date(matchedTenant.validFrom).getTime();
+    if (matchedTenant.validFrom && matchedTenant.validFrom.trim()) {
+      const fromTime = new Date(matchedTenant.validFrom.trim()).getTime();
       if (!isNaN(fromTime) && now < fromTime) {
         return { 
           tenant: matchedTenant, 
@@ -657,8 +657,8 @@ export const tenantService = {
       }
     }
 
-    if (matchedTenant.validTo) {
-      const toTime = new Date(matchedTenant.validTo).getTime();
+    if (matchedTenant.validTo && matchedTenant.validTo.trim()) {
+      const toTime = new Date(matchedTenant.validTo.trim()).getTime();
       if (!isNaN(toTime) && now > toTime) {
         return { 
           tenant: matchedTenant, 

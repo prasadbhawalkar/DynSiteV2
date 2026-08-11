@@ -1,17 +1,15 @@
 import React from 'react';
-import { CalendarX, ShieldAlert, Clock, Settings, ArrowLeft } from 'lucide-react';
+import { CalendarX, ShieldAlert } from 'lucide-react';
 import { TenantRecord } from '../../types/tenant';
 
 interface TenantInvalidViewProps {
   tenant: TenantRecord | null;
   statusReason: string;
-  onOpenAdminConsole?: () => void;
 }
 
 export const TenantInvalidView: React.FC<TenantInvalidViewProps> = ({
   tenant,
   statusReason,
-  onOpenAdminConsole,
 }) => {
   const tenantDisplayName = tenant?.tenantName || tenant?.site_spreadsheetName || tenant?.site_Title || 'Tenant Site';
   const validFromStr = tenant?.validFrom ? new Date(tenant.validFrom).toLocaleDateString(undefined, { dateStyle: 'medium' }) : 'Unrestricted';
@@ -61,26 +59,6 @@ export const TenantInvalidView: React.FC<TenantInvalidViewProps> = ({
               </div>
             </div>
           )}
-        </div>
-
-        <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-          {onOpenAdminConsole && (
-            <button
-              onClick={onOpenAdminConsole}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition-colors shadow-sm"
-            >
-              <Settings size={16} />
-              Open Admin Console
-            </button>
-          )}
-
-          <a
-            href="?tenant=default"
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-xl text-sm font-semibold transition-colors"
-          >
-            <ArrowLeft size={16} />
-            Go to Default Site
-          </a>
         </div>
       </div>
     </div>
