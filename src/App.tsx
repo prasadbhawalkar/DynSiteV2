@@ -6,6 +6,7 @@ import { firebaseService } from './services/firebaseService';
 import { tenantService } from './services/tenantService';
 import { TenantRecord } from './types/tenant';
 import { AdminConsoleModal } from './components/admin/AdminConsoleModal';
+import { AdminAuthGuard } from './components/admin/AdminAuthGuard';
 import { TenantStatusBanner } from './components/status/TenantStatusBanner';
 import { TenantInvalidView } from './components/status/TenantInvalidView';
 import { ConfigErrorView } from './components/status/ConfigErrorView';
@@ -439,100 +440,102 @@ export default function App() {
   } = getThemeClasses(pageTheme);
 
   return (
-    <div className={appBgClass}>
-      {/* Demo Mode Banner */}
-      {isDemoMode && (
-        <div className="bg-amber-500 text-white py-2 px-4 text-center text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2">
-          <AlertCircle size={14} />
-          Demo Mode: Showing sample data. Connect your Google Spreadsheet to go live.
-        </div>
-      )}
+    <AdminAuthGuard>
+      <div className={appBgClass}>
+        {/* Demo Mode Banner */}
+        {isDemoMode && (
+          <div className="bg-amber-500 text-white py-2 px-4 text-center text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2">
+            <AlertCircle size={14} />
+            Demo Mode: Showing sample data. Connect your Google Spreadsheet to go live.
+          </div>
+        )}
 
-      {/* Invalid Theme Warning Banner */}
-      {!isThemeValid && pageTheme !== "" && (
-        <div className="bg-red-600 text-white py-2.5 px-4 text-center text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg relative z-50 animate-pulse">
-          <AlertCircle size={15} />
-          Style Error: Theme &quot;{pageTheme}&quot; is not recognized. Expected: light, dark, slate, retro, warm, cream. Fallback: light.
-        </div>
-      )}
+        {/* Invalid Theme Warning Banner */}
+        {!isThemeValid && pageTheme !== "" && (
+          <div className="bg-red-600 text-white py-2.5 px-4 text-center text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg relative z-50 animate-pulse">
+            <AlertCircle size={15} />
+            Style Error: Theme &quot;{pageTheme}&quot; is not recognized. Expected: light, dark, slate, retro, warm, cream. Fallback: light.
+          </div>
+        )}
 
-      {/* Header */}
-      <Header
-        pageData={pageData}
-        siteData={siteData}
-        navTree={navTree}
-        currentPage={currentPage}
-        pageTheme={pageTheme}
-        setCurrentPage={setCurrentPage}
-        isMenuOpen={isMenuOpen}
-        setIsMenuOpen={setIsMenuOpen}
-        activeDropdown={activeDropdown}
-        setActiveDropdown={setActiveDropdown}
-        expandedMobileMenus={expandedMobileMenus}
-        setExpandedMobileMenus={setExpandedMobileMenus}
-        headerClass={headerClass}
-        brandTextClass={brandTextClass}
-        brandTaglineClass={brandTaglineClass}
-        navActiveBtn={navActiveBtn}
-        navInactiveBtn={navInactiveBtn}
-        mobileMenuClass={mobileMenuClass}
-        mobileBtnActive={mobileBtnActive}
-        mobileBtnInactive={mobileBtnInactive}
-        headerLogoPlaceholder={headerLogoPlaceholder}
-        handleNavClick={handleNavClick}
-        onOpenAdminConsole={() => setIsAdminConsoleOpen(true)}
-        activeTenantName={activeTenant?.tenantName}
-      />
+        {/* Header */}
+        <Header
+          pageData={pageData}
+          siteData={siteData}
+          navTree={navTree}
+          currentPage={currentPage}
+          pageTheme={pageTheme}
+          setCurrentPage={setCurrentPage}
+          isMenuOpen={isMenuOpen}
+          setIsMenuOpen={setIsMenuOpen}
+          activeDropdown={activeDropdown}
+          setActiveDropdown={setActiveDropdown}
+          expandedMobileMenus={expandedMobileMenus}
+          setExpandedMobileMenus={setExpandedMobileMenus}
+          headerClass={headerClass}
+          brandTextClass={brandTextClass}
+          brandTaglineClass={brandTaglineClass}
+          navActiveBtn={navActiveBtn}
+          navInactiveBtn={navInactiveBtn}
+          mobileMenuClass={mobileMenuClass}
+          mobileBtnActive={mobileBtnActive}
+          mobileBtnInactive={mobileBtnInactive}
+          headerLogoPlaceholder={headerLogoPlaceholder}
+          handleNavClick={handleNavClick}
+          onOpenAdminConsole={() => setIsAdminConsoleOpen(true)}
+          activeTenantName={activeTenant?.tenantName}
+        />
 
-      {/* Tenant Validity Status Banner */}
-      <TenantStatusBanner warningMessage={tenantWarning} />
+        {/* Tenant Validity Status Banner */}
+        <TenantStatusBanner warningMessage={tenantWarning} />
 
-      {/* Hero Section */}
-      <Hero
-        currentPage={currentPage}
-        pageData={pageData}
-        pageTheme={pageTheme}
-        titleClass={titleClass}
-        descClass={descClass}
-      />
+        {/* Hero Section */}
+        <Hero
+          currentPage={currentPage}
+          pageData={pageData}
+          pageTheme={pageTheme}
+          titleClass={titleClass}
+          descClass={descClass}
+        />
 
-      {/* Main Content */}
-      <ContentRenderer
-        currentPage={currentPage}
-        siteData={siteData}
-        pageData={pageData}
-        pageTheme={pageTheme}
-        formGasUrl={formGasUrl}
-        formId={formId}
-        isDebug={isDebug}
-        debugData={debugData}
-        cardClass={cardClass}
-        setCurrentPage={setCurrentPage}
-      />
+        {/* Main Content */}
+        <ContentRenderer
+          currentPage={currentPage}
+          siteData={siteData}
+          pageData={pageData}
+          pageTheme={pageTheme}
+          formGasUrl={formGasUrl}
+          formId={formId}
+          isDebug={isDebug}
+          debugData={debugData}
+          cardClass={cardClass}
+          setCurrentPage={setCurrentPage}
+        />
 
-      {/* Footer */}
-      <Footer
-        pageData={pageData}
-        siteData={siteData}
-        navTree={navTree}
-        footerClass={footerClass}
-        handleNavClick={handleNavClick}
-      />
+        {/* Footer */}
+        <Footer
+          pageData={pageData}
+          siteData={siteData}
+          navTree={navTree}
+          footerClass={footerClass}
+          handleNavClick={handleNavClick}
+        />
 
-      {/* Admin Console Modal */}
-      <AdminConsoleModal
-        isOpen={isAdminConsoleOpen}
-        onClose={() => setIsAdminConsoleOpen(false)}
-        activeTenantId={activeTenant?.id}
-        onSelectTenant={(selected) => {
-          const tenantCode = String(selected.id || selected.site_Number || selected.tenantUrl || 'default');
-          const newParams = new URLSearchParams(window.location.search);
-          newParams.set('tenant', tenantCode);
-          const targetUrl = `${window.location.origin}${window.location.pathname}?${newParams.toString()}`;
-          window.location.href = targetUrl;
-        }}
-        onRefreshSiteData={loadData}
-      />
-    </div>
+        {/* Admin Console Modal */}
+        <AdminConsoleModal
+          isOpen={isAdminConsoleOpen}
+          onClose={() => setIsAdminConsoleOpen(false)}
+          activeTenantId={activeTenant?.id}
+          onSelectTenant={(selected) => {
+            const tenantCode = String(selected.id || selected.site_Number || selected.tenantUrl || 'default');
+            const newParams = new URLSearchParams(window.location.search);
+            newParams.set('tenant', tenantCode);
+            const targetUrl = `${window.location.origin}${window.location.pathname}?${newParams.toString()}`;
+            window.location.href = targetUrl;
+          }}
+          onRefreshSiteData={loadData}
+        />
+      </div>
+    </AdminAuthGuard>
   );
 }

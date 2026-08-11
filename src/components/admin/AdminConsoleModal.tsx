@@ -17,7 +17,8 @@ import {
   Copy,
   RotateCcw,
   Check,
-  Trash2
+  Trash2,
+  ExternalLink
 } from 'lucide-react';
 import { TenantRecord, DataSourceType } from '../../types/tenant';
 import { tenantService, RegistryDiagnostics } from '../../services/tenantService';
@@ -321,9 +322,21 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                     Admin Console
                   </span>
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Manage multi-tenant routes, data source flags, validity dates, and spreadsheet-DB sync
-                </p>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <span>Manage multi-tenant routes, data source flags, validity dates, and spreadsheet-DB sync</span>
+                  <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">•</span>
+                  <a
+                    href={`https://docs.google.com/spreadsheets/d/${tenantService.getRegistrySpreadsheetId()}/edit`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 font-semibold inline-flex items-center gap-1 hover:underline transition-colors"
+                    title="Edit Central Tenant Registry Spreadsheet in Google Sheets"
+                  >
+                    <FileSpreadsheet size={13} />
+                    <span>Edit Registry Sheet</span>
+                    <ExternalLink size={11} />
+                  </a>
+                </div>
               </div>
             </div>
 
@@ -413,19 +426,30 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
                   />
                 </div>
 
-                <div 
-                  onClick={() => handleCopyText(tenantService.getRegistrySpreadsheetId(), 'registry-sheet-id')}
-                  className="flex items-center gap-2 px-3 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-600 dark:text-slate-300 font-mono cursor-pointer hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors group"
-                  title="Click to copy Tenants Registry Spreadsheet ID"
-                >
+                <div className="flex items-center gap-2 px-3 py-2 bg-emerald-50/80 hover:bg-emerald-100/80 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/60 border border-emerald-200/80 dark:border-emerald-800/60 rounded-xl text-xs text-slate-700 dark:text-slate-200 transition-colors">
                   <FileSpreadsheet size={15} className="text-emerald-600 shrink-0" />
-                  <span className="font-sans text-[11px] text-slate-500 dark:text-slate-400 font-medium">Registry Sheet ID:</span>
-                  <span className="font-bold text-slate-800 dark:text-slate-200">{tenantService.getRegistrySpreadsheetId()}</span>
-                  {copiedId === 'registry-sheet-id' ? (
-                    <Check size={13} className="text-emerald-500 shrink-0" />
-                  ) : (
-                    <Copy size={13} className="text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200 shrink-0" />
-                  )}
+                  <span className="font-sans text-[11px] text-slate-500 dark:text-slate-400 font-medium">Registry Sheet:</span>
+                  <a
+                    href={`https://docs.google.com/spreadsheets/d/${tenantService.getRegistrySpreadsheetId()}/edit`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 dark:hover:text-emerald-200 hover:underline inline-flex items-center gap-1 font-mono transition-colors"
+                    title="Open Central Tenant Registry Spreadsheet in Google Sheets"
+                  >
+                    <span>{tenantService.getRegistrySpreadsheetId()}</span>
+                    <ExternalLink size={12} className="shrink-0" />
+                  </a>
+                  <button
+                    onClick={() => handleCopyText(tenantService.getRegistrySpreadsheetId(), 'registry-sheet-id')}
+                    className="p-1 hover:bg-emerald-200/50 dark:hover:bg-emerald-800/50 rounded transition-colors text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    title="Copy Registry Sheet ID"
+                  >
+                    {copiedId === 'registry-sheet-id' ? (
+                      <Check size={13} className="text-emerald-500 shrink-0" />
+                    ) : (
+                      <Copy size={13} className="shrink-0" />
+                    )}
+                  </button>
                 </div>
               </div>
 
