@@ -247,11 +247,17 @@ export const dynsiteService = {
       throw new Error(`HTTP Error: ${response.status}`);
     }
 
-    const result = await response.json();
-    if (result.error) {
-      throw new Error(result.error);
+    try {
+      const result = await response.json();
+      if (result && result.error) {
+        throw new Error(result.error);
+      }
+      return result || { success: true };
+    } catch (e: any) {
+      if (e?.message && !e.message.includes('JSON')) {
+        throw e;
+      }
+      return { success: true };
     }
-    
-    return result;
   }
 };

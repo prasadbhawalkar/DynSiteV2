@@ -23,6 +23,8 @@ import { TenantRecord, DataSourceType } from '../../types/tenant';
 import { tenantService, RegistryDiagnostics } from '../../services/tenantService';
 import { TenantTable } from './TenantTable';
 import { TenantFormModal } from './TenantFormModal';
+import { AdminDiagnosticsPanel } from './AdminDiagnosticsPanel';
+import { AdminDeleteModal } from './AdminDeleteModal';
 
 interface AdminConsoleModalProps {
   isOpen: boolean;
@@ -385,112 +387,15 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
           )}
 
           {/* Diagnostics Inspector Drawer/Panel */}
-          {showDiagnostics && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="bg-amber-50/70 dark:bg-slate-950 border-b border-amber-200 dark:border-amber-900/50 p-6 space-y-4"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-amber-900 dark:text-amber-300 font-bold text-sm">
-                  <Bug size={18} className="text-amber-600 dark:text-amber-400" />
-                  Spreadsheet Fetch & Parser Diagnostics
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={handleForceLiveFetch}
-                    disabled={loading}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-medium text-xs shadow transition-colors disabled:opacity-50"
-                  >
-                    <RotateCcw size={13} className={loading ? "animate-spin" : ""} />
-                    Force Live Fetch from GAS (Clear Cache)
-                  </button>
-                  <button
-                    onClick={handleCopyRawJson}
-                    disabled={!diagnostics?.rawJsonResponse}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg font-medium text-xs shadow transition-colors disabled:opacity-50"
-                  >
-                    {copiedRawJson ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
-                    {copiedRawJson ? "Copied Raw JSON!" : "Copy Raw JSON"}
-                  </button>
-                  <button
-                    onClick={() => setShowDiagnostics(false)}
-                    className="p-1 rounded text-amber-700 dark:text-amber-400 hover:bg-amber-200/50 dark:hover:bg-amber-900/30"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-              </div>
-
-              {diagnostics ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                  {/* Info Card */}
-                  <div className="bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-800 rounded-xl p-4 space-y-2">
-                    <h4 className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                      <Terminal size={14} className="text-amber-600" /> Endpoint & Extracted Summary
-                    </h4>
-                    <div className="space-y-1.5 text-slate-600 dark:text-slate-400">
-                      <div>
-                        <span className="font-semibold text-slate-700 dark:text-slate-300">Spreadsheet ID: </span>
-                        <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-amber-700 dark:text-amber-300 font-mono">
-                          {diagnostics.spreadsheetId}
-                        </code>
-                      </div>
-                      <div>
-                        <span className="font-semibold text-slate-700 dark:text-slate-300">GAS Endpoint URL: </span>
-                        <span className="break-all font-mono text-[11px] text-slate-500">{diagnostics.gasUrl}</span>
-                      </div>
-                      <div>
-                        <span className="font-semibold text-slate-700 dark:text-slate-300">Timestamp: </span>
-                        <span>{new Date(diagnostics.timestamp).toLocaleString()}</span>
-                      </div>
-                      <div>
-                        <span className="font-semibold text-slate-700 dark:text-slate-300">Extracted Tenants Count: </span>
-                        <span className={`font-bold px-2 py-0.5 rounded-full text-xs ${diagnostics.extractedCount > 0 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300'}`}>
-                          {diagnostics.extractedCount} tenant(s)
-                        </span>
-                      </div>
-                      {diagnostics.error && (
-                        <div className="p-2.5 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 rounded-lg text-red-700 dark:text-red-300 font-medium">
-                          Error: {diagnostics.error}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="pt-2">
-                      <h5 className="font-semibold text-slate-700 dark:text-slate-300 mb-1">Parser Step-by-Step Logs:</h5>
-                      <div className="bg-slate-900 text-emerald-400 font-mono text-[11px] p-2.5 rounded-lg max-h-36 overflow-y-auto space-y-1">
-                        {diagnostics.logs.map((log, i) => (
-                          <div key={`diag-log-${i}-${log.substring(0, 15)}`}>{log}</div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Raw JSON Viewer */}
-                  <div className="bg-white dark:bg-slate-900 border border-amber-200 dark:border-slate-800 rounded-xl p-4 flex flex-col h-full min-h-[220px]">
-                    <h4 className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 mb-2">
-                      <Code size={14} className="text-amber-600" /> Raw Response JSON from GAS
-                    </h4>
-                    {diagnostics.rawJsonResponse ? (
-                      <pre className="flex-1 bg-slate-950 text-slate-200 font-mono text-[11px] p-3 rounded-lg overflow-auto max-h-[260px]">
-                        {JSON.stringify(diagnostics.rawJsonResponse, null, 2)}
-                      </pre>
-                    ) : (
-                      <div className="flex-1 flex items-center justify-center text-slate-400 bg-slate-100 dark:bg-slate-800/50 rounded-lg text-xs italic p-6">
-                        No raw JSON response recorded yet. Click "Force Live Fetch" above to test the GAS endpoint directly.
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div className="p-4 text-center text-xs text-slate-500">
-                  No diagnostic data captured yet. Click "Force Live Fetch from GAS" above to query the endpoint.
-                </div>
-              )}
-            </motion.div>
-          )}
+          <AdminDiagnosticsPanel
+            showDiagnostics={showDiagnostics}
+            diagnostics={diagnostics}
+            loading={loading}
+            copiedRawJson={copiedRawJson}
+            onForceLiveFetch={handleForceLiveFetch}
+            onCopyRawJson={handleCopyRawJson}
+            onClose={() => setShowDiagnostics(false)}
+          />
 
           {/* Content Body */}
           <div className="p-6 flex-1 overflow-y-auto space-y-6">
@@ -576,49 +481,11 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
       />
 
       {/* Delete Confirmation Modal */}
-      {deletingTenant && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4"
-          >
-            <div className="flex items-start gap-3">
-              <div className="p-3 bg-red-100 dark:bg-red-950/60 text-red-600 rounded-xl shrink-0">
-                <Trash2 size={22} />
-              </div>
-              <div className="space-y-1">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Delete Tenant Account?
-                </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300">
-                  Are you sure you want to delete <span className="font-bold text-slate-900 dark:text-white">{deletingTenant.tenantName}</span> (ID: <code className="font-mono bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded text-amber-600">{deletingTenant.id}</code>)?
-                </p>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  This tenant will be removed from your active tenant registry view.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <button
-                onClick={() => setDeletingTenant(null)}
-                className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleConfirmDeleteTenant}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-semibold shadow-lg shadow-red-600/20 transition-colors flex items-center gap-1.5"
-              >
-                <Trash2 size={14} />
-                Yes, Delete Tenant
-              </button>
-            </div>
-          </motion.div>
-        </div>
-      )}
+      <AdminDeleteModal
+        deletingTenant={deletingTenant}
+        onClose={() => setDeletingTenant(null)}
+        onConfirm={handleConfirmDeleteTenant}
+      />
     </AnimatePresence>
   );
 };

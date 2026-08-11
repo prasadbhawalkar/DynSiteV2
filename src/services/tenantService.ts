@@ -2,6 +2,8 @@ import { TenantRecord, TenantSyncResult, DataSourceType } from '../types/tenant'
 import { firebaseService } from './firebaseService';
 import { dynsiteService } from './dynasiteService';
 import { resolveConfigValue } from '../utils/configResolver';
+import { tenantStorage } from './tenant/tenantStorage';
+import { parseSpreadsheetTenants } from './tenant/tenantParser';
 
 const LOCAL_STORAGE_TENANTS_KEY = 'dynsite_tenant_registry_v1';
 const LOCAL_STORAGE_DELETED_TENANTS_KEY = 'dynsite_deleted_tenant_ids_v1';
@@ -47,35 +49,15 @@ export const tenantService = {
   },
 
   getDeletedTenantIds(): string[] {
-    try {
-      const stored = localStorage.getItem(LOCAL_STORAGE_DELETED_TENANTS_KEY);
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
+    return tenantStorage.getDeletedTenantIds();
   },
 
   addDeletedTenantId(idOrUrl: string): void {
-    if (!idOrUrl) return;
-    try {
-      const current = this.getDeletedTenantIds();
-      if (!current.includes(idOrUrl)) {
-        current.push(idOrUrl);
-        localStorage.setItem(LOCAL_STORAGE_DELETED_TENANTS_KEY, JSON.stringify(current));
-      }
-    } catch (e) {
-      console.warn("Error saving deleted tenant ID:", e);
-    }
+    tenantStorage.addDeletedTenantId(idOrUrl);
   },
 
   removeDeletedTenantId(idOrUrl: string): void {
-    if (!idOrUrl) return;
-    try {
-      const current = this.getDeletedTenantIds().filter(i => i !== idOrUrl);
-      localStorage.setItem(LOCAL_STORAGE_DELETED_TENANTS_KEY, JSON.stringify(current));
-    } catch (e) {
-      console.warn("Error removing deleted tenant ID:", e);
-    }
+    tenantStorage.removeDeletedTenantId(idOrUrl);
   },
 
   async fetchTenantsFromSpreadsheet(spreadsheetId: string): Promise<TenantRecord[]> {
@@ -103,269 +85,7 @@ export const tenantService = {
         return [];
       }
 
-      const tenantRecords: TenantRecord[] = [];
-
-      const processItem = (item: any, idx: number) => {
-        if (!item || typeof item !== 'object') return;
-
-        // Skip non-tenant structural items from pages.content (e.g. config, header, formfield)
-        const itemType = (item.type ? String(item.type) : '').toLowerCase().trim();
-        if (['config', 'formfield', 'field', 'form_start', 'formstart', 'form_end', 'formend', 'header'].includes(itemType)) {
-          return;
-        }
-
-        const getVal = (...keys: string[]): string => {
-          if (!item) return '';
-          if (Array.isArray(item)) {
-            const keyMap: Record<string, number> = {
-              title: 0, sitetitle: 0, tenantname: 0, name: 0, content: 0, heading: 0,
-              spreadsheetid: 1, sitespreadsheetid: 1, sheetid: 1, ctaurl: 1, link: 1, id: 1,
-              sitevercelurl: 2, vercelurl: 2, tenanturl: 2, url: 2, slug: 2, ctalabel: 2, domain: 2,
-              datasource: 3, source: 3, tags: 3, type: 3, provider: 3,
-              validfrom: 4, startdate: 4,
-              validto: 5, enddate: 5,
-              active: 6, status: 6,
-              description: 7, desc: 7
-            };
-            for (const k of keys) {
-              const norm = k.toLowerCase().replace(/[^a-z0-9]/g, '');
-              if (keyMap[norm] !== undefined && item[keyMap[norm]] !== undefined && item[keyMap[norm]] !== null) {
-                return String(item[keyMap[norm]]).trim();
-              }
-            }
-            return '';
-          }
-
-          const itemKeys = Object.keys(item);
-          for (const k of keys) {
-            const normKey = k.toLowerCase().replace(/[^a-z0-9]/g, '');
-            for (const ik of itemKeys) {
-              const normIk = ik.toLowerCase().replace(/[^a-z0-9]/g, '');
-              if (normIk === normKey && item[ik] !== undefined && item[ik] !== null && item[ik] !== '') {
-                const val = item[ik];
-                if (Array.isArray(val)) {
-                  return val.join(',').trim();
-                }
-                return String(val).trim();
-              }
-            }
-          }
-          return '';
-        };
-
-        const site_Number = getVal('site_Number', 'siteNumber', 'tenantNumber', 'tenant_number', 'number');
-        const site_Title = getVal('site_Title', 'siteTitle', 'tenantName', 'tenant_name', 'name', 'title', 'content', 'heading', 'site');
-        const site_spreadsheetName = getVal('site_spreadsheetName', 'siteSpreadsheetName', 'spreadsheetName', 'spreadsheet_name', 'site_name', 'sitename', 'sheet_name', 'sheetName');
-        const site_spreadsheetId = getVal('site_spreadsheetId', 'siteSpreadsheetId', 'spreadsheetId', 'spreadsheet_id', 'sheetId', 'sheet_id', 'ctaUrl', 'link', 'id');
-        const site_VercelURL = getVal('site_VercelURL', 'siteVercelUrl', 'site_vercel_url', 'vercelUrl', 'vercel_url');
-        const tenantUrlVal = site_VercelURL || getVal('tenantUrl', 'tenant_url', 'url', 'slug', 'domain', 'hostname', 'ctaLabel') || (site_Title ? site_Title.toLowerCase().replace(/[^a-z0-9-]/g, '-') : `tenant-${idx + 1}`);
-        const site_DataSource = getVal('site_DataSource', 'siteDataSource', 'site_datasource', 'sitedatasource', 'dataSource', 'data_source', 'source', 'type', 'provider', 'tags');
-        const validFromVal = getVal('validFrom', 'valid_from', 'start_date', 'validstart');
-        const validToVal = getVal('validTo', 'valid_to', 'end_date', 'validend');
-        const activeVal = getVal('active', 'status', 'enabled', 'isactive');
-        const descVal = getVal('site_Description', 'siteDescription', 'description', 'desc', 'summary', 'details');
-        const site_VITE_GA_MEASUREMENT_ID = getVal('site_VITE_GA_MEASUREMENT_ID', 'site_GA_MEASUREMENT_ID', 'gaMeasurementId', 'measurementId', 'ga_measurement_id', 'gameasurementid');
-        const site_gasScriptExecURL = getVal('site_gasScriptExecURL', 'siteGasScriptExecURL', 'gasScriptExecURL', 'gas_script_exec_url', 'gasScriptUrl', 'gasUrl');
-        const site_VITE_DYNSITE_FORM_SPREADSHEET_ID = getVal(
-          'site_VITE_DYNSITE_FORM_SPREADSHEET_ID',
-          'site_formSpreadsheetId',
-          'formSpreadsheetId',
-          'form_spreadsheet_id',
-          'formSpreadsheet',
-          'form_spreadsheet',
-          'site_form_spreadsheet_id',
-          'site_form_id',
-          'form_id',
-          'formId'
-        );
-        const site_VITE_DYNSITE_FORM_GAS_URL = getVal(
-          'site_VITE_DYNSITE_FORM_GAS_URL',
-          'site_formGasUrl',
-          'formGasUrl',
-          'form_gas_url',
-          'formGas',
-          'form_gas',
-          'site_form_gas_url'
-        );
-
-        // Skip header row if site_Title or site_spreadsheetId matches header names
-        const normTitle = site_Title.toLowerCase().replace(/[^a-z0-9]/g, '');
-        const normSheetId = site_spreadsheetId.toLowerCase().replace(/[^a-z0-9]/g, '');
-        if (normTitle === 'sitetitle' || normTitle === 'tenantname' || normTitle === 'title' || normSheetId === 'sitespreadsheetid' || normSheetId === 'spreadsheetid') {
-          return;
-        }
-
-        if (site_Title || site_spreadsheetId || site_Number) {
-          const id = getVal('id', 'tenantId', 'tenant_id') || (tenantUrlVal && tenantUrlVal !== 'default' ? `tenant-${tenantUrlVal}` : `tenant-${idx + 1}`);
-          const tenantName = site_Title || 'Unnamed Tenant';
-          const sheetId = site_spreadsheetId || '';
-
-          const dsUpper = site_DataSource.trim().toUpperCase();
-          const isFirestore = dsUpper === 'FIREBASE' || dsUpper === 'FIRESTORE';
-
-          tenantRecords.push({
-            id,
-            site_Number,
-            tenantName,
-            site_Title: tenantName,
-            site_spreadsheetName: site_spreadsheetName || tenantName,
-            spreadsheetName: site_spreadsheetName || tenantName,
-            tenantUrl: tenantUrlVal || 'default',
-            site_VercelURL: site_VercelURL || tenantUrlVal,
-            spreadsheetId: sheetId,
-            site_spreadsheetId: sheetId,
-            site_DataSource: site_DataSource || (isFirestore ? 'FIRESTORE' : 'GAS'),
-            dataSource: isFirestore ? 'FIREBASE' : 'SPREADSHEET',
-            validFrom: validFromVal,
-            validTo: validToVal,
-            active: activeVal !== 'false' && activeVal !== '0' && activeVal !== 'inactive',
-            description: descVal,
-            site_Description: descVal,
-            site_VITE_GA_MEASUREMENT_ID,
-            gaMeasurementId: site_VITE_GA_MEASUREMENT_ID,
-            site_gasScriptExecURL,
-            gasScriptExecURL: site_gasScriptExecURL,
-            site_VITE_DYNSITE_FORM_SPREADSHEET_ID,
-            formSpreadsheetId: site_VITE_DYNSITE_FORM_SPREADSHEET_ID,
-            site_formSpreadsheetId: site_VITE_DYNSITE_FORM_SPREADSHEET_ID,
-            site_VITE_DYNSITE_FORM_GAS_URL,
-            formGasUrl: site_VITE_DYNSITE_FORM_GAS_URL,
-            site_formGasUrl: site_VITE_DYNSITE_FORM_GAS_URL
-          });
-        }
-      };
-
-      const normalizeRowItems = (items: any[]): any[] => {
-        if (!items || !Array.isArray(items) || items.length === 0) return [];
-        if (Array.isArray(items[0])) {
-          // Smart Header Detection in 2D array
-          let headerIdx = -1;
-          const knownHeaderTokens = [
-            'title', 'sitetitle', 'site_title', 'tenantname', 'tenant_name', 
-            'site_spreadsheetname', 'sitespreadsheetname', 'spreadsheetname', 'spreadsheet_name', 'sheetname',
-            'spreadsheetid', 'site_spreadsheetid', 'sheetid', 'site_vercelurl', 
-            'sitevercelurl', 'vercelurl', 'tenanturl', 'slug', 'datasource', 
-            'data_source', 'url', 'id', 'sitenumber', 'site_number', 'tenantnumber',
-            'site_description', 'sitedescription', 'site_vite_ga_measurement_id', 
-            'gameasurementid', 'site_gasscriptexecurl', 'gasscriptexecurl',
-            'validfrom', 'valid_from', 'site_validfrom', 'site_valid_from',
-            'validto', 'valid_to', 'site_validto', 'site_valid_to',
-            'site_vite_dynsite_form_spreadsheet_id', 'site_formspreadsheetid', 'formspreadsheetid', 'form_spreadsheet_id', 'form_spreadsheet',
-            'site_vite_dynsite_form_gas_url', 'site_formgasurl', 'formgasurl', 'form_gas_url', 'form_gas'
-          ];
-          
-          for (let r = 0; r < Math.min(items.length, 10); r++) {
-            const row = items[r];
-            if (Array.isArray(row)) {
-              const rowLower = row.map((cell: any) => String(cell || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
-              if (rowLower.some(c => knownHeaderTokens.includes(c))) {
-                headerIdx = r;
-                break;
-              }
-            }
-          }
-          if (headerIdx === -1) headerIdx = 0;
-
-          logs.push(`Identified header row at index ${headerIdx} in 2D sheet array.`);
-          const headers = items[headerIdx].map((h: any) => String(h || '').trim());
-          const result: any[] = [];
-          for (let r = headerIdx + 1; r < items.length; r++) {
-            const row = items[r];
-            if (!Array.isArray(row) || row.length === 0) continue;
-            const rowObj: Record<string, any> = {};
-            let hasVal = false;
-            headers.forEach((h, hIdx) => {
-              if (h && row[hIdx] !== undefined && row[hIdx] !== null && String(row[hIdx]).trim() !== '') {
-                rowObj[h] = String(row[hIdx]).trim();
-                hasVal = true;
-              }
-            });
-            if (hasVal) {
-              result.push(rowObj);
-            }
-          }
-          return result;
-        }
-        return items;
-      };
-
-      if (Array.isArray((rawData as any).tenants)) {
-        logs.push(`Found 'tenants' array with ${(rawData as any).tenants.length} items.`);
-        normalizeRowItems((rawData as any).tenants).forEach((item: any, idx: number) => processItem(item, idx));
-      }
-
-      if (tenantRecords.length === 0 && Array.isArray(rawData)) {
-        logs.push(`Response is root array with ${rawData.length} items.`);
-        normalizeRowItems(rawData as any).forEach((item, idx) => processItem(item, idx));
-      } else if (tenantRecords.length === 0) {
-        if ((rawData as any).sheets) {
-          const sheetNames = Object.keys((rawData as any).sheets);
-          logs.push(`Found 'sheets' object with tabs: ${sheetNames.join(', ')}`);
-          // Check 'Admin' tab first
-          const adminSheet = sheetNames.find(s => s.toLowerCase() === 'admin');
-          if (adminSheet) {
-            logs.push(`Processing 'Admin' tab from sheets...`);
-            const rows = (rawData as any).sheets[adminSheet];
-            if (Array.isArray(rows)) {
-              normalizeRowItems(rows).forEach((item: any, idx: number) => processItem(item, idx));
-            }
-          }
-          if (tenantRecords.length === 0) {
-            sheetNames.forEach(sheetName => {
-              logs.push(`Processing '${sheetName}' tab from sheets...`);
-              const rows = (rawData as any).sheets[sheetName];
-              if (Array.isArray(rows)) {
-                normalizeRowItems(rows).forEach((item: any, idx: number) => processItem(item, idx));
-              }
-            });
-          }
-        }
-        if (tenantRecords.length === 0 && rawData.pages) {
-          const pageNames = Object.keys(rawData.pages);
-          logs.push(`Found 'pages' object with keys: ${pageNames.join(', ')}`);
-          const adminPage = pageNames.find(p => p.toLowerCase() === 'admin');
-          if (adminPage) {
-            logs.push(`Processing 'Admin' page...`);
-            const page = rawData.pages[adminPage];
-            if (page && Array.isArray(page.content)) {
-              normalizeRowItems(page.content).forEach((item: any, idx: number) => processItem(item, idx));
-            }
-            if (page && Array.isArray((page as any).rows)) {
-              normalizeRowItems((page as any).rows).forEach((item: any, idx: number) => processItem(item, idx));
-            }
-            if (page && Array.isArray((page as any).items)) {
-              normalizeRowItems((page as any).items).forEach((item: any, idx: number) => processItem(item, idx));
-            }
-          }
-          if (tenantRecords.length === 0) {
-            pageNames.forEach(pageName => {
-              logs.push(`Processing '${pageName}' page...`);
-              const page = rawData.pages[pageName];
-              if (page && Array.isArray(page.content)) {
-                normalizeRowItems(page.content).forEach((item: any, idx: number) => processItem(item, idx));
-              }
-              if (page && Array.isArray((page as any).rows)) {
-                normalizeRowItems((page as any).rows).forEach((item: any, idx: number) => processItem(item, idx));
-              }
-              if (page && Array.isArray((page as any).items)) {
-                normalizeRowItems((page as any).items).forEach((item: any, idx: number) => processItem(item, idx));
-              }
-            });
-          }
-        }
-        if (tenantRecords.length === 0 && Array.isArray((rawData as any).data)) {
-          logs.push(`Processing 'data' array...`);
-          normalizeRowItems((rawData as any).data).forEach((item: any, idx: number) => processItem(item, idx));
-        }
-        if (tenantRecords.length === 0 && Array.isArray((rawData as any).rows)) {
-          logs.push(`Processing 'rows' array...`);
-          normalizeRowItems((rawData as any).rows).forEach((item: any, idx: number) => processItem(item, idx));
-        }
-        if (tenantRecords.length === 0 && Array.isArray((rawData as any).items)) {
-          logs.push(`Processing 'items' array...`);
-          normalizeRowItems((rawData as any).items).forEach((item: any, idx: number) => processItem(item, idx));
-        }
-      }
+      const tenantRecords = parseSpreadsheetTenants(rawData, logs);
 
       logs.push(`Successfully extracted ${tenantRecords.length} tenant record(s).`);
 
@@ -485,16 +205,35 @@ export const tenantService = {
   },
 
   async saveTenantToSpreadsheet(tenant: TenantRecord): Promise<void> {
-    const tenantRegistrySpreadsheetId = resolveConfigValue('VITE_TENANT_SPREADSHEET_ID') || resolveConfigValue('VITE_DYNSITE_SPREADSHEET_ID') || '1WFH69AQXVZ20Z52n2sjy9iGJQwwSA23tAqhKS_Pczw0';
-    const formGasUrl = resolveConfigValue('VITE_DYNSITE_FORM_GAS_URL') || resolveConfigValue('VITE_DYNSITE_GAS_URL');
+    const tenantRegistrySpreadsheetId = 
+      tenant.formSpreadsheetId || 
+      tenant.site_formSpreadsheetId || 
+      tenant.site_VITE_DYNSITE_FORM_SPREADSHEET_ID || 
+      resolveConfigValue('VITE_TENANT_SPREADSHEET_ID') || 
+      resolveConfigValue('VITE_DYNSITE_SPREADSHEET_ID') || 
+      '1WFH69AQXVZ20Z52n2sjy9iGJQwwSA23tAqhKS_Pczw0';
+
+    const formGasUrl = 
+      tenant.formGasUrl || 
+      tenant.site_formGasUrl || 
+      tenant.site_VITE_DYNSITE_FORM_GAS_URL || 
+      tenant.gasScriptExecURL || 
+      tenant.site_gasScriptExecURL || 
+      resolveConfigValue('VITE_DYNSITE_FORM_GAS_URL') || 
+      resolveConfigValue('VITE_DYNSITE_GAS_URL');
     
     if (!formGasUrl) {
-      console.warn("[TenantRegistry] Neither VITE_DYNSITE_FORM_GAS_URL nor VITE_DYNSITE_GAS_URL is configured to write to spreadsheet.");
+      console.warn("[TenantRegistry] Neither tenant formGasUrl nor VITE_DYNSITE_FORM_GAS_URL / VITE_DYNSITE_GAS_URL is configured to write to spreadsheet.");
       return;
     }
 
     const payload = {
+      action: 'saveTenant',
+      sheet_name: 'TenantRegistry',
+      sheetName: 'TenantRegistry',
       form_id: tenantRegistrySpreadsheetId,
+      id: tenant.id || '',
+      tenantId: tenant.id || '',
       site_Number: tenant.site_Number || '',
       siteNumber: tenant.site_Number || '',
       tenantNumber: tenant.site_Number || '',
@@ -525,7 +264,7 @@ export const tenantService = {
       formGasUrl: tenant.site_VITE_DYNSITE_FORM_GAS_URL || tenant.formGasUrl || tenant.site_formGasUrl || ''
     };
 
-    console.log(`[TenantRegistry] Appending tenant row to Google Spreadsheet (${tenantRegistrySpreadsheetId}) via GAS...`, payload);
+    console.log(`[TenantRegistry] Appending tenant row to Google Spreadsheet (${tenantRegistrySpreadsheetId}) via GAS (${formGasUrl})...`, payload);
     
     try {
       await dynsiteService.submitForm(payload, formGasUrl, tenantRegistrySpreadsheetId);
