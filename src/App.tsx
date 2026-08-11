@@ -121,13 +121,19 @@ export default function App() {
     setError(null);
     setFetchError(null);
 
+    const currentSearchParams = new URLSearchParams(window.location.search);
+    const paramId = currentSearchParams.get('id');
+    const paramGasUrl = currentSearchParams.get('gas_url');
+    const paramUrlPage = currentSearchParams.get('page');
+    const paramCache = currentSearchParams.get('cache');
+
     // 0. Force Mock Data if enabled
     if (forceMockData) {
       console.log("Forcing mock data as per VITE_FORCE_MOCK_DATA...");
       const processedMock = dynsiteService.processSiteData(MOCK_DYNSITE_DATA);
       setSiteData(processedMock);
       setDebugData(processedMock);
-      setCurrentPage(urlPageParam || processedMock.homePage || 'Home');
+      setCurrentPage(paramUrlPage || processedMock.homePage || 'Home');
       setIsDemoMode(true);
       setDataSource('Mock');
       setLoading(false);
@@ -140,7 +146,7 @@ export default function App() {
       const { tenant: resolvedTenant, isValid: isTenantValid, statusReason } = tenantService.resolveActiveTenant(window.location.href, allTenants);
 
       if (resolvedTenant) {
-        setActiveTenant(resolvedTenant);
+        setActiveTenant(prev => (prev?.id === resolvedTenant.id ? prev : resolvedTenant));
         if (!isTenantValid) {
           setTenantWarning(statusReason);
           setLoading(false);
@@ -154,17 +160,17 @@ export default function App() {
           const dsUpper = (resolvedTenant.site_DataSource || resolvedTenant.dataSource || '').trim().toUpperCase();
           const isGasPrimary = dsUpper === 'GAS' || dsUpper === 'SPREADSHEET' || dsUpper === 'GOOGLE SPREADSHEET' || dsUpper === 'SHEET' || resolvedTenant.dataSource === 'SPREADSHEET';
 
+          const tenantGasUrl = paramGasUrl || resolvedTenant.site_gasScriptExecURL || resolvedTenant.gasScriptExecURL || resolveConfigValue('VITE_DYNSITE_GAS_URL');
+
           const tryLoadFromGas = async (): Promise<boolean> => {
             try {
               console.log(`[Multi-Tenant] Loading tenant '${resolvedTenant.tenantName}' from Spreadsheet/GAS ID '${resolvedTenant.spreadsheetId}' (site_DataSource: ${resolvedTenant.site_DataSource || 'GAS'})...`);
-              const cacheUrlParam = params.get('cache');
-              const tenantGasUrl = params.get('gas_url') || resolvedTenant.site_gasScriptExecURL || resolvedTenant.gasScriptExecURL || gasUrl;
-              const sheetData = await dynsiteService.fetchSiteData(resolvedTenant.spreadsheetId, tenantGasUrl, cacheUrlParam);
+              const sheetData = await dynsiteService.fetchSiteData(resolvedTenant.spreadsheetId, tenantGasUrl, paramCache);
               if (sheetData && sheetData.pages) {
                 const processedData = dynsiteService.processSiteData(sheetData);
                 setSiteData(processedData);
                 setDebugData(processedData);
-                setCurrentPage(urlPageParam || processedData.homePage || 'Home');
+                setCurrentPage(paramUrlPage || processedData.homePage || 'Home');
                 setIsDemoMode(false);
                 setDataSource(`GAS / Google Spreadsheet (${resolvedTenant.tenantName})`);
                 setLoading(false);
@@ -184,7 +190,7 @@ export default function App() {
                 const processedData = dynsiteService.processSiteData(fbData);
                 setSiteData(processedData);
                 setDebugData(processedData);
-                setCurrentPage(urlPageParam || processedData.homePage || 'Home');
+                setCurrentPage(paramUrlPage || processedData.homePage || 'Home');
                 setIsDemoMode(false);
                 setDataSource(`Firestore site_configs (${resolvedTenant.spreadsheetId})`);
                 setLoading(false);
@@ -231,7 +237,7 @@ export default function App() {
             const processedData = dynsiteService.processSiteData(data);
             setSiteData(processedData);
             setDebugData(processedData);
-            setCurrentPage(urlPageParam || processedData.homePage || 'Home');
+            setCurrentPage(paramUrlPage || processedData.homePage || 'Home');
             setIsDemoMode(false);
             setDataSource('Static');
             setLoading(false);
@@ -241,19 +247,20 @@ export default function App() {
       }
 
       // 3. Try standard live fetch
+      const defaultSpreadsheetId = paramId || resolveConfigValue('VITE_DYNSITE_SPREADSHEET_ID');
+      const defaultGasUrl = paramGasUrl || resolveConfigValue('VITE_DYNSITE_GAS_URL');
       const dbProvider = getDbProvider();
-      const hasRequiredConfig = isDbConfigValid(dbProvider, spreadsheetId, gasUrl);
+      const hasRequiredConfig = isDbConfigValid(dbProvider, defaultSpreadsheetId, defaultGasUrl);
 
       if (hasRequiredConfig) {
         console.log(`Fetching live data from ${dbProvider}...`);
-        const cacheUrlParam = params.get('cache');
-        const data = await dynsiteService.fetchSiteData(spreadsheetId, gasUrl, cacheUrlParam);
+        const data = await dynsiteService.fetchSiteData(defaultSpreadsheetId, defaultGasUrl, paramCache);
         if (data && (data as any).error) throw new Error((data as any).error);
         
         if (data && data.pages) {
           setSiteData(data);
           setDebugData(data);
-          setCurrentPage(urlPageParam || data.homePage || 'Home');
+          setCurrentPage(paramUrlPage || data.homePage || 'Home');
           setIsDemoMode(false);
           setDataSource(data._source || getProviderFriendlyName(dbProvider));
           const providerError = getProviderError(data, dbProvider);
@@ -264,7 +271,7 @@ export default function App() {
           return;
         }
       } else {
-        console.warn("Live sync configuration is missing. spreadsheetId:", spreadsheetId, "dbProvider:", dbProvider);
+        console.warn("Live sync configuration is missing. spreadsheetId:", defaultSpreadsheetId, "dbProvider:", dbProvider);
       }
     } catch (err: any) {
       console.warn("Spreadsheet live sync is currently offline or pending configuration. Falling back to local/cached data.", err);
@@ -276,11 +283,11 @@ export default function App() {
     const processedFallback = dynsiteService.processSiteData(MOCK_DYNSITE_DATA);
     setSiteData(processedFallback);
     setDebugData(processedFallback);
-    setCurrentPage(urlPageParam || processedFallback.homePage || 'Home');
+    setCurrentPage(paramUrlPage || processedFallback.homePage || 'Home');
     setIsDemoMode(true);
     setDataSource('Mock');
     setLoading(false);
-  }, [spreadsheetId, gasUrl, useStaticData, forceMockData, urlPageParam]);
+  }, [useStaticData, forceMockData]);
 
   useEffect(() => {
     loadData();
