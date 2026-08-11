@@ -89,6 +89,53 @@ export function parseSpreadsheetTenants(rawData: any, logs: string[]): TenantRec
       'form_gas',
       'site_form_gas_url'
     );
+    const site_VITE_FIREBASE_PROJECT_ID = getVal(
+      'site_VITE_FIREBASE_PROJECT_ID',
+      'site_FIREBASE_PROJECT_ID',
+      'firebaseProjectId',
+      'firebase_project_id',
+      'projectId',
+      'project_id',
+      'firebaseProject'
+    );
+    const site_VITE_FIREBASE_APP_ID = getVal(
+      'site_VITE_FIREBASE_APP_ID',
+      'site_FIREBASE_APP_ID',
+      'firebaseAppId',
+      'firebase_app_id',
+      'appId',
+      'app_id',
+      'firebaseApp'
+    );
+    const site_VITE_FIREBASE_API_KEY = getVal(
+      'site_VITE_FIREBASE_API_KEY',
+      'site_FIREBASE_API_KEY',
+      'firebaseApiKey',
+      'firebase_api_key',
+      'apiKey',
+      'api_key'
+    );
+    const site_VITE_FIREBASE_AUTH_DOMAIN = getVal(
+      'site_VITE_FIREBASE_AUTH_DOMAIN',
+      'site_FIREBASE_AUTH_DOMAIN',
+      'firebaseAuthDomain',
+      'authDomain',
+      'auth_domain'
+    );
+    const site_VITE_FIREBASE_STORAGE_BUCKET = getVal(
+      'site_VITE_FIREBASE_STORAGE_BUCKET',
+      'site_FIREBASE_STORAGE_BUCKET',
+      'firebaseStorageBucket',
+      'storageBucket',
+      'storage_bucket'
+    );
+    const site_VITE_FIREBASE_MESSAGING_SENDER_ID = getVal(
+      'site_VITE_FIREBASE_MESSAGING_SENDER_ID',
+      'site_FIREBASE_MESSAGING_SENDER_ID',
+      'firebaseMessagingSenderId',
+      'messagingSenderId',
+      'messaging_sender_id'
+    );
     const site_LastUpdateTimestamp = getVal(
       'site_LastUpdateTimestamp',
       'siteLastUpdateTimestamp',
@@ -143,6 +190,18 @@ export function parseSpreadsheetTenants(rawData: any, logs: string[]): TenantRec
         site_VITE_DYNSITE_FORM_GAS_URL,
         formGasUrl: site_VITE_DYNSITE_FORM_GAS_URL,
         site_formGasUrl: site_VITE_DYNSITE_FORM_GAS_URL,
+        site_VITE_FIREBASE_PROJECT_ID,
+        firebaseProjectId: site_VITE_FIREBASE_PROJECT_ID,
+        site_VITE_FIREBASE_APP_ID,
+        firebaseAppId: site_VITE_FIREBASE_APP_ID,
+        site_VITE_FIREBASE_API_KEY,
+        firebaseApiKey: site_VITE_FIREBASE_API_KEY,
+        site_VITE_FIREBASE_AUTH_DOMAIN,
+        firebaseAuthDomain: site_VITE_FIREBASE_AUTH_DOMAIN,
+        site_VITE_FIREBASE_STORAGE_BUCKET,
+        firebaseStorageBucket: site_VITE_FIREBASE_STORAGE_BUCKET,
+        site_VITE_FIREBASE_MESSAGING_SENDER_ID,
+        firebaseMessagingSenderId: site_VITE_FIREBASE_MESSAGING_SENDER_ID,
         site_LastUpdateTimestamp: site_LastUpdateTimestamp || '',
         updatedAt: site_LastUpdateTimestamp || getVal('updatedAt', 'updated_at') || ''
       });
@@ -165,6 +224,12 @@ export function parseSpreadsheetTenants(rawData: any, logs: string[]): TenantRec
         'validto', 'valid_to', 'site_validto', 'site_valid_to',
         'site_vite_dynsite_form_spreadsheet_id', 'site_formspreadsheetid', 'formspreadsheetid', 'form_spreadsheet_id', 'form_spreadsheet',
         'site_vite_dynsite_form_gas_url', 'site_formgasurl', 'formgasurl', 'form_gas_url', 'form_gas',
+        'site_vite_firebase_project_id', 'site_firebase_project_id', 'firebaseprojectid', 'projectid',
+        'site_vite_firebase_app_id', 'site_firebase_app_id', 'firebaseappid', 'appid',
+        'site_vite_firebase_api_key', 'site_firebase_api_key', 'firebaseapikey', 'apikey',
+        'site_vite_firebase_auth_domain', 'site_firebase_auth_domain', 'firebaseauthdomain', 'authdomain',
+        'site_vite_firebase_storage_bucket', 'site_firebase_storage_bucket', 'firebasestoragebucket', 'storagebucket',
+        'site_vite_firebase_messaging_sender_id', 'site_firebase_messaging_sender_id', 'firebasemessagingsenderid', 'messagingsenderid',
         'site_lastupdatetimestamp', 'lastupdatetimestamp', 'site_updatedat', 'updatedat'
       ];
       

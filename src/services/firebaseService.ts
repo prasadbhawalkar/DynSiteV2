@@ -1,6 +1,7 @@
 import { DynsiteData, DynsiteFormField, DynpageComponentType } from "../types";
 import { resolveConfigValue, getFirebaseConfig } from "../utils/configResolver";
 import { getCellValueAsPrimitive, deserializeBackupData } from "../utils/matrixDeserializer";
+import { isValidImageUrl } from "../utils/themeUtils";
 
 export { getCellValueAsPrimitive, deserializeBackupData };
 
@@ -171,7 +172,12 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
     if (!header.siteName) header.siteName = data[0] && Array.isArray(data[0]) ? (data[0][1] ? data[0][1].toString() : (data[0][0] ? data[0][0].toString() : "")) : "";
     if (!header.pageTitle) header.pageTitle = data[1] && Array.isArray(data[1]) ? (data[1][1] ? data[1][1].toString() : (data[1][0] ? data[1][0].toString() : "")) : "";
     if (!header.description) header.description = data[2] && Array.isArray(data[2]) ? (data[2][1] ? data[2][1].toString() : (data[2][0] ? data[2][0].toString() : "")) : "";
-    if (!header.logoUrl) header.logoUrl = data[3] && Array.isArray(data[3]) ? (data[3][1] ? data[3][1].toString() : (data[3][0] ? data[3][0].toString() : "")) : "";
+    if (!header.logoUrl) {
+      const fallbackLogoCandidate = data[3] && Array.isArray(data[3]) ? (data[3][1] ? data[3][1].toString() : (data[3][0] ? data[3][0].toString() : "")) : "";
+      if (isValidImageUrl(fallbackLogoCandidate)) {
+        header.logoUrl = fallbackLogoCandidate;
+      }
+    }
 
     // 2. Identify column indexes
     const headerRow = (data[headerRowIndex] && Array.isArray(data[headerRowIndex])) ? data[headerRowIndex] : [];
@@ -285,10 +291,16 @@ const getFirestoreDb = async () => {
     const { getAuth, signInAnonymously } = await import("firebase/auth");
     const auth = getAuth(app);
     if (!auth.currentUser) {
-      await signInAnonymously(auth);
+      await signInAnonymously(auth).catch((err: any) => {
+        if (err?.code === 'auth/admin-restricted-operation' || err?.message?.includes('admin-restricted-operation')) {
+          console.info("[Firebase] Anonymous auth disabled in console. Proceeding with unauthenticated access.");
+        } else {
+          console.warn("[Firebase] Anonymous authentication notice:", err?.message || err);
+        }
+      });
     }
-  } catch (authErr) {
-    console.warn("[Firebase] Anonymous authentication notice:", authErr);
+  } catch (authErr: any) {
+    console.info("[Firebase] Proceeding without anonymous auth:", authErr?.message || authErr);
   }
   
   const firestoreSettings = {

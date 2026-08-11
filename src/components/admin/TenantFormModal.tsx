@@ -178,6 +178,30 @@ export const TenantFormModal: React.FC<TenantFormModalProps> = ({
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-200 dark:border-slate-800 pt-3">
+                <div>
+                  <label className="block font-semibold mb-1 text-amber-700 dark:text-amber-400">Firebase Project ID <span className="text-slate-400 font-normal">(site_VITE_FIREBASE_PROJECT_ID)</span></label>
+                  <input
+                    type="text"
+                    placeholder="e.g. my-applet-project-id"
+                    value={editingTenant.site_VITE_FIREBASE_PROJECT_ID || editingTenant.firebaseProjectId || ''}
+                    onChange={(e) => onChange({ ...editingTenant, site_VITE_FIREBASE_PROJECT_ID: e.target.value, firebaseProjectId: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-xs focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1 text-amber-700 dark:text-amber-400">Firebase App ID <span className="text-slate-400 font-normal">(site_VITE_FIREBASE_APP_ID)</span></label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 1:1234567890:web:abcdef123456"
+                    value={editingTenant.site_VITE_FIREBASE_APP_ID || editingTenant.firebaseAppId || ''}
+                    onChange={(e) => onChange({ ...editingTenant, site_VITE_FIREBASE_APP_ID: e.target.value, firebaseAppId: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-xs focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-semibold mb-1">Data Source Flag <span className="text-slate-400 font-normal">(site_DataSource)</span></label>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { DynpageData, DynsiteData } from '../types';
-import { NavigationNode } from '../utils/themeUtils';
+import { NavigationNode, resolveImageUrl } from '../utils/themeUtils';
 
 interface FooterProps {
   pageData: DynpageData;
@@ -23,8 +23,8 @@ export const Footer: React.FC<FooterProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12 items-center font-sans">
           <div>
             <div className="flex items-center gap-3 mb-4">
-              {pageData.header.logoUrl ? (
-                <img src={pageData.header.logoUrl} alt="Logo" className="h-8 w-auto" referrerPolicy="no-referrer" />
+              {resolveImageUrl(pageData.header.logoUrl) ? (
+                <img src={resolveImageUrl(pageData.header.logoUrl)} alt="Logo" className="h-8 w-auto" referrerPolicy="no-referrer" />
               ) : (
                 <div className="w-8 h-8 bg-indigo-500 rounded-lg flex items-center justify-center text-white font-bold">
                   {(pageData.header.siteName || "S")[0]}

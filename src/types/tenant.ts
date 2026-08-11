@@ -22,6 +22,18 @@ export interface TenantRecord {
   site_VITE_DYNSITE_FORM_GAS_URL?: string;        // Column alias for form GAS URL
   formGasUrl?: string;                             // Alias for form GAS URL
   site_formGasUrl?: string;                        // Alias for form GAS URL
+  site_VITE_FIREBASE_PROJECT_ID?: string;          // Column alias for Firebase Project ID
+  firebaseProjectId?: string;                       // Alias for Firebase Project ID
+  site_VITE_FIREBASE_APP_ID?: string;              // Column alias for Firebase App ID
+  firebaseAppId?: string;                          // Alias for Firebase App ID
+  site_VITE_FIREBASE_API_KEY?: string;             // Column alias for Firebase API Key
+  firebaseApiKey?: string;                         // Alias for Firebase API Key
+  site_VITE_FIREBASE_AUTH_DOMAIN?: string;         // Column alias for Firebase Auth Domain
+  firebaseAuthDomain?: string;                     // Alias for Firebase Auth Domain
+  site_VITE_FIREBASE_STORAGE_BUCKET?: string;      // Column alias for Firebase Storage Bucket
+  firebaseStorageBucket?: string;                  // Alias for Firebase Storage Bucket
+  site_VITE_FIREBASE_MESSAGING_SENDER_ID?: string;  // Column alias for Firebase Messaging Sender ID
+  firebaseMessagingSenderId?: string;              // Alias for Firebase Messaging Sender ID
   site_DataSource?: string;      // Column alias for tenant data source (e.g. 'GAS' / 'SPREADSHEET' vs 'FIRESTORE' / 'FIREBASE')
   dataSource: DataSourceType;    // 'SPREADSHEET' (or GAS) vs 'FIREBASE' (or Firestore)
   validFrom?: string;            // Validity Start Date (YYYY-MM-DD or ISO string)

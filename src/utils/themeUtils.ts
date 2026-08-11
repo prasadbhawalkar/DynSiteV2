@@ -449,14 +449,44 @@ export const getChildMobileClass = (pageTheme: string, isChildActive: boolean): 
   }`;
 };
 
+export const isValidImageUrl = (url: string | undefined): boolean => {
+  if (!url) return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+
+  // Full URLs or inline data/blob URIs are valid
+  if (
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("data:") ||
+    trimmed.startsWith("blob:")
+  ) {
+    return true;
+  }
+
+  // Paths explicitly starting with /, ./, or public/
+  if (
+    trimmed.startsWith("/") ||
+    trimmed.startsWith("./") ||
+    trimmed.startsWith("public/")
+  ) {
+    return true;
+  }
+
+  // Common image extensions
+  const lower = trimmed.toLowerCase();
+  const imageExtensions = ['.png', '.jpg', '.jpeg', '.svg', '.webp', '.gif', '.ico', '.bmp', '.avif'];
+  return imageExtensions.some(ext => lower.endsWith(ext) || lower.includes(ext + '?') || lower.includes(ext + '#'));
+};
+
 /**
  * Resolves project static image URLs relative to /public cleanly.
  * Especially useful for hosting environments like Vercel.
  */
 export const resolveImageUrl = (url: string | undefined): string => {
-  if (!url) return "";
+  if (!url || !isValidImageUrl(url)) return "";
   const trimmed = url.trim();
-  if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("data:")) {
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("data:") || trimmed.startsWith("blob:")) {
     return trimmed;
   }
   

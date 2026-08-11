@@ -438,6 +438,20 @@ export const TenantTable: React.FC<TenantTableProps> = ({
                             <span className="text-slate-700 dark:text-slate-300 font-mono text-[11px]">{tenant.site_VITE_DYNSITE_FORM_GAS_URL || tenant.formGasUrl || tenant.site_formGasUrl}</span>
                           </div>
                         )}
+
+                        {(tenant.site_VITE_FIREBASE_PROJECT_ID || tenant.firebaseProjectId) && (
+                          <div className="truncate" title={tenant.site_VITE_FIREBASE_PROJECT_ID || tenant.firebaseProjectId}>
+                            <span className="text-slate-400 dark:text-slate-500">Firebase Project: </span>
+                            <span className="text-amber-700 dark:text-amber-400 font-mono text-[11px] font-semibold">{tenant.site_VITE_FIREBASE_PROJECT_ID || tenant.firebaseProjectId}</span>
+                          </div>
+                        )}
+
+                        {(tenant.site_VITE_FIREBASE_APP_ID || tenant.firebaseAppId) && (
+                          <div className="truncate" title={tenant.site_VITE_FIREBASE_APP_ID || tenant.firebaseAppId}>
+                            <span className="text-slate-400 dark:text-slate-500">Firebase App ID: </span>
+                            <span className="text-amber-700 dark:text-amber-400 font-mono text-[11px] font-semibold">{tenant.site_VITE_FIREBASE_APP_ID || tenant.firebaseAppId}</span>
+                          </div>
+                        )}
                       </div>
                     </div>
 

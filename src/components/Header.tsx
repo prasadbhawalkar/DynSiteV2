@@ -71,7 +71,7 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-20">
             <div className="flex items-center gap-3">
-              {pageData.header.logoUrl ? (
+              {resolveImageUrl(pageData.header.logoUrl) ? (
                 <img src={resolveImageUrl(pageData.header.logoUrl)} alt="Logo" className="h-10 w-auto" referrerPolicy="no-referrer" />
               ) : (
                 <div className={headerLogoPlaceholder}>{(pageData.header.siteName || "S")[0]}</div>
