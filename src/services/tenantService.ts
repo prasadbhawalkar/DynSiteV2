@@ -155,6 +155,7 @@ export const tenantService = {
 
         const site_Number = getVal('site_Number', 'siteNumber', 'tenantNumber', 'tenant_number', 'number');
         const site_Title = getVal('site_Title', 'siteTitle', 'tenantName', 'tenant_name', 'name', 'title', 'content', 'heading', 'site');
+        const site_spreadsheetName = getVal('site_spreadsheetName', 'siteSpreadsheetName', 'spreadsheetName', 'spreadsheet_name', 'site_name', 'sitename', 'sheet_name', 'sheetName');
         const site_spreadsheetId = getVal('site_spreadsheetId', 'siteSpreadsheetId', 'spreadsheetId', 'spreadsheet_id', 'sheetId', 'sheet_id', 'ctaUrl', 'link', 'id');
         const site_VercelURL = getVal('site_VercelURL', 'siteVercelUrl', 'site_vercel_url', 'vercelUrl', 'vercel_url');
         const tenantUrlVal = site_VercelURL || getVal('tenantUrl', 'tenant_url', 'url', 'slug', 'domain', 'hostname', 'ctaLabel') || (site_Title ? site_Title.toLowerCase().replace(/[^a-z0-9-]/g, '-') : `tenant-${idx + 1}`);
@@ -165,6 +166,27 @@ export const tenantService = {
         const descVal = getVal('site_Description', 'siteDescription', 'description', 'desc', 'summary', 'details');
         const site_VITE_GA_MEASUREMENT_ID = getVal('site_VITE_GA_MEASUREMENT_ID', 'site_GA_MEASUREMENT_ID', 'gaMeasurementId', 'measurementId', 'ga_measurement_id', 'gameasurementid');
         const site_gasScriptExecURL = getVal('site_gasScriptExecURL', 'siteGasScriptExecURL', 'gasScriptExecURL', 'gas_script_exec_url', 'gasScriptUrl', 'gasUrl');
+        const site_VITE_DYNSITE_FORM_SPREADSHEET_ID = getVal(
+          'site_VITE_DYNSITE_FORM_SPREADSHEET_ID',
+          'site_formSpreadsheetId',
+          'formSpreadsheetId',
+          'form_spreadsheet_id',
+          'formSpreadsheet',
+          'form_spreadsheet',
+          'site_form_spreadsheet_id',
+          'site_form_id',
+          'form_id',
+          'formId'
+        );
+        const site_VITE_DYNSITE_FORM_GAS_URL = getVal(
+          'site_VITE_DYNSITE_FORM_GAS_URL',
+          'site_formGasUrl',
+          'formGasUrl',
+          'form_gas_url',
+          'formGas',
+          'form_gas',
+          'site_form_gas_url'
+        );
 
         // Skip header row if site_Title or site_spreadsheetId matches header names
         const normTitle = site_Title.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -186,6 +208,8 @@ export const tenantService = {
             site_Number,
             tenantName,
             site_Title: tenantName,
+            site_spreadsheetName: site_spreadsheetName || tenantName,
+            spreadsheetName: site_spreadsheetName || tenantName,
             tenantUrl: tenantUrlVal || 'default',
             site_VercelURL: site_VercelURL || tenantUrlVal,
             spreadsheetId: sheetId,
@@ -200,7 +224,13 @@ export const tenantService = {
             site_VITE_GA_MEASUREMENT_ID,
             gaMeasurementId: site_VITE_GA_MEASUREMENT_ID,
             site_gasScriptExecURL,
-            gasScriptExecURL: site_gasScriptExecURL
+            gasScriptExecURL: site_gasScriptExecURL,
+            site_VITE_DYNSITE_FORM_SPREADSHEET_ID,
+            formSpreadsheetId: site_VITE_DYNSITE_FORM_SPREADSHEET_ID,
+            site_formSpreadsheetId: site_VITE_DYNSITE_FORM_SPREADSHEET_ID,
+            site_VITE_DYNSITE_FORM_GAS_URL,
+            formGasUrl: site_VITE_DYNSITE_FORM_GAS_URL,
+            site_formGasUrl: site_VITE_DYNSITE_FORM_GAS_URL
           });
         }
       };
@@ -212,11 +242,16 @@ export const tenantService = {
           let headerIdx = -1;
           const knownHeaderTokens = [
             'title', 'sitetitle', 'site_title', 'tenantname', 'tenant_name', 
+            'site_spreadsheetname', 'sitespreadsheetname', 'spreadsheetname', 'spreadsheet_name', 'sheetname',
             'spreadsheetid', 'site_spreadsheetid', 'sheetid', 'site_vercelurl', 
             'sitevercelurl', 'vercelurl', 'tenanturl', 'slug', 'datasource', 
             'data_source', 'url', 'id', 'sitenumber', 'site_number', 'tenantnumber',
             'site_description', 'sitedescription', 'site_vite_ga_measurement_id', 
-            'gameasurementid', 'site_gasscriptexecurl', 'gasscriptexecurl'
+            'gameasurementid', 'site_gasscriptexecurl', 'gasscriptexecurl',
+            'validfrom', 'valid_from', 'site_validfrom', 'site_valid_from',
+            'validto', 'valid_to', 'site_validto', 'site_valid_to',
+            'site_vite_dynsite_form_spreadsheet_id', 'site_formspreadsheetid', 'formspreadsheetid', 'form_spreadsheet_id', 'form_spreadsheet',
+            'site_vite_dynsite_form_gas_url', 'site_formgasurl', 'formgasurl', 'form_gas_url', 'form_gas'
           ];
           
           for (let r = 0; r < Math.min(items.length, 10); r++) {
@@ -465,6 +500,8 @@ export const tenantService = {
       tenantNumber: tenant.site_Number || '',
       siteTitle: tenant.site_Title || tenant.tenantName,
       site_Title: tenant.site_Title || tenant.tenantName,
+      site_spreadsheetName: tenant.site_spreadsheetName || tenant.spreadsheetName || tenant.tenantName,
+      spreadsheetName: tenant.site_spreadsheetName || tenant.spreadsheetName || tenant.tenantName,
       tenantName: tenant.tenantName,
       site_spreadsheetId: tenant.spreadsheetId || tenant.site_spreadsheetId,
       spreadsheetId: tenant.spreadsheetId || tenant.site_spreadsheetId,
@@ -481,7 +518,11 @@ export const tenantService = {
       site_VITE_GA_MEASUREMENT_ID: tenant.site_VITE_GA_MEASUREMENT_ID || tenant.gaMeasurementId || '',
       gaMeasurementId: tenant.site_VITE_GA_MEASUREMENT_ID || tenant.gaMeasurementId || '',
       site_gasScriptExecURL: tenant.site_gasScriptExecURL || tenant.gasScriptExecURL || '',
-      gasScriptExecURL: tenant.site_gasScriptExecURL || tenant.gasScriptExecURL || ''
+      gasScriptExecURL: tenant.site_gasScriptExecURL || tenant.gasScriptExecURL || '',
+      site_VITE_DYNSITE_FORM_SPREADSHEET_ID: tenant.site_VITE_DYNSITE_FORM_SPREADSHEET_ID || tenant.formSpreadsheetId || tenant.site_formSpreadsheetId || '',
+      formSpreadsheetId: tenant.site_VITE_DYNSITE_FORM_SPREADSHEET_ID || tenant.formSpreadsheetId || tenant.site_formSpreadsheetId || '',
+      site_VITE_DYNSITE_FORM_GAS_URL: tenant.site_VITE_DYNSITE_FORM_GAS_URL || tenant.formGasUrl || tenant.site_formGasUrl || '',
+      formGasUrl: tenant.site_VITE_DYNSITE_FORM_GAS_URL || tenant.formGasUrl || tenant.site_formGasUrl || ''
     };
 
     console.log(`[TenantRegistry] Appending tenant row to Google Spreadsheet (${tenantRegistrySpreadsheetId}) via GAS...`, payload);
@@ -559,19 +600,34 @@ export const tenantService = {
     let matchedTenant: TenantRecord | undefined;
     if (tenantQueryParam) {
       const q = tenantQueryParam.toLowerCase();
-      matchedTenant = tenants.find(
-        t => t.id.toLowerCase() === q ||
-             t.tenantUrl.toLowerCase() === q ||
-             (t.site_Number && String(t.site_Number).toLowerCase() === q)
-      );
+      matchedTenant = tenants.find(t => {
+        if (t.id && t.id.toLowerCase() === q) return true;
+        if (t.site_Number && String(t.site_Number).toLowerCase() === q) return true;
+
+        const urlList = [t.tenantUrl, t.site_VercelURL]
+          .filter((val): val is string => Boolean(val))
+          .flatMap(str => str.split(';'))
+          .flatMap(str => str.split(','))
+          .map(u => u.trim().toLowerCase());
+
+        return urlList.includes(q);
+      });
     }
 
     // 2. Try matching exact hostname or domain prefix
     if (!matchedTenant) {
       matchedTenant = tenants.find(t => {
-        if (!t.tenantUrl || t.tenantUrl === 'default') return false;
-        const cleanTenantUrl = t.tenantUrl.toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-        return hostname.toLowerCase() === cleanTenantUrl || hostname.toLowerCase().startsWith(`${cleanTenantUrl}.`);
+        const urlList = [t.tenantUrl, t.site_VercelURL]
+          .filter((val): val is string => Boolean(val))
+          .flatMap(str => str.split(';'))
+          .flatMap(str => str.split(','))
+          .map(u => u.trim().toLowerCase());
+
+        return urlList.some(u => {
+          if (!u || u === 'default') return false;
+          const cleanTenantUrl = u.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+          return hostname.toLowerCase() === cleanTenantUrl || hostname.toLowerCase().startsWith(`${cleanTenantUrl}.`);
+        });
       });
     }
 

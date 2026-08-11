@@ -120,6 +120,8 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
       site_Number: '',
       tenantName: '',
       site_Title: '',
+      site_spreadsheetName: '',
+      spreadsheetName: '',
       tenantUrl: '',
       site_VercelURL: '',
       spreadsheetId: '',
@@ -128,6 +130,12 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
       gaMeasurementId: '',
       site_gasScriptExecURL: '',
       gasScriptExecURL: '',
+      site_VITE_DYNSITE_FORM_SPREADSHEET_ID: '',
+      formSpreadsheetId: '',
+      site_formSpreadsheetId: '',
+      site_VITE_DYNSITE_FORM_GAS_URL: '',
+      formGasUrl: '',
+      site_formGasUrl: '',
       dataSource: 'SPREADSHEET',
       validFrom: new Date().toISOString().split('T')[0],
       validTo: '2030-12-31',
@@ -157,6 +165,8 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
       site_Number: editingTenant.site_Number || '',
       tenantName: name.trim(),
       site_Title: name.trim(),
+      site_spreadsheetName: (editingTenant.site_spreadsheetName || editingTenant.spreadsheetName || name).trim(),
+      spreadsheetName: (editingTenant.spreadsheetName || editingTenant.site_spreadsheetName || name).trim(),
       tenantUrl: url.trim(),
       site_VercelURL: url.trim(),
       spreadsheetId: (editingTenant.spreadsheetId || editingTenant.site_spreadsheetId || '').trim(),
@@ -171,7 +181,13 @@ export const AdminConsoleModal: React.FC<AdminConsoleModalProps> = ({
       site_VITE_GA_MEASUREMENT_ID: (editingTenant.site_VITE_GA_MEASUREMENT_ID || editingTenant.gaMeasurementId || '').trim(),
       gaMeasurementId: (editingTenant.gaMeasurementId || editingTenant.site_VITE_GA_MEASUREMENT_ID || '').trim(),
       site_gasScriptExecURL: (editingTenant.site_gasScriptExecURL || editingTenant.gasScriptExecURL || '').trim(),
-      gasScriptExecURL: (editingTenant.gasScriptExecURL || editingTenant.site_gasScriptExecURL || '').trim()
+      gasScriptExecURL: (editingTenant.gasScriptExecURL || editingTenant.site_gasScriptExecURL || '').trim(),
+      site_VITE_DYNSITE_FORM_SPREADSHEET_ID: (editingTenant.site_VITE_DYNSITE_FORM_SPREADSHEET_ID || editingTenant.formSpreadsheetId || editingTenant.site_formSpreadsheetId || '').trim(),
+      formSpreadsheetId: (editingTenant.formSpreadsheetId || editingTenant.site_VITE_DYNSITE_FORM_SPREADSHEET_ID || editingTenant.site_formSpreadsheetId || '').trim(),
+      site_formSpreadsheetId: (editingTenant.site_formSpreadsheetId || editingTenant.site_VITE_DYNSITE_FORM_SPREADSHEET_ID || editingTenant.formSpreadsheetId || '').trim(),
+      site_VITE_DYNSITE_FORM_GAS_URL: (editingTenant.site_VITE_DYNSITE_FORM_GAS_URL || editingTenant.formGasUrl || editingTenant.site_formGasUrl || '').trim(),
+      formGasUrl: (editingTenant.formGasUrl || editingTenant.site_VITE_DYNSITE_FORM_GAS_URL || editingTenant.site_formGasUrl || '').trim(),
+      site_formGasUrl: (editingTenant.site_formGasUrl || editingTenant.site_VITE_DYNSITE_FORM_GAS_URL || editingTenant.formGasUrl || '').trim()
     };
 
     await tenantService.saveTenant(tenantToSave);

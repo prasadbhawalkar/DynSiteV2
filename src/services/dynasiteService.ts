@@ -21,45 +21,37 @@ export const dynsiteService = {
       data.settings = {};
     }
     
-    // Process Schema B for Settings if it exists (allows Settings, _Settings, settings, _settings, etc.)
-    const settingsKey = Object.keys(data.pages || {}).find(
-      key => key.toLowerCase() === 'settings' || key.toLowerCase() === '_settings'
+    // Process Schema B for Settings and ThemeConfig tabs if they exist
+    const configKeyNames = ['settings', '_settings', 'themeconfig', 'theme_config', 'theme', '_theme', 'config', '_config'];
+    const matchingSettingKeys = Object.keys(data.pages || {}).filter(
+      key => configKeyNames.includes(key.toLowerCase().trim())
     );
-    if (data.pages && settingsKey) {
-      const settingsPage = data.pages[settingsKey];
+
+    if (data.pages && matchingSettingKeys.length > 0) {
       const processedSettings: Record<string, string> = { ...data.settings };
       const processedFormFields: any[] = [];
       const processedForms: Record<string, any> = { ...data.forms };
       
       let currentFormName: string | null = null;
-      
-      settingsPage.content.forEach(item => {
-        const type = (item.type ? item.type.toString() : '').trim().toLowerCase();
-        const content = (item.content ? item.content.toString() : '').trim();
-        
-        // Handle form block markers
-        if (type === 'form_start' || type === 'formstart' || type === 'form-start') {
-          currentFormName = content || 'contact';
-          processedForms[currentFormName] = {
-            id: currentFormName,
-            title: item.ctaLabel || currentFormName,
-            submitUrl: item.ctaUrl || '',
-            fields: []
-          };
-          return;
-        }
-        
-        if (type === 'form_end' || type === 'formend' || type === 'form-end') {
-          currentFormName = null;
-          return;
-        }
 
-        if (type === 'config') {
-          processedSettings[content] = item.ctaUrl || "";
-        } else if (type === 'formfield' || type === 'field') {
-          // Backward compatibility check for legacy inline form declarations:
-          if (content.toLowerCase().endsWith('form') && !currentFormName) {
-            currentFormName = content;
+      matchingSettingKeys.forEach(settingsKey => {
+        const settingsPage = data.pages[settingsKey];
+        if (!settingsPage || !Array.isArray(settingsPage.content)) return;
+
+        settingsPage.content.forEach(item => {
+          const type = (item.type ? item.type.toString() : '').trim().toLowerCase();
+          const content = (item.content ? item.content.toString() : '').trim();
+          
+          // Support key-value properties directly if item has key/value properties
+          const rawItem = item as any;
+          if (rawItem.key && rawItem.value !== undefined) {
+            processedSettings[rawItem.key.toString().trim()] = rawItem.value.toString().trim();
+            return;
+          }
+
+          // Handle form block markers
+          if (type === 'form_start' || type === 'formstart' || type === 'form-start') {
+            currentFormName = content || 'contact';
             processedForms[currentFormName] = {
               id: currentFormName,
               title: item.ctaLabel || currentFormName,
@@ -68,35 +60,59 @@ export const dynsiteService = {
             };
             return;
           }
-
-          const field: any = {
-            label: content,
-            type: item.ctaLabel || 'text',
-            validFrom: item.validFrom,
-            validTo: item.validTo
-          };
-          if (item.ctaUrl) {
-            field.options = item.ctaUrl.split(',').map(s => s.trim());
-          }
           
-          if (currentFormName) {
-            if (!processedForms[currentFormName]) {
+          if (type === 'form_end' || type === 'formend' || type === 'form-end') {
+            currentFormName = null;
+            return;
+          }
+
+          // Config or theme key-value item
+          if (type === 'config' || type === 'setting' || type === 'theme' || content.startsWith('theme_') || content.startsWith('site_theme_')) {
+            if (content) {
+              processedSettings[content] = item.ctaUrl || item.ctaLabel || "";
+            }
+          } else if (type === 'formfield' || type === 'field') {
+            // Backward compatibility check for legacy inline form declarations:
+            if (content.toLowerCase().endsWith('form') && !currentFormName) {
+              currentFormName = content;
               processedForms[currentFormName] = {
                 id: currentFormName,
-                title: currentFormName,
+                title: item.ctaLabel || currentFormName,
+                submitUrl: item.ctaUrl || '',
                 fields: []
               };
+              return;
             }
-            // Check if processedForms[currentFormName] is array (legacy) or object
-            if (Array.isArray(processedForms[currentFormName])) {
-              processedForms[currentFormName].push(field);
+
+            const field: any = {
+              label: content,
+              type: item.ctaLabel || 'text',
+              validFrom: item.validFrom,
+              validTo: item.validTo
+            };
+            if (item.ctaUrl) {
+              field.options = item.ctaUrl.split(',').map(s => s.trim());
+            }
+            
+            if (currentFormName) {
+              if (!processedForms[currentFormName]) {
+                processedForms[currentFormName] = {
+                  id: currentFormName,
+                  title: currentFormName,
+                  fields: []
+                };
+              }
+              // Check if processedForms[currentFormName] is array (legacy) or object
+              if (Array.isArray(processedForms[currentFormName])) {
+                processedForms[currentFormName].push(field);
+              } else {
+                processedForms[currentFormName].fields.push(field);
+              }
             } else {
-              processedForms[currentFormName].fields.push(field);
+              processedFormFields.push(field);
             }
-          } else {
-            processedFormFields.push(field);
           }
-        }
+        });
       });
       
       data.settings = processedSettings;

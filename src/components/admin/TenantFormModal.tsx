@@ -83,12 +83,23 @@ export const TenantFormModal: React.FC<TenantFormModalProps> = ({
                 <input
                   type="text"
                   required
-                  placeholder="e.g. acme.vercel.app, acme, tenant=acme"
+                  placeholder="e.g. acme.vercel.app; acme.com; tenant=acme"
                   value={editingTenant.tenantUrl || editingTenant.site_VercelURL || ''}
                   onChange={(e) => onChange({ ...editingTenant, tenantUrl: e.target.value, site_VercelURL: e.target.value })}
                   className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-xs focus:ring-2 focus:ring-indigo-500"
                 />
-                <p className="text-[11px] text-slate-400 mt-1">Matched against host header or ?tenant= URL search param.</p>
+                <p className="text-[11px] text-slate-400 mt-1">Matched against host header or ?tenant= URL search param. Separate multiple URLs with semicolons (<code>;</code>).</p>
+              </div>
+
+              <div>
+                <label className="block font-semibold mb-1">Spreadsheet Name <span className="text-slate-400 font-normal">(site_spreadsheetName)</span></label>
+                <input
+                  type="text"
+                  placeholder="e.g. Main Site Spreadsheet"
+                  value={editingTenant.site_spreadsheetName || editingTenant.spreadsheetName || ''}
+                  onChange={(e) => onChange({ ...editingTenant, site_spreadsheetName: e.target.value, spreadsheetName: e.target.value })}
+                  className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-xs focus:ring-2 focus:ring-indigo-500"
+                />
               </div>
 
               <div>
@@ -122,6 +133,30 @@ export const TenantFormModal: React.FC<TenantFormModalProps> = ({
                     placeholder="e.g. https://script.google.com/macros/s/.../exec"
                     value={editingTenant.site_gasScriptExecURL || editingTenant.gasScriptExecURL || ''}
                     onChange={(e) => onChange({ ...editingTenant, site_gasScriptExecURL: e.target.value, gasScriptExecURL: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-xs focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">Form Spreadsheet ID <span className="text-slate-400 font-normal">(site_VITE_DYNSITE_FORM_SPREADSHEET_ID)</span></label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 1A2b3C4d5E6f7G8h9I0j..."
+                    value={editingTenant.site_VITE_DYNSITE_FORM_SPREADSHEET_ID || editingTenant.formSpreadsheetId || editingTenant.site_formSpreadsheetId || ''}
+                    onChange={(e) => onChange({ ...editingTenant, site_VITE_DYNSITE_FORM_SPREADSHEET_ID: e.target.value, formSpreadsheetId: e.target.value, site_formSpreadsheetId: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-xs focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold mb-1">Form GAS URL <span className="text-slate-400 font-normal">(site_VITE_DYNSITE_FORM_GAS_URL)</span></label>
+                  <input
+                    type="text"
+                    placeholder="e.g. https://script.google.com/macros/s/.../exec"
+                    value={editingTenant.site_VITE_DYNSITE_FORM_GAS_URL || editingTenant.formGasUrl || editingTenant.site_formGasUrl || ''}
+                    onChange={(e) => onChange({ ...editingTenant, site_VITE_DYNSITE_FORM_GAS_URL: e.target.value, formGasUrl: e.target.value, site_formGasUrl: e.target.value })}
                     className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-xs focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>

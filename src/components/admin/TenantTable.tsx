@@ -36,19 +36,30 @@ interface TenantTableProps {
 }
 
 /**
- * Direct Link mode: Opens the exact tenant.url in a new browser tab (target="_blank").
+ * Helper to parse multiple URLs separated by ';' or ',' in site_VercelURL / tenantUrl
+ */
+export const getTenantUrls = (tenant: TenantRecord): string[] => {
+  const raw = tenant.site_VercelURL || tenant.tenantUrl || '';
+  if (!raw) return [];
+  return raw
+    .split(';')
+    .flatMap(item => item.split(','))
+    .map(u => u.trim())
+    .filter(Boolean);
+};
+
+/**
+ * Direct Link mode: Opens the first or specified tenant URL in a new browser tab.
  */
 export const getDirectTenantUrl = (tenant: TenantRecord): string => {
-  const url = tenant.tenantUrl || tenant.site_VercelURL || '';
+  const urls = getTenantUrls(tenant);
+  const url = urls.length > 0 ? urls[0] : (tenant.tenantUrl || tenant.site_VercelURL || '');
   if (!url) return '#';
   if (url.startsWith('http://') || url.startsWith('https://')) {
     return url;
   }
   if (url.startsWith('?')) {
     return `${window.location.origin}${window.location.pathname}${url}`;
-  }
-  if (url.includes('.')) {
-    return `https://${url}`;
   }
   return `https://${url}`;
 };
@@ -316,10 +327,27 @@ export const TenantTable: React.FC<TenantTableProps> = ({
                           <span className="text-slate-400 dark:text-slate-500">Preview Query: </span>
                           <span className="text-amber-600 dark:text-amber-400">?tenant={tenantCode}</span>
                         </div>
-                        {tenant.site_VercelURL && (
-                          <div className="truncate">
-                            <span className="text-slate-400 dark:text-slate-500">Vercel URL: </span>
-                            <span className="text-slate-700 dark:text-slate-300">{tenant.site_VercelURL}</span>
+                        {getTenantUrls(tenant).length > 0 && (
+                          <div className="pt-1.5 space-y-1">
+                            <span className="text-slate-400 dark:text-slate-500 block">Configured URLs ({getTenantUrls(tenant).length}):</span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {getTenantUrls(tenant).map((u, i) => {
+                                const href = u.startsWith('http://') || u.startsWith('https://') ? u : (u.startsWith('?') ? `${window.location.origin}${window.location.pathname}${u}` : `https://${u}`);
+                                return (
+                                  <a
+                                    key={i}
+                                    href={href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 rounded border border-indigo-200/80 dark:border-indigo-800/80 font-mono text-[11px] transition-colors"
+                                    title={`Open ${u} in a new tab`}
+                                  >
+                                    <span className="truncate max-w-[180px]">{u}</span>
+                                    <ExternalLink size={10} className="shrink-0" />
+                                  </a>
+                                );
+                              })}
+                            </div>
                           </div>
                         )}
                       </div>
@@ -332,6 +360,12 @@ export const TenantTable: React.FC<TenantTableProps> = ({
                         Storage & Identifiers
                       </div>
                       <div className="space-y-1 text-slate-600 dark:text-slate-400 font-mono text-[11px]">
+                        {(tenant.site_spreadsheetName || tenant.spreadsheetName) && (
+                          <div className="truncate" title={tenant.site_spreadsheetName || tenant.spreadsheetName}>
+                            <span className="text-slate-400 dark:text-slate-500">Sheet Name: </span>
+                            <span className="text-slate-700 dark:text-slate-300 font-sans font-semibold">{tenant.site_spreadsheetName || tenant.spreadsheetName}</span>
+                          </div>
+                        )}
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-slate-400 dark:text-slate-500 shrink-0">Sheet / Doc ID:</span>
                           <div className="flex items-center gap-1 min-w-0">
@@ -361,6 +395,20 @@ export const TenantTable: React.FC<TenantTableProps> = ({
                           <div className="truncate" title={tenant.site_gasScriptExecURL || tenant.gasScriptExecURL}>
                             <span className="text-slate-400 dark:text-slate-500">GAS Exec: </span>
                             <span className="text-slate-700 dark:text-slate-300">{tenant.site_gasScriptExecURL || tenant.gasScriptExecURL}</span>
+                          </div>
+                        )}
+
+                        {(tenant.site_VITE_DYNSITE_FORM_SPREADSHEET_ID || tenant.formSpreadsheetId || tenant.site_formSpreadsheetId) && (
+                          <div className="truncate" title={tenant.site_VITE_DYNSITE_FORM_SPREADSHEET_ID || tenant.formSpreadsheetId || tenant.site_formSpreadsheetId}>
+                            <span className="text-slate-400 dark:text-slate-500">Form Sheet: </span>
+                            <span className="text-slate-700 dark:text-slate-300 font-mono text-[11px]">{tenant.site_VITE_DYNSITE_FORM_SPREADSHEET_ID || tenant.formSpreadsheetId || tenant.site_formSpreadsheetId}</span>
+                          </div>
+                        )}
+
+                        {(tenant.site_VITE_DYNSITE_FORM_GAS_URL || tenant.formGasUrl || tenant.site_formGasUrl) && (
+                          <div className="truncate" title={tenant.site_VITE_DYNSITE_FORM_GAS_URL || tenant.formGasUrl || tenant.site_formGasUrl}>
+                            <span className="text-slate-400 dark:text-slate-500">Form GAS: </span>
+                            <span className="text-slate-700 dark:text-slate-300 font-mono text-[11px]">{tenant.site_VITE_DYNSITE_FORM_GAS_URL || tenant.formGasUrl || tenant.site_formGasUrl}</span>
                           </div>
                         )}
                       </div>

@@ -7,6 +7,7 @@ import { tenantService } from './services/tenantService';
 import { TenantRecord } from './types/tenant';
 import { AdminConsoleModal } from './components/admin/AdminConsoleModal';
 import { TenantStatusBanner } from './components/status/TenantStatusBanner';
+import { TenantInvalidView } from './components/status/TenantInvalidView';
 import { ConfigErrorView } from './components/status/ConfigErrorView';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
@@ -52,14 +53,14 @@ export default function App() {
 
   const isDebug = params.get('debug') === 'true';
 
-  // Get config from URL or Env / Site Config
-  const spreadsheetId = params.get('id') || resolveConfigValue('VITE_DYNSITE_SPREADSHEET_ID');
-  const gasUrl = params.get('gas_url') || resolveConfigValue('VITE_DYNSITE_GAS_URL');
-  const formGasUrl = params.get('form_gas_url') || resolveConfigValue('VITE_DYNSITE_FORM_GAS_URL');
-  const formId = params.get('form_id') || resolveConfigValue('VITE_DYNSITE_FORM_SPREADSHEET_ID');
+  // Get config from URL or Active Tenant / Env / Site Config
+  const spreadsheetId = params.get('id') || activeTenant?.spreadsheetId || activeTenant?.site_spreadsheetId || resolveConfigValue('VITE_DYNSITE_SPREADSHEET_ID');
+  const gasUrl = params.get('gas_url') || activeTenant?.site_gasScriptExecURL || activeTenant?.gasScriptExecURL || siteData?.settings?.gas_script_exec_url || siteData?.settings?.site_gasScriptExecURL || resolveConfigValue('VITE_DYNSITE_GAS_URL');
+  const formGasUrl = params.get('form_gas_url') || activeTenant?.formGasUrl || activeTenant?.site_formGasUrl || activeTenant?.site_VITE_DYNSITE_FORM_GAS_URL || siteData?.settings?.form_gas_url || siteData?.settings?.VITE_DYNSITE_FORM_GAS_URL || resolveConfigValue('VITE_DYNSITE_FORM_GAS_URL');
+  const formId = params.get('form_id') || activeTenant?.formSpreadsheetId || activeTenant?.site_formSpreadsheetId || activeTenant?.site_VITE_DYNSITE_FORM_SPREADSHEET_ID || siteData?.settings?.form_spreadsheet_id || siteData?.settings?.VITE_DYNSITE_FORM_SPREADSHEET_ID || resolveConfigValue('VITE_DYNSITE_FORM_SPREADSHEET_ID');
   const useStaticData = resolveConfigValue('VITE_USE_STATIC_DATA') === 'true';
   const forceMockData = resolveConfigValue('VITE_FORCE_MOCK_DATA') === 'true';
-  const gaMeasurementId = resolveConfigValue('VITE_GA_MEASUREMENT_ID');
+  const gaMeasurementId = params.get('ga_id') || activeTenant?.gaMeasurementId || activeTenant?.site_VITE_GA_MEASUREMENT_ID || siteData?.settings?.ga_measurement_id || siteData?.settings?.VITE_GA_MEASUREMENT_ID || resolveConfigValue('VITE_GA_MEASUREMENT_ID');
 
   // Initialize GA4
   useEffect(() => {
@@ -141,6 +142,8 @@ export default function App() {
         setActiveTenant(resolvedTenant);
         if (!isTenantValid) {
           setTenantWarning(statusReason);
+          setLoading(false);
+          return;
         } else {
           setTenantWarning(null);
         }
@@ -154,7 +157,8 @@ export default function App() {
             try {
               console.log(`[Multi-Tenant] Loading tenant '${resolvedTenant.tenantName}' from Spreadsheet/GAS ID '${resolvedTenant.spreadsheetId}' (site_DataSource: ${resolvedTenant.site_DataSource || 'GAS'})...`);
               const cacheUrlParam = params.get('cache');
-              const sheetData = await dynsiteService.fetchSiteData(resolvedTenant.spreadsheetId, gasUrl, cacheUrlParam);
+              const tenantGasUrl = params.get('gas_url') || resolvedTenant.site_gasScriptExecURL || resolvedTenant.gasScriptExecURL || gasUrl;
+              const sheetData = await dynsiteService.fetchSiteData(resolvedTenant.spreadsheetId, tenantGasUrl, cacheUrlParam);
               if (sheetData && sheetData.pages) {
                 const processedData = dynsiteService.processSiteData(sheetData);
                 setSiteData(processedData);
@@ -341,6 +345,32 @@ export default function App() {
     );
   }
 
+  // If active tenant is invalid (inactive or subscription dates outside valid window), DO NOT render site content
+  if (activeTenant && tenantWarning) {
+    return (
+      <>
+        <TenantInvalidView
+          tenant={activeTenant}
+          statusReason={tenantWarning}
+          onOpenAdminConsole={() => setIsAdminConsoleOpen(true)}
+        />
+        <AdminConsoleModal
+          isOpen={isAdminConsoleOpen}
+          onClose={() => setIsAdminConsoleOpen(false)}
+          activeTenantId={activeTenant?.id}
+          onSelectTenant={(selected) => {
+            const tenantCode = String(selected.id || selected.site_Number || selected.tenantUrl || 'default');
+            const newParams = new URLSearchParams(window.location.search);
+            newParams.set('tenant', tenantCode);
+            const targetUrl = `${window.location.origin}${window.location.pathname}?${newParams.toString()}`;
+            window.location.href = targetUrl;
+          }}
+          onRefreshSiteData={loadData}
+        />
+      </>
+    );
+  }
+
   if (error || !siteData || !siteData.pages) {
     return <ConfigErrorView error={error} />;
   }
@@ -353,7 +383,31 @@ export default function App() {
     const isFromInvalid = isValidDate(homePage.header.validFrom) && new Date(homePage.header.validFrom!).getTime() > now;
     const isToInvalid = isValidDate(homePage.header.validTo) && new Date(homePage.header.validTo!).getTime() < now;
     if (isFromInvalid || isToInvalid) {
-      return null;
+      const dateReason = isFromInvalid
+        ? `Site content is scheduled to go live on ${new Date(homePage.header.validFrom!).toLocaleDateString()}`
+        : `Site content expired on ${new Date(homePage.header.validTo!).toLocaleDateString()}`;
+      return (
+        <>
+          <TenantInvalidView
+            tenant={activeTenant}
+            statusReason={dateReason}
+            onOpenAdminConsole={() => setIsAdminConsoleOpen(true)}
+          />
+          <AdminConsoleModal
+            isOpen={isAdminConsoleOpen}
+            onClose={() => setIsAdminConsoleOpen(false)}
+            activeTenantId={activeTenant?.id}
+            onSelectTenant={(selected) => {
+              const tenantCode = String(selected.id || selected.site_Number || selected.tenantUrl || 'default');
+              const newParams = new URLSearchParams(window.location.search);
+              newParams.set('tenant', tenantCode);
+              const targetUrl = `${window.location.origin}${window.location.pathname}?${newParams.toString()}`;
+              window.location.href = targetUrl;
+            }}
+            onRefreshSiteData={loadData}
+          />
+        </>
+      );
     }
   }
 
