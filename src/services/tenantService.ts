@@ -144,6 +144,7 @@ export const tenantService = {
           remoteTenants.forEach((t: any) => {
             const tenantName = t.site_Title || t.tenantName || t.name || 'Unnamed Tenant';
             const spreadsheetId = t.site_spreadsheetId || t.spreadsheetId || t.sheetId || resolveConfigValue('VITE_TENANT_SPREADSHEET_ID') || '';
+            const site_LastUpdateTimestamp = t.site_LastUpdateTimestamp || t.lastUpdateTimestamp || t.updatedAt || '';
             const record: TenantRecord = {
               id: t.id || `tenant-${Date.now()}`,
               tenantName,
@@ -157,7 +158,8 @@ export const tenantService = {
               active: t.active !== false,
               description: t.description || '',
               createdAt: t.createdAt,
-              updatedAt: t.updatedAt
+              updatedAt: site_LastUpdateTimestamp || t.updatedAt,
+              site_LastUpdateTimestamp
             };
             const key = record.id || record.tenantUrl || record.spreadsheetId || record.tenantName;
             tenantsMap.set(key, record);
@@ -227,8 +229,13 @@ export const tenantService = {
       return;
     }
 
+    const currentTimestamp = tenant.site_LastUpdateTimestamp || tenant.updatedAt || new Date().toISOString();
+
     const payload = {
       action: 'saveTenant',
+      mode: 'update',
+      action_type: 'update',
+      isUpdate: 'true',
       sheet_name: 'TenantRegistry',
       sheetName: 'TenantRegistry',
       form_id: tenantRegistrySpreadsheetId,
@@ -261,14 +268,19 @@ export const tenantService = {
       site_VITE_DYNSITE_FORM_SPREADSHEET_ID: tenant.site_VITE_DYNSITE_FORM_SPREADSHEET_ID || tenant.formSpreadsheetId || tenant.site_formSpreadsheetId || '',
       formSpreadsheetId: tenant.site_VITE_DYNSITE_FORM_SPREADSHEET_ID || tenant.formSpreadsheetId || tenant.site_formSpreadsheetId || '',
       site_VITE_DYNSITE_FORM_GAS_URL: tenant.site_VITE_DYNSITE_FORM_GAS_URL || tenant.formGasUrl || tenant.site_formGasUrl || '',
-      formGasUrl: tenant.site_VITE_DYNSITE_FORM_GAS_URL || tenant.formGasUrl || tenant.site_formGasUrl || ''
+      formGasUrl: tenant.site_VITE_DYNSITE_FORM_GAS_URL || tenant.formGasUrl || tenant.site_formGasUrl || '',
+      site_LastUpdateTimestamp: currentTimestamp,
+      lastUpdateTimestamp: currentTimestamp,
+      site_lastUpdateTimestamp: currentTimestamp,
+      site_updatedAt: currentTimestamp,
+      updatedAt: currentTimestamp
     };
 
-    console.log(`[TenantRegistry] Appending tenant row to Google Spreadsheet (${tenantRegistrySpreadsheetId}) via GAS (${formGasUrl})...`, payload);
+    console.log(`[TenantRegistry] Updating tenant row in Google Spreadsheet (${tenantRegistrySpreadsheetId}) via GAS (${formGasUrl})...`, payload);
     
     try {
       await dynsiteService.submitForm(payload, formGasUrl, tenantRegistrySpreadsheetId);
-      console.log(`[TenantRegistry] Successfully appended tenant row to Google Spreadsheet.`);
+      console.log(`[TenantRegistry] Successfully submitted tenant row update to Google Spreadsheet.`);
     } catch (e) {
       console.error("[TenantRegistry] Error writing tenant row to Google Spreadsheet:", e);
     }
@@ -278,12 +290,14 @@ export const tenantService = {
     if (tenant.id) this.removeDeletedTenantId(tenant.id);
     if (tenant.tenantUrl) this.removeDeletedTenantId(tenant.tenantUrl);
 
+    const nowIso = new Date().toISOString();
     const updatedTenant: TenantRecord = {
       ...tenant,
-      updatedAt: new Date().toISOString()
+      site_LastUpdateTimestamp: nowIso,
+      updatedAt: nowIso
     };
     if (!updatedTenant.createdAt) {
-      updatedTenant.createdAt = new Date().toISOString();
+      updatedTenant.createdAt = nowIso;
     }
 
     // 1. Save to Firestore if configured for FIREBASE / FIRESTORE

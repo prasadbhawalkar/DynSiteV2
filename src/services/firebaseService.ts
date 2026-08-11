@@ -465,7 +465,9 @@ export const firebaseService = {
             tenantName: data.site_Title || data.tenantName || data.name || 'Unnamed Tenant',
             site_Title: data.site_Title || data.tenantName || data.name || 'Unnamed Tenant',
             spreadsheetId: data.site_spreadsheetId || data.spreadsheetId || data.sheetId || '',
-            site_spreadsheetId: data.site_spreadsheetId || data.spreadsheetId || data.sheetId || ''
+            site_spreadsheetId: data.site_spreadsheetId || data.spreadsheetId || data.sheetId || '',
+            site_LastUpdateTimestamp: data.site_LastUpdateTimestamp || data.lastUpdateTimestamp || data.updatedAt || '',
+            updatedAt: data.site_LastUpdateTimestamp || data.updatedAt || ''
           });
         });
       }
@@ -484,11 +486,13 @@ export const firebaseService = {
     const db = await getFirestoreDb();
     const { doc, setDoc } = await import("firebase/firestore");
     const docRef = doc(db, "tenant_registry", tenant.id);
+    const updateTime = tenant.site_LastUpdateTimestamp || tenant.updatedAt || new Date().toISOString();
     await setDoc(docRef, {
       ...tenant,
       site_Title: tenant.tenantName || tenant.site_Title || '',
       site_spreadsheetId: tenant.spreadsheetId || tenant.site_spreadsheetId || '',
-      updatedAt: new Date().toISOString()
+      site_LastUpdateTimestamp: updateTime,
+      updatedAt: updateTime
     }, { merge: true });
   },
 

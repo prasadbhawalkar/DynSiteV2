@@ -360,26 +360,53 @@ export const TenantTable: React.FC<TenantTableProps> = ({
                         Storage & Identifiers
                       </div>
                       <div className="space-y-1 text-slate-600 dark:text-slate-400 font-mono text-[11px]">
-                        {(tenant.site_spreadsheetName || tenant.spreadsheetName) && (
-                          <div className="truncate" title={tenant.site_spreadsheetName || tenant.spreadsheetName}>
-                            <span className="text-slate-400 dark:text-slate-500">Sheet Name: </span>
-                            <span className="text-slate-700 dark:text-slate-300 font-sans font-semibold">{tenant.site_spreadsheetName || tenant.spreadsheetName}</span>
+                        {(tenant.site_spreadsheetName || tenant.spreadsheetName || tenant.spreadsheetId) && (
+                          <div className="truncate flex items-center gap-1" title={tenant.site_spreadsheetName || tenant.spreadsheetName || tenant.spreadsheetId}>
+                            <span className="text-slate-400 dark:text-slate-500 font-sans">Sheet Name: </span>
+                            {tenant.spreadsheetId ? (
+                              <a
+                                href={`https://docs.google.com/spreadsheets/d/${tenant.spreadsheetId}/edit`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 font-sans font-semibold inline-flex items-center gap-1 underline underline-offset-2 transition-colors"
+                                title={`Edit Google Spreadsheet (${tenant.spreadsheetId}) in Google Sheets`}
+                              >
+                                <span>{tenant.site_spreadsheetName || tenant.spreadsheetName || 'Edit Spreadsheet'}</span>
+                                <ExternalLink size={12} className="shrink-0" />
+                              </a>
+                            ) : (
+                              <span className="text-slate-700 dark:text-slate-300 font-sans font-semibold">
+                                {tenant.site_spreadsheetName || tenant.spreadsheetName}
+                              </span>
+                            )}
                           </div>
                         )}
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-slate-400 dark:text-slate-500 shrink-0">Sheet / Doc ID:</span>
-                          <div className="flex items-center gap-1 min-w-0">
+                          <div className="flex items-center gap-1.5 min-w-0">
                             <span className="truncate font-semibold text-slate-800 dark:text-slate-200" title={tenant.spreadsheetId}>
                               {tenant.spreadsheetId || 'None'}
                             </span>
                             {tenant.spreadsheetId && (
-                              <button 
-                                onClick={() => onCopyText(tenant.spreadsheetId, `sheet-${tenant.id}`)}
-                                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 shrink-0"
-                                title="Copy Sheet ID"
-                              >
-                                {copiedId === `sheet-${tenant.id}` ? <Check size={12} className="text-emerald-500"/> : <Copy size={12}/>}
-                              </button>
+                              <>
+                                <button 
+                                  onClick={() => onCopyText(tenant.spreadsheetId, `sheet-${tenant.id}`)}
+                                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 shrink-0"
+                                  title="Copy Sheet ID"
+                                >
+                                  {copiedId === `sheet-${tenant.id}` ? <Check size={12} className="text-emerald-500"/> : <Copy size={12}/>}
+                                </button>
+                                <a
+                                  href={`https://docs.google.com/spreadsheets/d/${tenant.spreadsheetId}/edit`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-1.5 py-0.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/80 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded text-[10px] font-semibold inline-flex items-center gap-1 transition-colors shrink-0"
+                                  title="Edit Spreadsheet in Google Sheets"
+                                >
+                                  <span>Edit Sheet</span>
+                                  <ExternalLink size={10} />
+                                </a>
+                              </>
                             )}
                           </div>
                         </div>
@@ -435,6 +462,14 @@ export const TenantTable: React.FC<TenantTableProps> = ({
                             {tenant.active !== false ? 'Enabled' : 'Disabled'}
                           </span>
                         </div>
+                        {(tenant.site_LastUpdateTimestamp || tenant.updatedAt) && (
+                          <div className="pt-1 border-t border-slate-100 dark:border-slate-800">
+                            <span className="text-slate-400 dark:text-slate-500">Last Updated: </span>
+                            <span className="text-indigo-600 dark:text-indigo-400 font-semibold">
+                              {new Date(tenant.site_LastUpdateTimestamp || tenant.updatedAt!).toLocaleString()}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>

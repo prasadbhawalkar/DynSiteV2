@@ -89,6 +89,16 @@ export function parseSpreadsheetTenants(rawData: any, logs: string[]): TenantRec
       'form_gas',
       'site_form_gas_url'
     );
+    const site_LastUpdateTimestamp = getVal(
+      'site_LastUpdateTimestamp',
+      'siteLastUpdateTimestamp',
+      'lastUpdateTimestamp',
+      'last_update_timestamp',
+      'lastUpdate',
+      'site_updatedAt',
+      'updatedAt',
+      'updated_at'
+    );
 
     // Skip header row if site_Title or site_spreadsheetId matches header names
     const normTitle = site_Title.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -132,7 +142,9 @@ export function parseSpreadsheetTenants(rawData: any, logs: string[]): TenantRec
         site_formSpreadsheetId: site_VITE_DYNSITE_FORM_SPREADSHEET_ID,
         site_VITE_DYNSITE_FORM_GAS_URL,
         formGasUrl: site_VITE_DYNSITE_FORM_GAS_URL,
-        site_formGasUrl: site_VITE_DYNSITE_FORM_GAS_URL
+        site_formGasUrl: site_VITE_DYNSITE_FORM_GAS_URL,
+        site_LastUpdateTimestamp: site_LastUpdateTimestamp || '',
+        updatedAt: site_LastUpdateTimestamp || getVal('updatedAt', 'updated_at') || ''
       });
     }
   };
@@ -152,7 +164,8 @@ export function parseSpreadsheetTenants(rawData: any, logs: string[]): TenantRec
         'validfrom', 'valid_from', 'site_validfrom', 'site_valid_from',
         'validto', 'valid_to', 'site_validto', 'site_valid_to',
         'site_vite_dynsite_form_spreadsheet_id', 'site_formspreadsheetid', 'formspreadsheetid', 'form_spreadsheet_id', 'form_spreadsheet',
-        'site_vite_dynsite_form_gas_url', 'site_formgasurl', 'formgasurl', 'form_gas_url', 'form_gas'
+        'site_vite_dynsite_form_gas_url', 'site_formgasurl', 'formgasurl', 'form_gas_url', 'form_gas',
+        'site_lastupdatetimestamp', 'lastupdatetimestamp', 'site_updatedat', 'updatedat'
       ];
       
       for (let r = 0; r < Math.min(items.length, 10); r++) {

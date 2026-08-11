@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Building2, X } from 'lucide-react';
+import { Building2, X, ExternalLink } from 'lucide-react';
 import { TenantRecord, DataSourceType } from '../../types/tenant';
 
 interface TenantFormModalProps {
@@ -92,7 +92,23 @@ export const TenantFormModal: React.FC<TenantFormModalProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold mb-1">Spreadsheet Name <span className="text-slate-400 font-normal">(site_spreadsheetName)</span></label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="font-semibold text-slate-700 dark:text-slate-200">
+                    Spreadsheet Name <span className="text-slate-400 font-normal">(site_spreadsheetName)</span>
+                  </label>
+                  {(editingTenant.spreadsheetId || editingTenant.site_spreadsheetId) && (
+                    <a
+                      href={`https://docs.google.com/spreadsheets/d/${editingTenant.spreadsheetId || editingTenant.site_spreadsheetId}/edit`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:underline text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
+                      title="Open Google Spreadsheet in new tab to edit"
+                    >
+                      <span>Edit in Google Sheets</span>
+                      <ExternalLink size={11} />
+                    </a>
+                  )}
+                </div>
                 <input
                   type="text"
                   placeholder="e.g. Main Site Spreadsheet"
@@ -228,20 +244,29 @@ export const TenantFormModal: React.FC<TenantFormModalProps> = ({
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-xl font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-indigo-600 text-white rounded-xl font-medium shadow-md hover:bg-indigo-700 transition-colors"
-                >
-                  Save Tenant
-                </button>
+              <div className="flex items-center justify-between gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+                <div>
+                  {(editingTenant.site_LastUpdateTimestamp || editingTenant.updatedAt) && (
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                      Last Updated: {new Date(editingTenant.site_LastUpdateTimestamp || editingTenant.updatedAt!).toLocaleString()}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-4 py-2 border border-slate-200 dark:border-slate-700 rounded-xl font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 bg-indigo-600 text-white rounded-xl font-medium shadow-md hover:bg-indigo-700 transition-colors"
+                  >
+                    Save Tenant
+                  </button>
+                </div>
               </div>
             </form>
           </div>

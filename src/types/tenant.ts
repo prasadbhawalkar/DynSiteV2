@@ -30,6 +30,7 @@ export interface TenantRecord {
   description?: string;          // Optional tenant description / notes
   createdAt?: string;            // Creation timestamp
   updatedAt?: string;            // Last updated timestamp
+  site_LastUpdateTimestamp?: string; // Column alias for last update time and date
 }
 
 export interface TenantSyncResult {
