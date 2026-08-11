@@ -150,7 +150,7 @@ export const TenantTable: React.FC<TenantTableProps> = ({
       {/* Expandable Cards List */}
       <div className="space-y-3">
         {tenants.map((tenant, idx) => {
-          const tenantKey = `tenant-${tenant.id || tenant.site_Number || idx}`;
+          const tenantKey = `tenant-${idx}-${tenant.id || tenant.site_Number || ''}`;
           const isExpanded = !!expandedMap[tenantKey];
           const isActive = activeTenantId === tenant.id;
           const isSyncing = syncingTenantId === tenant.id;
@@ -335,7 +335,7 @@ export const TenantTable: React.FC<TenantTableProps> = ({
                                 const href = u.startsWith('http://') || u.startsWith('https://') ? u : (u.startsWith('?') ? `${window.location.origin}${window.location.pathname}${u}` : `https://${u}`);
                                 return (
                                   <a
-                                    key={i}
+                                    key={`tenant-url-${tenantKey}-${i}-${u}`}
                                     href={href}
                                     target="_blank"
                                     rel="noopener noreferrer"
