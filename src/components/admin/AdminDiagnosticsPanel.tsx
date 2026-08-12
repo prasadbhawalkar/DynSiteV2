@@ -101,7 +101,7 @@ export const AdminDiagnosticsPanel: React.FC<AdminDiagnosticsPanelProps> = ({
               <h5 className="font-semibold text-slate-700 dark:text-slate-300 mb-1">Parser Step-by-Step Logs:</h5>
               <div className="bg-slate-900 text-emerald-400 font-mono text-[11px] p-2.5 rounded-lg max-h-36 overflow-y-auto space-y-1">
                 {diagnostics.logs.map((log, i) => (
-                  <div key={`diag-log-${i}-${log.substring(0, 15)}`}>{log}</div>
+                  <div key={`diag-log-${i}`}>{log}</div>
                 ))}
               </div>
             </div>

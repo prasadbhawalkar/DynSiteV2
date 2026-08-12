@@ -452,6 +452,15 @@ export const TenantTable: React.FC<TenantTableProps> = ({
                             <span className="text-amber-700 dark:text-amber-400 font-mono text-[11px] font-semibold">{tenant.site_VITE_FIREBASE_APP_ID || tenant.firebaseAppId}</span>
                           </div>
                         )}
+
+                        {(tenant.site_VITE_FIREBASE_API_KEY || tenant.firebaseApiKey) && (
+                          <div className="truncate" title={tenant.site_VITE_FIREBASE_API_KEY || tenant.firebaseApiKey}>
+                            <span className="text-slate-400 dark:text-slate-500">Firebase API Key: </span>
+                            <span className="text-amber-700 dark:text-amber-400 font-mono text-[11px] font-semibold">
+                              {(tenant.site_VITE_FIREBASE_API_KEY || tenant.firebaseApiKey || '').slice(0, 8)}...
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
