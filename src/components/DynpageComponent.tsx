@@ -42,10 +42,40 @@ export const DynpageComponent: React.FC<Props> = ({
 
   // Safe checks to avoid runtime crash on mismatch formats
   const safeType = item.type ? item.type.toString().trim() : "";
+  const lowerType = safeType.toLowerCase();
 
   // Handle STYLE row type
-  if (safeType.toLowerCase() === "style") {
+  if (lowerType === "style") {
     return <style dangerouslySetInnerHTML={{ __html: item.content }} />;
+  }
+
+  // Handle DIVIDER row type
+  if (lowerType === "divider") {
+    const hasStyle = item.styleOverride && item.styleOverride.trim() !== "";
+    return (
+      <div className={hasStyle ? item.styleOverride : "my-8 flex flex-col items-center justify-center gap-2"}>
+        {item.content && <span>{item.content}</span>}
+        <div className="w-px h-8 bg-current opacity-30 animate-ce-drop"></div>
+      </div>
+    );
+  }
+
+  // Handle SECTION or GROUP structural wrappers
+  if (lowerType === "section" || lowerType === "group") {
+    if (item.content && item.content.trim() !== "") {
+      return <TextRenderer item={item} theme={theme} />;
+    }
+    return null;
+  }
+
+  // Handle BUTTONS or BUTTON type
+  if (lowerType === "buttons" || lowerType === "button") {
+    return <UrlRenderer item={item} theme={theme} onNavigate={onNavigate} />;
+  }
+
+  // Handle HEADING, PARAGRAPH, EYEBROW, SUB text variants
+  if (['heading', 'paragraph', 'eyebrow', 'sub', 'subtitle', 'title', 'text'].includes(lowerType)) {
+    return <TextRenderer item={item} theme={theme} />;
   }
 
   // Determine Component Type Match
