@@ -116,6 +116,7 @@ export const Header: React.FC<HeaderProps> = ({
                       <AnimatePresence>
                         {hasChildren && activeDropdown === node.name && (
                           <motion.div
+                            key={`desktop-dropdown-${nodeIdx}-${node.name}`}
                             initial={{ opacity: 0, y: 8, scale: 0.95 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 8, scale: 0.95 }}
@@ -170,6 +171,7 @@ export const Header: React.FC<HeaderProps> = ({
       <AnimatePresence>
         {isMenuOpen && (
           <motion.div
+            key="mobile-nav-container"
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}

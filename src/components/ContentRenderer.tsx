@@ -32,15 +32,17 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
   setCurrentPage,
 }) => {
   return (
-    <main className="max-w-4xl mx-auto px-4 pb-32">
-      <div className="space-y-4">
+    <main className="w-full pb-32">
+      <div className="w-full">
         {currentPage.toLowerCase() === '_payments' ? (
-          <DynsitePayments
-            siteData={siteData}
-            pageData={pageData}
-            theme={pageTheme}
-            onNavigate={setCurrentPage}
-          />
+          <div className="max-w-4xl mx-auto px-4">
+            <DynsitePayments
+              siteData={siteData}
+              pageData={pageData}
+              theme={pageTheme}
+              onNavigate={setCurrentPage}
+            />
+          </div>
         ) : (
           (() => {
             const isInlineItem = (item: any) => {
@@ -57,7 +59,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               return (
                 <div 
                   key={`inline-group-${groupKey}`} 
-                  className="flex flex-wrap w-full items-stretch justify-between gap-y-6 gap-x-4 py-4"
+                  className="max-w-4xl mx-auto px-4 flex flex-wrap w-full items-stretch justify-between gap-y-6 gap-x-4 py-4"
                 >
                   {groupItems.map((item, itemIdx) => {
                     let rawStyle = (item.styleOverride || '').trim();
@@ -127,13 +129,21 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 currentCarousel.push(item);
               } else if (isInlineItem(item)) {
                 if (currentCarousel.length > 0) {
-                  elements.push(<DynsiteCarousel key={`carousel-seq-${elementSeq++}-idx-${idx}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />);
+                  elements.push(
+                    <div key={`carousel-wrapper-${elementSeq}`} className="max-w-4xl mx-auto px-4">
+                      <DynsiteCarousel key={`carousel-seq-${elementSeq++}-idx-${idx}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />
+                    </div>
+                  );
                   currentCarousel = [];
                 }
                 currentInlineGroup.push(item);
               } else {
                 if (currentCarousel.length > 0) {
-                  elements.push(<DynsiteCarousel key={`carousel-seq-${elementSeq++}-idx-${idx}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />);
+                  elements.push(
+                    <div key={`carousel-wrapper-${elementSeq}`} className="max-w-4xl mx-auto px-4">
+                      <DynsiteCarousel key={`carousel-seq-${elementSeq++}-idx-${idx}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />
+                    </div>
+                  );
                   currentCarousel = [];
                 }
                 if (currentInlineGroup.length > 0) {
@@ -147,7 +157,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                   rawStyle = rawStyle.slice(1, -1).trim();
                 }
                 const hasStyleOverride = rawStyle !== "";
-                const rowStyleClass = hasStyleOverride ? rawStyle : "";
+                const rowStyleClass = hasStyleOverride ? rawStyle : "max-w-4xl mx-auto px-4";
 
                 elements.push(
                   <div key={`content-item-seq-${elementSeq++}-idx-${idx}-${item.id || ''}`} className={rowStyleClass}>
@@ -167,7 +177,11 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
             });
 
             if (currentCarousel.length > 0) {
-              elements.push(<DynsiteCarousel key={`carousel-final-${elementSeq++}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />);
+              elements.push(
+                <div key={`carousel-wrapper-final-${elementSeq}`} className="max-w-4xl mx-auto px-4">
+                  <DynsiteCarousel key={`carousel-final-${elementSeq++}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />
+                </div>
+              );
             }
             if (currentInlineGroup.length > 0) {
               elements.push(renderInlineGroup(currentInlineGroup, `seq-${elementSeq++}`));
@@ -179,7 +193,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
 
         {/* Contact Info from Settings (Only on Contact page) */}
         {currentPage.toLowerCase().includes('contact') && Object.keys(siteData.settings).length > 0 && (
-          <div className="mt-16 grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="max-w-4xl mx-auto px-4 mt-16 grid grid-cols-1 md:grid-cols-2 gap-8">
             {Object.entries(siteData.settings)
               .filter(([key, value]) => value && value.toString().trim() !== "" && !['site_name', 'tagline', 'description', 'logo_url', 'valid_from', 'valid_to', 'footer_text', 'footer_description', 'form_button_text'].includes(key))
               .map(([key, value], idx) => (

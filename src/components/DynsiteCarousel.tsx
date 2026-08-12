@@ -49,7 +49,7 @@ export const DynsiteCarousel: React.FC<Props> = ({ items, onNavigate, theme = 'l
               <h3 className={carouselTitleClass}>{item.content}</h3>
               <div className="flex flex-wrap gap-2">
                 {item.tags?.map((tag, tIdx) => (
-                  <span key={`tag-${tag}-${tIdx}`} className={carouselTagClass}>
+                  <span key={`item-${idx}-tag-${tIdx}-${tag}`} className={carouselTagClass}>
                     {tag}
                   </span>
                 ))}
