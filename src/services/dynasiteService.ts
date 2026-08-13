@@ -120,6 +120,53 @@ export const dynsiteService = {
       data.forms = processedForms;
     }
 
+    // Normalize items across all pages so styleOverride, ctaLabel, ctaUrl, etc. are always accessible
+    if (data.pages) {
+      Object.keys(data.pages).forEach(pageKey => {
+        const page = data.pages[pageKey];
+        if (page && Array.isArray(page.content)) {
+          page.content = page.content.map((rawItem: any) => {
+            const item = { ...rawItem };
+            item.styleOverride = (
+              item.styleOverride ||
+              item.style_override ||
+              item['style override'] ||
+              item.style ||
+              item.StyleOverride ||
+              ''
+            ).toString().trim();
+
+            item.ctaLabel = (
+              item.ctaLabel ||
+              item.cta_label ||
+              item['cta label'] ||
+              item.ctaText ||
+              item.cta_text ||
+              item['cta text'] ||
+              ''
+            ).toString().trim();
+
+            item.ctaUrl = (
+              item.ctaUrl ||
+              item.cta_url ||
+              item['cta url'] ||
+              ''
+            ).toString().trim();
+
+            item.imageUrl = (
+              item.imageUrl ||
+              item.image_url ||
+              item['image url'] ||
+              item.image ||
+              ''
+            ).toString().trim();
+
+            return item;
+          });
+        }
+      });
+    }
+
     // Merge with site config / environment variables (overrides spreadsheet settings based on priority)
     data.settings = getMergedSettings(data.settings);
 

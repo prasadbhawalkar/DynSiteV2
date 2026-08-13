@@ -51,9 +51,10 @@ export const DynpageComponent: React.FC<Props> = ({
 
   // Handle DIVIDER row type
   if (lowerType === "divider") {
-    const hasStyle = item.styleOverride && item.styleOverride.trim() !== "";
+    const rawStyle = (item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '').trim();
+    const hasStyle = rawStyle !== "";
     return (
-      <div className={hasStyle ? item.styleOverride : "my-8 flex flex-col items-center justify-center gap-2"}>
+      <div className={hasStyle ? rawStyle : "my-8 flex flex-col items-center justify-center gap-2"}>
         {item.content && <span>{item.content}</span>}
         <div className="w-px h-8 bg-current opacity-30 animate-ce-drop"></div>
       </div>

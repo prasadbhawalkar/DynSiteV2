@@ -24,10 +24,17 @@ export const UrlRenderer: React.FC<UrlRendererProps> = ({ item, theme = 'light',
     defaultBtnClass = "inline-flex items-center gap-2 px-8 py-3 bg-amber-700 text-[#fdfaf6] rounded-xl font-medium shadow-md hover:bg-amber-800 transition-all";
   }
 
-  const hasStyleOverride = item.styleOverride && item.styleOverride.trim() !== "";
-  const wrapperClass = hasStyleOverride ? item.styleOverride : "my-6 flex flex-wrap justify-center gap-3.5";
+  const rawOverride = (item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '').trim();
+  const hasStyleOverride = rawOverride !== "";
+  const wrapperClass = hasStyleOverride ? rawOverride : "my-6 flex flex-wrap justify-center gap-3.5";
 
   if (labels.length === 0 && urls.length === 0) return null;
+
+  const btnVariants = [
+    "bg-[#2D4F1E] hover:bg-[#1F3813] text-[#FCFBFB] rounded-lg px-7 py-3.5 text-[14px] font-semibold shadow-[0_12px_28px_rgba(45,79,30,0.22)] transition-transform hover:-translate-y-0.5 inline-flex items-center gap-2",
+    "bg-[#C25E3D] hover:bg-[#E27D60] text-[#FCFBFB] rounded-lg px-7 py-3.5 text-[14px] font-semibold shadow-[0_12px_28px_rgba(194,94,61,0.24)] transition-transform hover:-translate-y-0.5 inline-flex items-center gap-2",
+    "bg-[#FCFBFB]/80 hover:bg-white text-[#4E342E] border border-[#3E2C26]/22 rounded-lg px-7 py-3.5 text-[14px] font-semibold shadow-sm transition-transform hover:-translate-y-0.5 inline-flex items-center gap-2"
+  ];
 
   return (
     <div className={wrapperClass}>
@@ -42,6 +49,10 @@ export const UrlRenderer: React.FC<UrlRendererProps> = ({ item, theme = 'light',
           }
         };
 
+        const activeBtnClass = labels.length > 1 
+          ? btnVariants[idx % btnVariants.length] 
+          : defaultBtnClass;
+
         return (
           <motion.a
             key={`btn-${idx}-${label}`}
@@ -51,7 +62,7 @@ export const UrlRenderer: React.FC<UrlRendererProps> = ({ item, theme = 'light',
             onClick={handleClick}
             target={isExternal ? "_blank" : undefined}
             rel={isExternal ? "noopener noreferrer" : undefined}
-            className={hasStyleOverride ? "inline-flex items-center gap-2" : defaultBtnClass}
+            className={activeBtnClass}
           >
             {label}
             {isExternal && <ExternalLink size={16} />}

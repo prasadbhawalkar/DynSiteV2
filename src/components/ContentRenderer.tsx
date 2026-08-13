@@ -45,149 +45,150 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
           </div>
         ) : (
           (() => {
-            const isInlineItem = (item: any) => {
-              if (!item) return false;
-              const typeStr = (item.type || '').toString().toLowerCase().trim();
-              if (typeStr === 'flashcards' || typeStr === 'url') {
-                return true;
-              }
-              const rawStyle = (item.styleOverride || '').toLowerCase().trim();
-              return rawStyle.includes('inline') || rawStyle.includes('w-') || rawStyle.includes('flex');
-            };
+            type RenderNode = 
+              | { type: 'section'; style: string; children: RenderNode[]; id?: string }
+              | { type: 'group'; style: string; children: RenderNode[]; id?: string }
+              | { type: 'carousel'; items: any[] }
+              | { type: 'item'; item: any };
 
-            const renderInlineGroup = (groupItems: any[], groupKey: string | number) => {
-              return (
-                <div 
-                  key={`inline-group-${groupKey}`} 
-                  className="max-w-4xl mx-auto px-4 flex flex-wrap w-full items-stretch justify-between gap-y-6 gap-x-4 py-4"
-                >
-                  {groupItems.map((item, itemIdx) => {
-                    let rawStyle = (item.styleOverride || '').trim();
-                    if ((rawStyle.startsWith('"') && rawStyle.endsWith('"')) || (rawStyle.startsWith("'") && rawStyle.endsWith("'"))) {
-                      rawStyle = rawStyle.slice(1, -1).trim();
-                    }
-                    
-                    let colClass = rawStyle;
-                    if (!colClass) {
-                      const typeStr = (item.type || '').toString().toLowerCase().trim();
-                      if (typeStr === 'flashcards') {
-                        const count = groupItems.filter(i => (i.type || '').toString().toLowerCase().trim() === 'flashcards').length;
-                        if (count >= 3) {
-                          colClass = "w-full md:w-[calc(33.333%-0.75rem)] flex-shrink-0";
-                        } else {
-                          colClass = "w-full md:w-[calc(50%-0.5rem)] flex-shrink-0";
-                        }
-                      } else if (typeStr === 'url') {
-                        colClass = "flex-1 min-w-[150px] flex justify-center";
-                      } else {
-                        colClass = "w-full";
-                      }
-                    } else {
-                      if (!colClass.includes('flex-shrink')) {
-                        colClass += " flex-shrink-0";
-                      }
-                    }
-
-                    return (
-                      <div key={`inline-item-${groupKey}-${itemIdx}-${item.id || ''}`} className={colClass}>
-                        <DynpageComponent 
-                          item={item} 
-                          formFields={siteData.formFields}
-                          forms={siteData.forms}
-                          formButtonText={siteData.settings.form_button_text}
-                          formGasUrl={formGasUrl}
-                          formId={formId}
-                          onNavigate={setCurrentPage}
-                          theme={pageTheme}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            };
-
-            const elements: React.ReactNode[] = [];
-            let currentCarousel: any[] = [];
-            let currentInlineGroup: any[] = [];
             const now = new Date().getTime();
-            let elementSeq = 0;
-
-            pageData.content.forEach((item, idx) => {
-              // Inline date validations inside elements mapper
+            const validItems = pageData.content.filter(item => {
               const isFromValid = !isValidDate(item.validFrom) || new Date(item.validFrom!).getTime() <= now;
               const isToValid = !isValidDate(item.validTo) || new Date(item.validTo!).getTime() >= now;
-              if (!isFromValid || !isToValid) {
+              return isFromValid && isToValid;
+            });
+
+            const rootNodes: RenderNode[] = [];
+            let currentSection: { type: 'section'; style: string; children: RenderNode[]; id?: string } | null = null;
+            let currentGroup: { type: 'group'; style: string; children: RenderNode[]; id?: string } | null = null;
+            let activeCarousel: any[] = [];
+
+            const flushCarousel = (targetArray: RenderNode[]) => {
+              if (activeCarousel.length > 0) {
+                targetArray.push({ type: 'carousel', items: [...activeCarousel] });
+                activeCarousel = [];
+              }
+            };
+
+            const getTargetContainer = (): RenderNode[] => {
+              if (currentGroup) return currentGroup.children;
+              if (currentSection) return currentSection.children;
+              return rootNodes;
+            };
+
+            validItems.forEach((item, idx) => {
+              const rawType = (item.type || '').toString().toLowerCase().trim();
+              let rawStyle = (item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '').trim();
+              if ((rawStyle.startsWith('"') && rawStyle.endsWith('"')) || (rawStyle.startsWith("'") && rawStyle.endsWith("'"))) {
+                rawStyle = rawStyle.slice(1, -1).trim();
+              }
+
+              if (rawType === 'section' || rawType === 'section_start') {
+                flushCarousel(getTargetContainer());
+                currentGroup = null;
+                const newSection = {
+                  type: 'section' as const,
+                  style: rawStyle || 'w-full',
+                  children: [],
+                  id: item.id || `section-${idx}`
+                };
+                rootNodes.push(newSection);
+                currentSection = newSection;
+                return;
+              }
+
+              if (rawType === 'section_end') {
+                flushCarousel(getTargetContainer());
+                currentGroup = null;
+                currentSection = null;
+                return;
+              }
+
+              if (rawType === 'group' || rawType === 'group_start') {
+                flushCarousel(getTargetContainer());
+                const target = currentSection ? currentSection.children : rootNodes;
+                const newGroup = {
+                  type: 'group' as const,
+                  style: rawStyle || 'w-full',
+                  children: [],
+                  id: item.id || `group-${idx}`
+                };
+                target.push(newGroup);
+                currentGroup = newGroup;
+                return;
+              }
+
+              if (rawType === 'group_end') {
+                flushCarousel(getTargetContainer());
+                currentGroup = null;
                 return;
               }
 
               if (item.type === 'Carousel') {
-                if (currentInlineGroup.length > 0) {
-                  elements.push(renderInlineGroup(currentInlineGroup, `seq-${elementSeq++}`));
-                  currentInlineGroup = [];
-                }
-                currentCarousel.push(item);
-              } else if (isInlineItem(item)) {
-                if (currentCarousel.length > 0) {
-                  elements.push(
-                    <div key={`carousel-wrapper-${elementSeq}`} className="max-w-4xl mx-auto px-4">
-                      <DynsiteCarousel key={`carousel-seq-${elementSeq++}-idx-${idx}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />
-                    </div>
-                  );
-                  currentCarousel = [];
-                }
-                currentInlineGroup.push(item);
-              } else {
-                if (currentCarousel.length > 0) {
-                  elements.push(
-                    <div key={`carousel-wrapper-${elementSeq}`} className="max-w-4xl mx-auto px-4">
-                      <DynsiteCarousel key={`carousel-seq-${elementSeq++}-idx-${idx}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />
-                    </div>
-                  );
-                  currentCarousel = [];
-                }
-                if (currentInlineGroup.length > 0) {
-                  elements.push(renderInlineGroup(currentInlineGroup, `seq-${elementSeq++}`));
-                  currentInlineGroup = [];
-                }
+                activeCarousel.push(item);
+                return;
+              }
 
-                // Row Style Override handling
-                let rawStyle = (item.styleOverride || '').trim();
-                if ((rawStyle.startsWith('"') && rawStyle.endsWith('"')) || (rawStyle.startsWith("'") && rawStyle.endsWith("'"))) {
-                  rawStyle = rawStyle.slice(1, -1).trim();
-                }
-                const hasStyleOverride = rawStyle !== "";
-                const rowStyleClass = hasStyleOverride ? rawStyle : "max-w-4xl mx-auto px-4";
+              flushCarousel(getTargetContainer());
+              getTargetContainer().push({ type: 'item', item });
+            });
 
-                elements.push(
-                  <div key={`content-item-seq-${elementSeq++}-idx-${idx}-${item.id || ''}`} className={rowStyleClass}>
-                    <DynpageComponent 
-                      item={item} 
-                      formFields={siteData.formFields}
-                      forms={siteData.forms}
-                      formButtonText={siteData.settings.form_button_text}
-                      formGasUrl={formGasUrl}
-                      formId={formId}
-                      onNavigate={setCurrentPage}
-                      theme={pageTheme}
-                    />
+            flushCarousel(getTargetContainer());
+
+            let nodeSeq = 0;
+            const renderNode = (node: RenderNode, parentInContainer = false): React.ReactNode => {
+              const seq = nodeSeq++;
+              if (node.type === 'section') {
+                return (
+                  <section key={`section-${seq}`} className={node.style || 'w-full'}>
+                    {node.children.map((child) => renderNode(child, true))}
+                  </section>
+                );
+              }
+
+              if (node.type === 'group') {
+                return (
+                  <div key={`group-${seq}`} className={node.style || 'w-full'}>
+                    {node.children.map((child) => renderNode(child, true))}
                   </div>
                 );
               }
-            });
 
-            if (currentCarousel.length > 0) {
-              elements.push(
-                <div key={`carousel-wrapper-final-${elementSeq}`} className="max-w-4xl mx-auto px-4">
-                  <DynsiteCarousel key={`carousel-final-${elementSeq++}`} items={currentCarousel} onNavigate={setCurrentPage} theme={pageTheme} />
+              if (node.type === 'carousel') {
+                return (
+                  <div key={`carousel-wrapper-${seq}`} className="max-w-4xl mx-auto px-4">
+                    <DynsiteCarousel items={node.items} onNavigate={setCurrentPage} theme={pageTheme} />
+                  </div>
+                );
+              }
+
+              const item = node.item;
+              let rawStyle = (item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '').trim();
+              if ((rawStyle.startsWith('"') && rawStyle.endsWith('"')) || (rawStyle.startsWith("'") && rawStyle.endsWith("'"))) {
+                rawStyle = rawStyle.slice(1, -1).trim();
+              }
+              const hasStyleOverride = rawStyle !== "";
+              const rowStyleClass = hasStyleOverride 
+                ? rawStyle 
+                : (parentInContainer ? "" : "max-w-4xl mx-auto px-4");
+
+              return (
+                <div key={`item-${seq}-${item.id || ''}`} className={rowStyleClass}>
+                  <DynpageComponent 
+                    item={item} 
+                    formFields={siteData.formFields}
+                    forms={siteData.forms}
+                    formButtonText={siteData.settings.form_button_text}
+                    formGasUrl={formGasUrl}
+                    formId={formId}
+                    onNavigate={setCurrentPage}
+                    theme={pageTheme}
+                  />
                 </div>
               );
-            }
-            if (currentInlineGroup.length > 0) {
-              elements.push(renderInlineGroup(currentInlineGroup, `seq-${elementSeq++}`));
-            }
+            };
 
-            return elements;
+            return rootNodes.map((node) => renderNode(node, false));
           })()
         )}
 
