@@ -3,6 +3,8 @@ import { motion } from 'motion/react';
 import { ExternalLink } from 'lucide-react';
 import { DynpageContentItem } from '../../types';
 
+import { cleanTailwindClassString } from '../../utils/typographyUtils';
+
 interface UrlRendererProps {
   item: DynpageContentItem;
   theme?: string;
@@ -24,7 +26,7 @@ export const UrlRenderer: React.FC<UrlRendererProps> = ({ item, theme = 'light',
     defaultBtnClass = "inline-flex items-center gap-2 px-8 py-3 bg-amber-700 text-[#fdfaf6] rounded-xl font-medium shadow-md hover:bg-amber-800 transition-all";
   }
 
-  const rawOverride = (item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '').trim();
+  const rawOverride = cleanTailwindClassString(item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '');
   const hasStyleOverride = rawOverride !== "";
   const wrapperClass = hasStyleOverride ? rawOverride : "my-6 flex flex-wrap justify-center gap-3.5";
 

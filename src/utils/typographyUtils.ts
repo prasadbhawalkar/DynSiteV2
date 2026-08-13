@@ -1,3 +1,15 @@
+export const cleanTailwindClassString = (str: string | undefined): string => {
+  if (!str) return '';
+  let raw = str.trim();
+  if ((raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith("'") && raw.endsWith("'"))) {
+    raw = raw.slice(1, -1).trim();
+  }
+  return raw.replace(/\[([^\]]+)\]/g, (_, inner) => {
+    const fixed = inner.replace(/,\s+/g, ',').replace(/\s+/g, '_');
+    return `[${fixed}]`;
+  });
+};
+
 export const getOverrideTypographyClasses = (styleOverride: string | undefined) => {
   const result: {
     fontSizeClass?: string;
@@ -11,14 +23,10 @@ export const getOverrideTypographyClasses = (styleOverride: string | undefined) 
     otherTextClasses: []
   };
   
-  if (!styleOverride) return result;
+  const cleaned = cleanTailwindClassString(styleOverride);
+  if (!cleaned) return result;
   
-  let rawStyle = styleOverride.trim();
-  if ((rawStyle.startsWith('"') && rawStyle.endsWith('"')) || (rawStyle.startsWith("'") && rawStyle.endsWith("'"))) {
-    rawStyle = rawStyle.slice(1, -1).trim();
-  }
-  
-  const classes = rawStyle.split(/\s+/).filter(Boolean);
+  const classes = cleaned.split(/\s+/).filter(Boolean);
   classes.forEach(cls => {
     result.otherTextClasses.push(cls);
   });
@@ -27,13 +35,8 @@ export const getOverrideTypographyClasses = (styleOverride: string | undefined) 
 };
 
 export const applyTypographyOverrides = (baseTextStyle: string, styleOverride?: string): string => {
-  const rawOverride = (styleOverride || '').trim();
-  if (!rawOverride) return baseTextStyle;
-
-  let cleanOverride = rawOverride;
-  if ((cleanOverride.startsWith('"') && cleanOverride.endsWith('"')) || (cleanOverride.startsWith("'") && cleanOverride.endsWith("'"))) {
-    cleanOverride = cleanOverride.slice(1, -1).trim();
-  }
+  const cleanOverride = cleanTailwindClassString(styleOverride);
+  if (!cleanOverride) return baseTextStyle;
 
   const overrideTokens = cleanOverride.split(/\s+/).filter(Boolean);
   const baseTokens = baseTextStyle.split(/\s+/).filter(Boolean);

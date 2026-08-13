@@ -5,6 +5,7 @@ import { DynsiteCarousel } from './DynsiteCarousel';
 import { DynsitePayments } from './DynsitePayments';
 import { DebugInspector } from './debug/DebugInspector';
 import { isValidDate } from '../utils/themeUtils';
+import { cleanTailwindClassString } from '../utils/typographyUtils';
 
 interface ContentRendererProps {
   currentPage: string;
@@ -78,10 +79,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
 
             validItems.forEach((item, idx) => {
               const rawType = (item.type || '').toString().toLowerCase().trim();
-              let rawStyle = (item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '').trim();
-              if ((rawStyle.startsWith('"') && rawStyle.endsWith('"')) || (rawStyle.startsWith("'") && rawStyle.endsWith("'"))) {
-                rawStyle = rawStyle.slice(1, -1).trim();
-              }
+              const rawStyle = cleanTailwindClassString(item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '');
 
               if (rawType === 'section' || rawType === 'section_start') {
                 flushCarousel(getTargetContainer());
@@ -163,14 +161,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               }
 
               const item = node.item;
-              let rawStyle = (item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '').trim();
-              if ((rawStyle.startsWith('"') && rawStyle.endsWith('"')) || (rawStyle.startsWith("'") && rawStyle.endsWith("'"))) {
-                rawStyle = rawStyle.slice(1, -1).trim();
-              }
-              const hasStyleOverride = rawStyle !== "";
-              const rowStyleClass = hasStyleOverride 
-                ? rawStyle 
-                : (parentInContainer ? "" : "max-w-4xl mx-auto px-4");
+              const rowStyleClass = parentInContainer ? "w-full" : "max-w-4xl mx-auto px-4";
 
               return (
                 <div key={`item-${seq}-${item.id || ''}`} className={rowStyleClass}>

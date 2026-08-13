@@ -9,6 +9,8 @@ import { FormRenderer } from './items/FormRenderer';
 import { CollapsibleRenderer } from './items/CollapsibleRenderer';
 import { KnowledgeMapRenderer } from './items/KnowledgeMapRenderer';
 
+import { cleanTailwindClassString } from '../utils/typographyUtils';
+
 interface Props {
   item: DynpageContentItem;
   formFields?: (string | DynsiteFormField)[];
@@ -51,7 +53,7 @@ export const DynpageComponent: React.FC<Props> = ({
 
   // Handle DIVIDER row type
   if (lowerType === "divider") {
-    const rawStyle = (item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '').trim();
+    const rawStyle = cleanTailwindClassString(item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '');
     const hasStyle = rawStyle !== "";
     return (
       <div className={hasStyle ? rawStyle : "my-8 flex flex-col items-center justify-center gap-2"}>
