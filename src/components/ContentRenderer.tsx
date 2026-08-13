@@ -138,7 +138,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               const seq = nodeSeq++;
               if (node.type === 'section') {
                 return (
-                  <section key={`section-${seq}`} className={node.style || 'w-full'}>
+                  <section key={`section-node-${seq}`} className={node.style || 'w-full'}>
                     {node.children.map((child) => renderNode(child, true))}
                   </section>
                 );
@@ -146,7 +146,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
 
               if (node.type === 'group') {
                 return (
-                  <div key={`group-${seq}`} className={node.style || 'w-full'}>
+                  <div key={`group-node-${seq}`} className={node.style || 'w-full'}>
                     {node.children.map((child) => renderNode(child, true))}
                   </div>
                 );
@@ -154,7 +154,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
 
               if (node.type === 'carousel') {
                 return (
-                  <div key={`carousel-wrapper-${seq}`} className="max-w-4xl mx-auto px-4">
+                  <div key={`carousel-node-${seq}`} className="max-w-4xl mx-auto px-4">
                     <DynsiteCarousel items={node.items} onNavigate={setCurrentPage} theme={pageTheme} />
                   </div>
                 );
@@ -164,7 +164,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               const rowStyleClass = parentInContainer ? "w-full" : "max-w-4xl mx-auto px-4";
 
               return (
-                <div key={`item-${seq}-${item.id || ''}`} className={rowStyleClass}>
+                <div key={`item-node-${seq}`} className={rowStyleClass}>
                   <DynpageComponent 
                     item={item} 
                     formFields={siteData.formFields}
