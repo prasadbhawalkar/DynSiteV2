@@ -125,8 +125,19 @@ export const dynsiteService = {
       Object.keys(data.pages).forEach(pageKey => {
         const page = data.pages[pageKey];
         if (page && Array.isArray(page.content)) {
-          page.content = page.content.map((rawItem: any) => {
+          page.content = page.content.map((rawItem: any, index: number) => {
             const item = { ...rawItem };
+
+            let rowNum = rawItem._spreadsheetRow || rawItem.rowIndex || rawItem.row_index || rawItem.rowNumber;
+            if (!rowNum && typeof item.id === 'string' && /^row-(\d+)$/i.test(item.id)) {
+              const match = item.id.match(/^row-(\d+)$/i);
+              if (match) rowNum = parseInt(match[1], 10);
+            }
+            if (!rowNum) {
+              rowNum = index + 2;
+            }
+            item._spreadsheetRow = rowNum;
+
             item.styleOverride = (
               item.styleOverride ||
               item.style_override ||
