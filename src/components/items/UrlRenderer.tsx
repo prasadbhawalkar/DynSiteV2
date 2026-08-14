@@ -57,7 +57,7 @@ export const UrlRenderer: React.FC<UrlRendererProps> = ({ item, theme = 'light',
 
         return (
           <motion.a
-            key={`btn-${idx}-${label}`}
+            key={`btn-${idx}-${label}-${url || ''}`}
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.97 }}
             href={url}

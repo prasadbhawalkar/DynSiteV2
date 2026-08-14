@@ -16,12 +16,13 @@ const renderFormattedText = (text: string) => {
 
   const parts: React.ReactNode[] = [];
   let lastIndex = 0;
+  let partIdx = 0;
   let match: RegExpExecArray | null;
 
   while ((match = markdownAndUrlRegex.exec(text)) !== null) {
     if (match.index > lastIndex) {
       parts.push(
-        <React.Fragment key={`txt-${lastIndex}`}>
+        <React.Fragment key={`txt-${partIdx++}-${lastIndex}`}>
           {text.substring(lastIndex, match.index)}
         </React.Fragment>
       );
@@ -34,7 +35,7 @@ const renderFormattedText = (text: string) => {
       const isExternal = url.startsWith('http');
       parts.push(
         <a
-          key={`md-link-${match.index}`}
+          key={`md-link-${partIdx++}-${match.index}`}
           href={url}
           target={isExternal ? '_blank' : undefined}
           rel={isExternal ? 'noopener noreferrer' : undefined}
@@ -49,7 +50,7 @@ const renderFormattedText = (text: string) => {
       const isExternal = url.startsWith('http');
       parts.push(
         <a
-          key={`raw-url-${match.index}`}
+          key={`raw-url-${partIdx++}-${match.index}`}
           href={url}
           target={isExternal ? '_blank' : undefined}
           rel={isExternal ? 'noopener noreferrer' : undefined}
@@ -65,7 +66,7 @@ const renderFormattedText = (text: string) => {
 
   if (lastIndex < text.length) {
     parts.push(
-      <React.Fragment key={`txt-${lastIndex}`}>
+      <React.Fragment key={`txt-${partIdx++}-${lastIndex}`}>
         {text.substring(lastIndex)}
       </React.Fragment>
     );
