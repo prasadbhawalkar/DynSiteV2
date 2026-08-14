@@ -19,6 +19,20 @@ export const Hero: React.FC<HeroProps> = ({
 }) => {
   if (currentPage.toLowerCase() === '_payments') return null;
 
+  const isStructuralWord = (val: string) => {
+    if (!val) return true;
+    const lower = val.trim().toLowerCase();
+    return ['type', 'content', 'section_start', 'section', 'section_end', 'group_start', 'group', 'group_end', 'heading', 'paragraph', 'eyebrow', 'style_override', 'image_url', 'cta_url'].includes(lower);
+  };
+
+  const rawTitle = pageData.header?.pageTitle || '';
+  const rawDesc = pageData.header?.description || '';
+
+  const pageTitle = isStructuralWord(rawTitle) ? '' : rawTitle.trim();
+  const description = isStructuralWord(rawDesc) ? '' : rawDesc.trim();
+
+  if (!pageTitle && !description) return null;
+
   return (
     <section className="relative py-20 overflow-hidden">
       {pageTheme !== "retro" && (
@@ -33,12 +47,16 @@ export const Hero: React.FC<HeroProps> = ({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
         >
-          <h2 className={titleClass}>
-            {pageData.header.pageTitle}
-          </h2>
-          <p className={descClass}>
-            {pageData.header.description}
-          </p>
+          {pageTitle && (
+            <h2 className={titleClass}>
+              {pageTitle}
+            </h2>
+          )}
+          {description && (
+            <p className={descClass}>
+              {description}
+            </p>
+          )}
         </motion.div>
       </div>
     </section>

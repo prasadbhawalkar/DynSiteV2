@@ -116,19 +116,22 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
     // SCHEMA B: Content Page (Dynamic Header & Layout Detection)
     let headerRowIndex = -1;
     for (let i = 0; i < Math.min(data.length, 12); i++) {
-      if (data[i] && Array.isArray(data[i]) && data[i][0] && data[i][0].toString().trim().toLowerCase() === "type") {
-        headerRowIndex = i;
-        break;
+      if (data[i] && Array.isArray(data[i])) {
+        const firstCell = data[i][0] ? data[i][0].toString().trim().toLowerCase() : "";
+        const rowJoined = data[i].map(c => (c || '').toString().trim().toLowerCase()).join(' ');
+        if (
+          firstCell === "type" || 
+          (rowJoined.includes("type") && rowJoined.includes("content")) ||
+          ['section_start', 'section', 'group_start', 'group', 'heading', 'paragraph', 'eyebrow', 'buttons', 'image', 'split', 'url', 'form', 'collapsible'].includes(firstCell)
+        ) {
+          headerRowIndex = i;
+          break;
+        }
       }
     }
 
     if (headerRowIndex === -1) {
-      if (data.length > 6 && Array.isArray(data[6])) {
-        headerRowIndex = 6;
-      } else {
-        headerRowIndex = data.findIndex(row => Array.isArray(row) && row.length > 0);
-        if (headerRowIndex === -1) headerRowIndex = 0;
-      }
+      headerRowIndex = 0;
     }
 
     const header = {
@@ -168,13 +171,25 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
       }
     }
 
-    // Legacy fallback
-    if (!header.siteName) header.siteName = data[0] && Array.isArray(data[0]) ? (data[0][1] ? data[0][1].toString() : (data[0][0] ? data[0][0].toString() : "")) : "";
-    if (!header.pageTitle) header.pageTitle = data[1] && Array.isArray(data[1]) ? (data[1][1] ? data[1][1].toString() : (data[1][0] ? data[1][0].toString() : "")) : "";
-    if (!header.description) header.description = data[2] && Array.isArray(data[2]) ? (data[2][1] ? data[2][1].toString() : (data[2][0] ? data[2][0].toString() : "")) : "";
+    // Helper to sanitize structural words
+    const isStructuralWord = (val: string) => {
+      if (!val) return true;
+      const lower = val.trim().toLowerCase().replace(/[-_ ]/g, '_');
+      return ['type', 'content', 'section_start', 'section', 'section_end', 'group_start', 'group', 'group_end', 'heading', 'paragraph', 'eyebrow', 'style_override', 'image_url', 'cta_url'].includes(lower);
+    };
+
+    if (!header.siteName || isStructuralWord(header.siteName)) {
+      header.siteName = dynsiteData.settings?.site_name || dynsiteData.settings?.siteName || "";
+    }
+    if (!header.pageTitle || isStructuralWord(header.pageTitle)) {
+      header.pageTitle = "";
+    }
+    if (isStructuralWord(header.description)) {
+      header.description = "";
+    }
     if (!header.logoUrl) {
       const fallbackLogoCandidate = data[3] && Array.isArray(data[3]) ? (data[3][1] ? data[3][1].toString() : (data[3][0] ? data[3][0].toString() : "")) : "";
-      if (isValidImageUrl(fallbackLogoCandidate)) {
+      if (isValidImageUrl(fallbackLogoCandidate) && !isStructuralWord(fallbackLogoCandidate)) {
         header.logoUrl = fallbackLogoCandidate;
       }
     }

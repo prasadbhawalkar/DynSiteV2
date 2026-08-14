@@ -83,10 +83,10 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
             };
 
             validItems.forEach((item, idx) => {
-              const rawType = (item.type || '').toString().toLowerCase().trim();
+              const rawType = (item.type || '').toString().toLowerCase().trim().replace(/[-_ ]/g, '_');
               const rawStyle = cleanTailwindClassString(item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '');
 
-              if (rawType === 'section' || rawType === 'section_start') {
+              if (rawType === 'section' || rawType === 'section_start' || rawType === 'sectionstart') {
                 flushCarousel(getTargetContainer());
                 currentGroup = null;
                 const newSection = {
@@ -100,14 +100,14 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 return;
               }
 
-              if (rawType === 'section_end') {
+              if (rawType === 'section_end' || rawType === 'sectionend') {
                 flushCarousel(getTargetContainer());
                 currentGroup = null;
                 currentSection = null;
                 return;
               }
 
-              if (rawType === 'group' || rawType === 'group_start') {
+              if (rawType === 'group' || rawType === 'group_start' || rawType === 'groupstart') {
                 flushCarousel(getTargetContainer());
                 const target = currentSection ? currentSection.children : rootNodes;
                 const newGroup = {
@@ -121,13 +121,17 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 return;
               }
 
-              if (rawType === 'group_end') {
+              if (rawType === 'group_end' || rawType === 'groupend') {
                 flushCarousel(getTargetContainer());
                 currentGroup = null;
                 return;
               }
 
-              if (item.type === 'Carousel') {
+              if (['config', 'setting', 'theme', 'formfield', 'field', 'form_start', 'formstart', 'form_end', 'formend', 'header'].includes(rawType)) {
+                return;
+              }
+
+              if (rawType === 'carousel') {
                 activeCarousel.push(item);
                 return;
               }

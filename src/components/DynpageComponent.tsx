@@ -63,11 +63,15 @@ export const DynpageComponent: React.FC<Props> = ({
     );
   }
 
-  // Handle SECTION or GROUP structural wrappers
-  if (lowerType === "section" || lowerType === "group") {
-    if (item.content && item.content.trim() !== "") {
-      return <TextRenderer item={item} theme={theme} />;
-    }
+  // Handle SECTION or GROUP structural wrappers, form markers, and config rows
+  if ([
+    'section', 'section_start', 'section-start', 'sectionstart',
+    'section_end', 'section-end', 'sectionend',
+    'group', 'group_start', 'group-start', 'groupstart',
+    'group_end', 'group-end', 'groupend',
+    'config', 'setting', 'theme', 'formfield', 'field',
+    'form_start', 'formstart', 'form_end', 'formend', 'header'
+  ].includes(lowerType)) {
     return null;
   }
 
