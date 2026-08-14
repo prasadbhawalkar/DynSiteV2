@@ -4,16 +4,23 @@ import { ExternalLink } from 'lucide-react';
 import { DynpageContentItem } from '../../types';
 import { resolveImageUrl } from '../../utils/themeUtils';
 import { applyTypographyOverrides } from '../../utils/typographyUtils';
+import { resolveThemeStyle } from '../../utils/themeResolver';
 
 interface SplitRendererProps {
   item: DynpageContentItem;
   theme?: string;
+  settings?: Record<string, string>;
   onNavigate?: (page: string) => void;
 }
 
-export const SplitRenderer: React.FC<SplitRendererProps> = ({ item, theme = 'light', onNavigate }) => {
-  const styleLower = (item.styleOverride || '').toLowerCase();
-  const isImageLeft = styleLower.includes('left') || styleLower.includes('image-left');
+export const SplitRenderer: React.FC<SplitRendererProps> = ({ item, theme = 'light', settings, onNavigate }) => {
+  const rawStyle = item.styleOverride || item.style_override || (item as any)['style override'] || '';
+  const resolvedStyle = resolveThemeStyle(rawStyle, settings, '');
+  const styleLower = resolvedStyle.toLowerCase();
+  
+  // Image is on the left by default unless explicitly specified right
+  const isImageRight = styleLower.includes('right') || styleLower.includes('image-right');
+  const isImageLeft = !isImageRight;
   
   let textStyle = "text-lg leading-relaxed text-slate-700";
   if (theme === "dark") textStyle = "text-lg leading-relaxed text-zinc-300";
@@ -21,7 +28,7 @@ export const SplitRenderer: React.FC<SplitRendererProps> = ({ item, theme = 'lig
   else if (theme === "retro") textStyle = "text-base md:text-lg leading-relaxed text-[#1a1a1a] font-mono font-medium";
   else if (theme === "warm" || theme === "cream") textStyle = "font-serif text-lg md:text-xl leading-relaxed text-[#3e312b]";
 
-  const compiledTextStyle = applyTypographyOverrides(textStyle, item.styleOverride);
+  const compiledTextStyle = applyTypographyOverrides(textStyle, rawStyle);
 
   let imageWrapperClass = "rounded-2xl overflow-hidden shadow-lg border border-slate-200 bg-white w-full h-full";
   if (theme === "dark") {
@@ -54,7 +61,7 @@ export const SplitRenderer: React.FC<SplitRendererProps> = ({ item, theme = 'lig
   };
 
   const textSection = (
-    <div className="flex flex-col justify-center space-y-4 py-4">
+    <div className="flex flex-col justify-center space-y-4 py-2">
       <div className={`${compiledTextStyle} whitespace-pre-wrap prose prose-slate max-w-none`}>
         {item.content}
       </div>
@@ -76,7 +83,7 @@ export const SplitRenderer: React.FC<SplitRendererProps> = ({ item, theme = 'lig
   );
 
   const imageSection = item.imageUrl ? (
-    <div className="aspect-[4/3] w-full min-h-[250px] md:min-h-[350px]">
+    <div className="aspect-[4/3] w-full min-h-[220px] md:min-h-[320px]">
       <div className={imageWrapperClass}>
         <img 
           src={resolveImageUrl(item.imageUrl)} 
@@ -88,12 +95,17 @@ export const SplitRenderer: React.FC<SplitRendererProps> = ({ item, theme = 'lig
     </div>
   ) : null;
 
+  // Outer container styling from resolvedStyle (or default container)
+  const containerClass = resolvedStyle
+    ? `my-6 w-full ${resolvedStyle}`
+    : "my-6 w-full p-6 md:p-8 rounded-3xl border border-slate-200 bg-white/80 backdrop-blur-sm shadow-md";
+
   return (
     <motion.div 
       initial={{ opacity: 0, y: 15 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      className="py-8 w-full"
+      className={containerClass}
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center">
         {isImageLeft ? (

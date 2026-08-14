@@ -108,7 +108,7 @@ export const DynpageComponent: React.FC<Props> = ({
       return <ImageRenderer item={item} theme={theme} />;
 
     case DynpageComponentType.SPLIT:
-      return <SplitRenderer item={item} theme={theme} onNavigate={onNavigate} />;
+      return <SplitRenderer item={item} theme={theme} settings={settings} onNavigate={onNavigate} />;
 
     case DynpageComponentType.URL:
       return <UrlRenderer item={item} theme={theme} onNavigate={onNavigate} />;

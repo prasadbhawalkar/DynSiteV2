@@ -6,6 +6,7 @@ import { DynsitePayments } from './DynsitePayments';
 import { DebugInspector } from './debug/DebugInspector';
 import { isValidDate } from '../utils/themeUtils';
 import { cleanTailwindClassString } from '../utils/typographyUtils';
+import { resolveThemeStyle } from '../utils/themeResolver';
 
 interface ContentRendererProps {
   currentPage: string;
@@ -84,7 +85,8 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
 
             validItems.forEach((item, idx) => {
               const rawType = (item.type || '').toString().toLowerCase().trim().replace(/[-_ ]/g, '_');
-              const rawStyle = cleanTailwindClassString(item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '');
+              const unresolvedStyle = item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '';
+              const rawStyle = resolveThemeStyle(unresolvedStyle, siteData.settings, cleanTailwindClassString(unresolvedStyle));
 
               if (rawType === 'section' || rawType === 'section_start' || rawType === 'sectionstart') {
                 flushCarousel(getTargetContainer());

@@ -11,6 +11,7 @@ export const MOCK_DYNSITE_DATA: DynsiteData = {
     hero_style_grid: "canvas-grid bg-neutral-900 text-cyan-400 py-20 px-6 text-center rounded-2xl shadow-xl overflow-hidden my-8 border border-cyan-900/40",
     hero_style_minimal: "canvas-none bg-white text-slate-900 border border-slate-200 py-16 px-6 text-center rounded-xl shadow-sm my-8",
     card_featured: "p-8 bg-gradient-to-br from-indigo-50 to-white rounded-3xl border border-indigo-100 shadow-md",
+    frame_grid_2col: "grid grid-cols-1 md:grid-cols-2 gap-8 items-center p-8 border-2 border-indigo-100 rounded-3xl bg-white shadow-xl my-8 max-w-4xl mx-auto",
     btn_primary: "px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg transition-all"
   },
   formFields: [], // Will be populated by parser
@@ -29,7 +30,8 @@ export const MOCK_DYNSITE_DATA: DynsiteData = {
         { id: "t3", type: "Config" as any, content: "hero_style_grid", ctaUrl: "canvas-grid bg-neutral-900 text-cyan-400 py-20 px-6 text-center rounded-2xl shadow-xl overflow-hidden my-8 border border-cyan-900/40" },
         { id: "t4", type: "Config" as any, content: "hero_style_minimal", ctaUrl: "canvas-none bg-white text-slate-900 border border-slate-200 py-16 px-6 text-center rounded-xl shadow-sm my-8" },
         { id: "t5", type: "Config" as any, content: "card_featured", ctaUrl: "p-8 bg-gradient-to-br from-indigo-50 to-white rounded-3xl border border-indigo-100 shadow-md" },
-        { id: "t6", type: "Config" as any, content: "btn_primary", ctaUrl: "px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg transition-all" }
+        { id: "t6", type: "Config" as any, content: "frame_grid_2col", ctaUrl: "grid grid-cols-1 md:grid-cols-2 gap-8 items-center p-8 border-2 border-indigo-100 rounded-3xl bg-white shadow-xl my-8 max-w-4xl mx-auto" },
+        { id: "t7", type: "Config" as any, content: "btn_primary", ctaUrl: "px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg transition-all" }
       ]
     },
     "_Settings": {
