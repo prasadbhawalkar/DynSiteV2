@@ -34,13 +34,17 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
     const data = sheets[name];
     if (!data || !Array.isArray(data) || data.length === 0) return;
 
-    // SCHEMA A: Key-Value (Settings & Form Fields)
-    // First cell is "key", second is "value"
+    // SCHEMA A: Key-Value (Settings & Form Fields / Theme)
+    // First cell is "key", second is "value" or page is _Theme/_Settings
     const firstRow = Array.isArray(data[0]) ? data[0] : [];
     const firstCell = firstRow[0] ? firstRow[0].toString().trim().toLowerCase() : "";
     const secondCell = firstRow[1] ? firstRow[1].toString().trim().toLowerCase() : "";
 
-    if (firstCell === "key" && secondCell === "value") {
+    const cleanSheetName = name.toLowerCase().trim().replace(/^[_]/, '');
+    const isThemeOrSettings = cleanSheetName === 'theme' || cleanSheetName === 'settings' || cleanSheetName === 'config';
+    const isKeyValHeader = (firstCell.includes("key") || firstCell.includes("token")) && (secondCell.includes("val") || secondCell.includes("content") || secondCell.includes("override") || secondCell.includes("class"));
+
+    if (isThemeOrSettings || isKeyValHeader || (firstCell === "key" && secondCell === "value")) {
       let currentFormName: string | null = null;
       const headers = firstRow.map(h => h ? h.toString().toLowerCase() : "");
       
@@ -273,6 +277,23 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
     }
 
     dynsiteData.pages[name] = { header, content, sheetName: name };
+  });
+
+  // Extract all Config rows from any page (e.g. _Theme, _Settings) into dynsiteData.settings
+  Object.keys(dynsiteData.pages).forEach(pageKey => {
+    const page = dynsiteData.pages[pageKey];
+    if (page && page.content) {
+      page.content.forEach((item: any) => {
+        const itemType = (item.type ? String(item.type) : '').toLowerCase().trim();
+        if (itemType === 'config') {
+          const k = (item.content || '').trim();
+          const v = (item.ctaUrl || item.styleOverride || item.imageUrl || item.ctaLabel || '').trim();
+          if (k) {
+            dynsiteData.settings[k] = v;
+          }
+        }
+      });
+    }
   });
 
   // Set default home page if found
