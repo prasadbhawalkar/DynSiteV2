@@ -20,7 +20,11 @@ const renderFormattedText = (text: string) => {
 
   while ((match = markdownAndUrlRegex.exec(text)) !== null) {
     if (match.index > lastIndex) {
-      parts.push(text.substring(lastIndex, match.index));
+      parts.push(
+        <React.Fragment key={`txt-${lastIndex}`}>
+          {text.substring(lastIndex, match.index)}
+        </React.Fragment>
+      );
     }
 
     if (match[1] && match[2]) {
@@ -60,7 +64,11 @@ const renderFormattedText = (text: string) => {
   }
 
   if (lastIndex < text.length) {
-    parts.push(text.substring(lastIndex));
+    parts.push(
+      <React.Fragment key={`txt-${lastIndex}`}>
+        {text.substring(lastIndex)}
+      </React.Fragment>
+    );
   }
 
   return parts.length > 0 ? parts : text;

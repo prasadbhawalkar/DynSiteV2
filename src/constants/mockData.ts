@@ -2,9 +2,36 @@ import { DynsiteData, DynpageComponentType } from "../types";
 
 export const MOCK_DYNSITE_DATA: DynsiteData = {
   homePage: "Home",
-  settings: {}, // Will be populated by parser
+  settings: {
+    site_name: "Dynasite Demo Site",
+    tagline: "The Future of Dynamic Web",
+    footer_text: "Built with ❤️ using Dynasite",
+    hero_style_waves: "canvas-waves bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white py-24 px-6 text-center rounded-3xl shadow-2xl overflow-hidden my-8 border border-indigo-500/20",
+    hero_style_particles: "canvas-particles bg-slate-950 text-emerald-400 py-20 px-6 text-center rounded-2xl shadow-xl overflow-hidden my-8 border border-emerald-900/40",
+    hero_style_grid: "canvas-grid bg-neutral-900 text-cyan-400 py-20 px-6 text-center rounded-2xl shadow-xl overflow-hidden my-8 border border-cyan-900/40",
+    hero_style_minimal: "canvas-none bg-white text-slate-900 border border-slate-200 py-16 px-6 text-center rounded-xl shadow-sm my-8",
+    card_featured: "p-8 bg-gradient-to-br from-indigo-50 to-white rounded-3xl border border-indigo-100 shadow-md",
+    btn_primary: "px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg transition-all"
+  },
   formFields: [], // Will be populated by parser
   pages: {
+    "_Theme": {
+      sheetName: "_Theme",
+      header: {
+        siteName: "Dynasite Demo Site",
+        pageTitle: "_Theme",
+        description: "Global Design Tokens and Tailwind Class Overrides",
+        logoUrl: ""
+      },
+      content: [
+        { id: "t1", type: "Config" as any, content: "hero_style_waves", ctaUrl: "canvas-waves bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white py-24 px-6 text-center rounded-3xl shadow-2xl overflow-hidden my-8 border border-indigo-500/20" },
+        { id: "t2", type: "Config" as any, content: "hero_style_particles", ctaUrl: "canvas-particles bg-slate-950 text-emerald-400 py-20 px-6 text-center rounded-2xl shadow-xl overflow-hidden my-8 border border-emerald-900/40" },
+        { id: "t3", type: "Config" as any, content: "hero_style_grid", ctaUrl: "canvas-grid bg-neutral-900 text-cyan-400 py-20 px-6 text-center rounded-2xl shadow-xl overflow-hidden my-8 border border-cyan-900/40" },
+        { id: "t4", type: "Config" as any, content: "hero_style_minimal", ctaUrl: "canvas-none bg-white text-slate-900 border border-slate-200 py-16 px-6 text-center rounded-xl shadow-sm my-8" },
+        { id: "t5", type: "Config" as any, content: "card_featured", ctaUrl: "p-8 bg-gradient-to-br from-indigo-50 to-white rounded-3xl border border-indigo-100 shadow-md" },
+        { id: "t6", type: "Config" as any, content: "btn_primary", ctaUrl: "px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg transition-all" }
+      ]
+    },
     "_Settings": {
       sheetName: "_Settings",
       header: {

@@ -8,6 +8,7 @@ import { UrlRenderer } from './items/UrlRenderer';
 import { FormRenderer } from './items/FormRenderer';
 import { CollapsibleRenderer } from './items/CollapsibleRenderer';
 import { KnowledgeMapRenderer } from './items/KnowledgeMapRenderer';
+import { HeroRenderer } from './items/HeroRenderer';
 
 import { cleanTailwindClassString } from '../utils/typographyUtils';
 
@@ -20,6 +21,7 @@ interface Props {
   formId?: string;
   onNavigate?: (page: string) => void;
   theme?: string;
+  settings?: Record<string, string>;
 }
 
 const isValidDate = (dateStr: string | null | undefined) => {
@@ -36,7 +38,8 @@ export const DynpageComponent: React.FC<Props> = ({
   formGasUrl, 
   formId, 
   onNavigate, 
-  theme = "light" 
+  theme = "light",
+  settings = {}
 }) => {
   const now = new Date().getTime();
   if (isValidDate(item.validFrom) && new Date(item.validFrom!).getTime() > now) return null;
@@ -95,6 +98,9 @@ export const DynpageComponent: React.FC<Props> = ({
   }
 
   switch (componentType) {
+    case DynpageComponentType.HERO:
+      return <HeroRenderer item={item} theme={theme} settings={settings} onNavigate={onNavigate} />;
+
     case DynpageComponentType.TEXT:
       return <TextRenderer item={item} theme={theme} />;
 

@@ -186,6 +186,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                     formId={formId}
                     onNavigate={setCurrentPage}
                     theme={pageTheme}
+                    settings={siteData.settings}
                   />
                 </div>
               );

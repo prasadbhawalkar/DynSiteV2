@@ -1,4 +1,5 @@
 export enum DynpageComponentType {
+  HERO = "Hero",
   TEXT = "Text",
   IMAGE = "Image",
   URL = "URL",
