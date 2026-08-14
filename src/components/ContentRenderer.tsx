@@ -169,7 +169,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               if (node.type === 'carousel') {
                 return (
                   <div key={uniqueKey} className="max-w-4xl mx-auto px-4">
-                    <DynsiteCarousel items={node.items} onNavigate={setCurrentPage} theme={pageTheme} />
+                    <DynsiteCarousel items={node.items} onNavigate={setCurrentPage} theme={pageTheme} settings={siteData.settings} />
                   </div>
                 );
               }

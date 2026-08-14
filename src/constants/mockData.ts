@@ -17,6 +17,9 @@ export const MOCK_DYNSITE_DATA: DynsiteData = {
     frame_glass: "frame_glass max-w-4xl mx-auto p-6 rounded-3xl backdrop-blur-2xl bg-white/40 dark:bg-slate-900/50 border border-white/70 dark:border-slate-700/60 shadow-2xl my-8",
     flashcard_front: "bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700",
     flashcard_back: "bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 text-white border-indigo-500/40 shadow-2xl",
+    carousel_card_modern: "min-w-[280px] sm:min-w-[320px] max-w-[360px] snap-center shrink-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-xl hover:shadow-2xl hover:border-indigo-500/40 transition-all duration-300 overflow-hidden flex flex-col justify-between",
+    carousel_card_dark: "min-w-[280px] sm:min-w-[320px] max-w-[360px] snap-center shrink-0 bg-slate-950 text-white border border-slate-800/80 rounded-3xl shadow-2xl hover:border-indigo-500/50 hover:shadow-indigo-500/10 transition-all duration-300 overflow-hidden flex flex-col justify-between",
+    carousel_card_gradient: "min-w-[280px] sm:min-w-[320px] max-w-[360px] snap-center shrink-0 bg-gradient-to-br from-indigo-900 via-slate-900 to-purple-950 text-white border border-indigo-500/30 rounded-3xl shadow-2xl hover:border-indigo-400/60 hover:shadow-indigo-500/20 transition-all duration-300 overflow-hidden flex flex-col justify-between",
     btn_primary: "px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg transition-all"
   },
   formFields: [], // Will be populated by parser
