@@ -88,6 +88,19 @@ export const DynpageComponent: React.FC<Props> = ({
     return <TextRenderer item={item} theme={theme} />;
   }
 
+  // Handle IMAGE & FRAME variants directly
+  const isImageOrFrame = [
+    'image', 'img', 'photo', 'picture',
+    'frame_browser', 'frame_circle', 'frame_glass',
+    'browser_frame', 'circle_frame', 'glass_frame',
+    'browser', 'circle', 'glass',
+    'image_circle', 'image_glass', 'image_browser'
+  ].includes(lowerType) || lowerType.includes('circle') || lowerType.includes('glass') || lowerType.includes('browser');
+
+  if (isImageOrFrame) {
+    return <ImageRenderer item={item} theme={theme} settings={settings} />;
+  }
+
   // Determine Component Type Match
   let componentType: DynpageComponentType | string = item.type;
   if (typeof item.type === "string") {
@@ -105,7 +118,7 @@ export const DynpageComponent: React.FC<Props> = ({
       return <TextRenderer item={item} theme={theme} />;
 
     case DynpageComponentType.IMAGE:
-      return <ImageRenderer item={item} theme={theme} />;
+      return <ImageRenderer item={item} theme={theme} settings={settings} />;
 
     case DynpageComponentType.SPLIT:
       return <SplitRenderer item={item} theme={theme} settings={settings} onNavigate={onNavigate} />;

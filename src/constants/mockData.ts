@@ -12,6 +12,11 @@ export const MOCK_DYNSITE_DATA: DynsiteData = {
     hero_style_minimal: "canvas-none bg-white text-slate-900 border border-slate-200 py-16 px-6 text-center rounded-xl shadow-sm my-8",
     card_featured: "p-8 bg-gradient-to-br from-indigo-50 to-white rounded-3xl border border-indigo-100 shadow-md",
     frame_grid_2col: "grid grid-cols-1 md:grid-cols-2 gap-8 items-center p-8 border-2 border-indigo-100 rounded-3xl bg-white shadow-xl my-8 max-w-4xl mx-auto",
+    frame_browser: "frame_browser max-w-4xl mx-auto border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden bg-slate-900 shadow-2xl my-8",
+    frame_circle: "frame_circle rounded-full aspect-square w-64 h-64 mx-auto shadow-2xl border-4 border-white my-8",
+    frame_glass: "frame_glass max-w-4xl mx-auto p-6 rounded-3xl backdrop-blur-2xl bg-white/40 dark:bg-slate-900/50 border border-white/70 dark:border-slate-700/60 shadow-2xl my-8",
+    flashcard_front: "bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700",
+    flashcard_back: "bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 text-white border-indigo-500/40 shadow-2xl",
     btn_primary: "px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg transition-all"
   },
   formFields: [], // Will be populated by parser
@@ -31,6 +36,9 @@ export const MOCK_DYNSITE_DATA: DynsiteData = {
         { id: "t4", type: "Config" as any, content: "hero_style_minimal", ctaUrl: "canvas-none bg-white text-slate-900 border border-slate-200 py-16 px-6 text-center rounded-xl shadow-sm my-8" },
         { id: "t5", type: "Config" as any, content: "card_featured", ctaUrl: "p-8 bg-gradient-to-br from-indigo-50 to-white rounded-3xl border border-indigo-100 shadow-md" },
         { id: "t6", type: "Config" as any, content: "frame_grid_2col", ctaUrl: "grid grid-cols-1 md:grid-cols-2 gap-8 items-center p-8 border-2 border-indigo-100 rounded-3xl bg-white shadow-xl my-8 max-w-4xl mx-auto" },
+        { id: "t6_1", type: "Config" as any, content: "frame_browser", ctaUrl: "frame_browser max-w-4xl mx-auto border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden bg-slate-900 shadow-2xl my-8" },
+        { id: "t6_2", type: "Config" as any, content: "frame_circle", ctaUrl: "frame_circle rounded-full aspect-square w-64 h-64 mx-auto shadow-2xl border-4 border-white my-8" },
+        { id: "t6_3", type: "Config" as any, content: "frame_glass", ctaUrl: "frame_glass max-w-4xl mx-auto p-6 rounded-3xl backdrop-blur-2xl bg-white/40 dark:bg-slate-900/50 border border-white/70 dark:border-slate-700/60 shadow-2xl my-8" },
         { id: "t7", type: "Config" as any, content: "btn_primary", ctaUrl: "px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg transition-all" }
       ]
     },

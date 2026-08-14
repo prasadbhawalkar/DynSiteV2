@@ -1,64 +1,182 @@
 import React, { useState } from 'react';
-import { DynpageContentItem } from '../types';
 import { motion } from 'motion/react';
-import { RotateCcw } from 'lucide-react';
-import { getThemeClasses } from '../utils/themeUtils';
+import { RotateCcw, HelpCircle, CheckCircle2 } from 'lucide-react';
+import { DynpageContentItem } from '../types';
+import { resolveThemeStyle } from '../utils/themeResolver';
 
-interface Props {
+interface FlashcardProps {
   item: DynpageContentItem;
   theme?: string;
+  settings?: Record<string, string>;
 }
 
-export const Flashcard: React.FC<Props> = ({ item, theme = 'light' }) => {
+export const Flashcard: React.FC<FlashcardProps> = ({ 
+  item, 
+  theme = 'light',
+  settings = {}
+}) => {
   const [isFlipped, setIsFlipped] = useState(false);
+  const anyItem = item as any;
 
-  const { 
-    flashcardFrontClass, 
-    flashcardBackClass, 
-    flashcardQuestionTitle, 
-    flashcardAnswerTitle, 
-    flashcardQuestionText, 
-    flashcardAnswerText 
-  } = getThemeClasses(theme);
+  const rawStyle = item.styleOverride || item.style_override || anyItem['style override'] || item.style || '';
 
-  const hasStyleOverride = item.styleOverride && item.styleOverride.trim() !== "";
-  const wrapperClass = hasStyleOverride ? "flex justify-center w-full p-1" : "my-12 flex justify-center w-full";
+  // Extract front and back text from item properties
+  let frontText = anyItem.flashcard_front || anyItem.flashcardFront || anyItem.front || item.content || item.ctaLabel || '';
+  let backText = anyItem.flashcard_back || anyItem.flashcardBack || anyItem.back || (item.content && item.content !== frontText ? item.content : item.ctaLabel) || '';
+
+  // Handle delimiter splitting in content if backText is missing or identical
+  if ((!backText || backText === frontText) && item.content) {
+    if (item.content.includes('|')) {
+      const parts = item.content.split('|');
+      frontText = parts[0].trim();
+      backText = parts.slice(1).join('|').trim();
+    } else if (item.content.includes('::')) {
+      const parts = item.content.split('::');
+      frontText = parts[0].trim();
+      backText = parts.slice(1).join('::').trim();
+    } else if (item.content.includes('---')) {
+      const parts = item.content.split('---');
+      frontText = parts[0].trim();
+      backText = parts.slice(1).join('---').trim();
+    }
+  }
+
+  if (!frontText) frontText = 'Question / Front Side';
+  if (!backText) backText = 'Answer / Back Side';
+
+  const categoryTag = anyItem.category || anyItem.tag || anyItem.topic;
+  const mediaUrl = item.imageUrl;
+
+  // --- STYLE OVERRIDE PARSING ---
+  // Default base styling for Front and Back
+  const defaultFrontBase = "absolute inset-0 w-full h-full rounded-3xl bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl p-8 flex flex-col justify-between backface-hidden [backface-visibility:hidden] [webkit-backface-visibility:hidden] group hover:border-indigo-500/50 transition-colors";
+  const defaultBackBase = "absolute inset-0 w-full h-full rounded-3xl bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 text-white shadow-2xl p-8 flex flex-col justify-between backface-hidden [backface-visibility:hidden] [webkit-backface-visibility:hidden] [transform:rotateY(180deg)] border border-indigo-500/40";
+
+  let frontCustomStyle = '';
+  let backCustomStyle = '';
+  let containerCustomStyle = '';
+
+  if (rawStyle && rawStyle.trim() !== '') {
+    const trimmed = rawStyle.trim();
+
+    // Key-Value explicit syntax (e.g. "flashcard_front: bg-amber-50 | flashcard_back: bg-slate-900")
+    if (trimmed.includes('flashcard_front:') || trimmed.includes('flashcard_back:') || trimmed.includes('front:') || trimmed.includes('back:')) {
+      const styleParts = trimmed.split(/[|;]/);
+      styleParts.forEach(part => {
+        const p = part.trim();
+        if (p.startsWith('flashcard_front:') || p.startsWith('front:')) {
+          frontCustomStyle = p.replace(/^(flashcard_front:|front:)/, '').trim();
+        } else if (p.startsWith('flashcard_back:') || p.startsWith('back:')) {
+          backCustomStyle = p.replace(/^(flashcard_back:|back:)/, '').trim();
+        } else if (p.startsWith('container:')) {
+          containerCustomStyle = p.replace(/^container:/, '').trim();
+        }
+      });
+    } else if (trimmed.includes('|')) {
+      // Pipe separated format: "front_style | back_style"
+      // e.g. "bg-white text-black | bg-slate-900 text-white" OR "flashcard_front | flashcard_back"
+      const parts = trimmed.split('|');
+      frontCustomStyle = parts[0].trim();
+      backCustomStyle = parts[1].trim();
+    } else {
+      // Single style provided
+      containerCustomStyle = trimmed;
+    }
+  }
+
+  // Helper to resolve custom style string or token
+  const resolveSideStyle = (customString: string, tokenKeyFallback: string, baseClass: string) => {
+    if (!customString) return baseClass;
+
+    // Check if token key matches exactly (e.g. "flashcard_front")
+    let resolved = resolveThemeStyle(customString, settings, '');
+    
+    // If resolveThemeStyle couldn't find a matching token and returned the same token string (e.g., "flashcard_front"), filter out the token name
+    if (resolved === customString && !customString.includes(' ') && !customString.includes('-')) {
+      if (settings && settings[customString]) {
+        resolved = settings[customString];
+      } else if (settings && settings[tokenKeyFallback]) {
+        resolved = settings[tokenKeyFallback];
+      } else {
+        resolved = '';
+      }
+    }
+
+    if (!resolved) return baseClass;
+
+    // If custom classes are provided, merge or replace background/border classes as needed
+    return `${baseClass} ${resolved}`;
+  };
+
+  const finalFrontClass = resolveSideStyle(frontCustomStyle, 'flashcard_front', defaultFrontBase);
+  const finalBackClass = resolveSideStyle(backCustomStyle, 'flashcard_back', defaultBackBase);
+
+  const defaultCardContainer = "relative w-full max-w-xl mx-auto h-72 cursor-pointer [perspective:1000px] my-8";
+  const finalContainerClass = resolveThemeStyle(containerCustomStyle, settings, defaultCardContainer);
 
   return (
-    <div className={wrapperClass}>
-      <div 
-        className="relative w-full max-w-md h-64 [perspective:1000px] cursor-pointer"
-        onClick={() => setIsFlipped(!isFlipped)}
+    <div 
+      className={finalContainerClass}
+      onClick={() => setIsFlipped(!isFlipped)}
+    >
+      <motion.div
+        className="relative w-full h-full [transform-style:preserve-3d]"
+        initial={false}
+        animate={{ rotateY: isFlipped ? 180 : 0 }}
+        transition={{ duration: 0.6, ease: "easeInOut" }}
       >
-        <motion.div
-          initial={false}
-          animate={{ rotateY: isFlipped ? 180 : 0 }}
-          transition={{ duration: 0.6, type: 'spring', stiffness: 260, damping: 20 }}
-          className="relative w-full h-full [transform-style:preserve-3d]"
-        >
-          {/* Front Side */}
-          <div className={flashcardFrontClass}>
-            <span className={flashcardQuestionTitle}>Question</span>
-            <p className={flashcardQuestionText}>
-              {item.ctaLabel || "Click to reveal question"}
-            </p>
-            <div className="absolute bottom-4 right-4 opacity-50">
-              <RotateCcw size={16} />
-            </div>
+        {/* Front Side */}
+        <div className={finalFrontClass}>
+          <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider opacity-80">
+            <span className="flex items-center gap-1.5">
+              <HelpCircle className="w-4 h-4" />
+              {categoryTag || 'Question'}
+            </span>
+            <span className="opacity-60 text-[10px]">Click to flip</span>
           </div>
 
-          {/* Back Side */}
-          <div className={flashcardBackClass}>
-            <span className={flashcardAnswerTitle}>Answer</span>
-            <p className={flashcardAnswerText}>
-              {item.content}
-            </p>
-            <div className="absolute bottom-4 right-4 opacity-40">
-              <RotateCcw size={16} />
-            </div>
+          <div className="text-center my-auto px-2">
+            <h3 className="text-lg sm:text-2xl font-bold leading-snug">
+              {frontText}
+            </h3>
+            {mediaUrl && (
+              <img src={mediaUrl} alt="Flashcard visual" className="mt-3 max-h-24 mx-auto rounded-lg object-cover shadow-sm" />
+            )}
+            {item.ctaUrl && !item.ctaUrl.startsWith('http') && (
+              <p className="text-xs opacity-75 mt-2 font-medium">
+                {item.ctaUrl}
+              </p>
+            )}
           </div>
-        </motion.div>
-      </div>
+
+          <div className="flex justify-between items-center text-xs opacity-70">
+            <span className="text-[11px]">Front</span>
+            <RotateCcw className="w-4 h-4 group-hover:rotate-45 transition-transform" />
+          </div>
+        </div>
+
+        {/* Back Side */}
+        <div className={finalBackClass}>
+          <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider opacity-90">
+            <span className="flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4" />
+              Answer
+            </span>
+            <span className="opacity-60 text-[10px]">Click to flip back</span>
+          </div>
+
+          <div className="text-center my-auto px-2">
+            <p className="text-base sm:text-xl font-medium leading-relaxed">
+              {backText}
+            </p>
+          </div>
+
+          <div className="flex justify-between items-center text-xs opacity-70">
+            <span className="text-[11px]">Back</span>
+            <RotateCcw className="w-4 h-4" />
+          </div>
+        </div>
+      </motion.div>
     </div>
   );
 };
