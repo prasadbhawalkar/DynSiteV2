@@ -139,27 +139,30 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
             flushCarousel(getTargetContainer());
 
             let nodeSeq = 0;
-            const renderNode = (node: RenderNode, parentInContainer = false): React.ReactNode => {
+            const renderNode = (node: RenderNode, parentInContainer = false, pathPrefix = 'root'): React.ReactNode => {
               const seq = nodeSeq++;
+              const nodeId = (node as any).id || (node.type === 'item' ? (node.item?.id || '') : '');
+              const uniqueKey = `${pathPrefix}-${node.type}-${nodeId}-${seq}`;
+
               if (node.type === 'section') {
                 return (
-                  <section key={`section-node-${seq}`} className={node.style || 'w-full'}>
-                    {node.children.map((child) => renderNode(child, true))}
+                  <section key={uniqueKey} className={node.style || 'w-full'}>
+                    {node.children.map((child, cIdx) => renderNode(child, true, `${uniqueKey}-c${cIdx}`))}
                   </section>
                 );
               }
 
               if (node.type === 'group') {
                 return (
-                  <div key={`group-node-${seq}`} className={node.style || 'w-full'}>
-                    {node.children.map((child) => renderNode(child, true))}
+                  <div key={uniqueKey} className={node.style || 'w-full'}>
+                    {node.children.map((child, cIdx) => renderNode(child, true, `${uniqueKey}-c${cIdx}`))}
                   </div>
                 );
               }
 
               if (node.type === 'carousel') {
                 return (
-                  <div key={`carousel-node-${seq}`} className="max-w-4xl mx-auto px-4">
+                  <div key={uniqueKey} className="max-w-4xl mx-auto px-4">
                     <DynsiteCarousel items={node.items} onNavigate={setCurrentPage} theme={pageTheme} />
                   </div>
                 );
@@ -169,7 +172,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               const rowStyleClass = parentInContainer ? "w-full" : "max-w-4xl mx-auto px-4";
 
               return (
-                <div key={`item-node-${seq}`} className={rowStyleClass}>
+                <div key={uniqueKey} className={rowStyleClass}>
                   <DynpageComponent 
                     item={item} 
                     formFields={siteData.formFields}
@@ -184,7 +187,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               );
             };
 
-            return rootNodes.map((node) => renderNode(node, false));
+            return rootNodes.map((node, rIdx) => renderNode(node, false, `root-${rIdx}`));
           })()
         )}
 
