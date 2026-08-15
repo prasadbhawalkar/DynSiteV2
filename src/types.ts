@@ -34,6 +34,7 @@ export interface DynpageContentItem {
   validFrom?: string; // ISO date
   validTo?: string;   // ISO date
   styleOverride?: string;
+  style?: string;
   id: string;
 }
 

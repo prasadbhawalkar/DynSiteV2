@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, ChevronRight, Star, ArrowRight, Play, Pause, MapPin } from 'lucide-react';
 import { DynpageContentItem } from '../types';
 import { resolveImageUrl } from '../utils/themeUtils';
+import { cleanTailwindClassString } from '../utils/typographyUtils';
 
 interface Hotspot {
   x: number; // percentage (0 - 100)
@@ -119,11 +120,47 @@ export const DynsiteSlider: React.FC<DynsiteSliderProps> = ({
 
   const tags = currentItem?.tags || ((currentItem as any)?.tag ? [(currentItem as any).tag] : []);
 
-  const customStyle = currentItem?.style || '';
-  const hasCustomHeight = customStyle.includes('h-') || customStyle.includes('aspect-');
-  const heightContainerClasses = hasCustomHeight 
-    ? customStyle 
-    : 'aspect-[16/9] sm:aspect-[21/9] md:aspect-[2.4/1]';
+  const rawStyle = currentItem?.style || (currentItem as any)?.styleOverride || (currentItem as any)?.style_override || (currentItem as any)?.['style override'] || '';
+
+  // Extract inline CSS styles (aspectRatio, height) to guarantee support for runtime values like aspect-[21/9] or h-[400px]
+  const inlineContainerStyle: React.CSSProperties = {};
+
+  // Parse aspect ratio like aspect-[21/9], aspect-[16/9], aspect-[2.4/1], aspect-video, aspect-square
+  const aspectBracketMatch = rawStyle.match(/aspect-\[([0-9./]+)\]/);
+  if (aspectBracketMatch) {
+    inlineContainerStyle.aspectRatio = aspectBracketMatch[1].replace('/', ' / ');
+  } else if (rawStyle.includes('aspect-video')) {
+    inlineContainerStyle.aspectRatio = '16 / 9';
+  } else if (rawStyle.includes('aspect-square')) {
+    inlineContainerStyle.aspectRatio = '1 / 1';
+  }
+
+  // Parse height like h-[450px], h-[50vh], h-64, h-80, h-96
+  const heightBracketMatch = rawStyle.match(/h-\[([0-9a-zA-Z%vhpx]+)\]/);
+  if (heightBracketMatch) {
+    inlineContainerStyle.height = heightBracketMatch[1];
+  } else {
+    const fixedHeightMap: Record<string, string> = {
+      'h-48': '12rem',
+      'h-64': '16rem',
+      'h-72': '18rem',
+      'h-80': '20rem',
+      'h-96': '24rem',
+    };
+    for (const [hClass, hVal] of Object.entries(fixedHeightMap)) {
+      if (rawStyle.includes(hClass)) {
+        inlineContainerStyle.height = hVal;
+        break;
+      }
+    }
+  }
+
+  // Default fallback aspect ratio if neither custom height nor aspect ratio specified
+  if (!inlineContainerStyle.aspectRatio && !inlineContainerStyle.height) {
+    inlineContainerStyle.aspectRatio = '21 / 9';
+  }
+
+  const containerClasses = cleanTailwindClassString(`relative w-full bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border border-slate-800 flex items-center justify-center group ${rawStyle}`);
 
   return (
     <div 
@@ -131,7 +168,10 @@ export const DynsiteSlider: React.FC<DynsiteSliderProps> = ({
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
-      <div className={`relative w-full ${heightContainerClasses} bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border border-slate-800 flex items-center justify-center group`}>
+      <div 
+        className={containerClasses}
+        style={inlineContainerStyle}
+      >
         <AnimatePresence mode="wait">
           <motion.div
             key={`slide-${currentIndex}`}
