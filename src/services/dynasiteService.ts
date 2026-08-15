@@ -52,10 +52,12 @@ export const dynsiteService = {
           // Handle form block markers
           if (type === 'form_start' || type === 'formstart' || type === 'form-start') {
             currentFormName = content || 'contact';
+            const itemStyle = item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '';
             processedForms[currentFormName] = {
               id: currentFormName,
               title: item.ctaLabel || currentFormName,
               submitUrl: item.ctaUrl || '',
+              style: itemStyle,
               fields: []
             };
             return;
@@ -72,6 +74,7 @@ export const dynsiteService = {
               processedSettings[content] = item.ctaUrl || item.ctaLabel || "";
             }
           } else if (type === 'formfield' || type === 'field') {
+            const itemStyle = item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '';
             // Backward compatibility check for legacy inline form declarations:
             if (content.toLowerCase().endsWith('form') && !currentFormName) {
               currentFormName = content;
@@ -79,6 +82,7 @@ export const dynsiteService = {
                 id: currentFormName,
                 title: item.ctaLabel || currentFormName,
                 submitUrl: item.ctaUrl || '',
+                style: itemStyle,
                 fields: []
               };
               return;
@@ -87,6 +91,7 @@ export const dynsiteService = {
             const field: any = {
               label: content,
               type: item.ctaLabel || 'text',
+              style: itemStyle,
               validFrom: item.validFrom,
               validTo: item.validTo
             };

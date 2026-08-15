@@ -48,6 +48,7 @@ export interface DynsiteFormField {
   label: string;
   type?: string;
   options?: string[];
+  style?: string;
   validFrom?: string;
   validTo?: string;
 }
@@ -56,6 +57,7 @@ export interface DynsiteFormDetails {
   id: string;
   title?: string;
   submitUrl?: string;
+  style?: string;
   fields: (string | DynsiteFormField)[];
 }
 

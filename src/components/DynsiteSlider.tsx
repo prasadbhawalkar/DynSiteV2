@@ -174,7 +174,7 @@ export const DynsiteSlider: React.FC<DynsiteSliderProps> = ({
       >
         <AnimatePresence mode="wait">
           <motion.div
-            key={`slide-${currentIndex}`}
+            key={`slide-${currentItem?.id || currentIndex}-${imgUrl || ''}`}
             initial={{ opacity: 0, scale: 1.03 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.98 }}
@@ -320,9 +320,9 @@ export const DynsiteSlider: React.FC<DynsiteSliderProps> = ({
       {slides.length > 1 && (
         <div className="flex items-center justify-between mt-3 px-2">
           <div className="flex items-center gap-1.5">
-            {slides.map((_, idx) => (
+            {slides.map((slideItem, idx) => (
               <button
-                key={`slider-dot-${idx}`}
+                key={`slider-dot-${slideItem.id || idx}-${idx}`}
                 onClick={() => {
                   setCurrentIndex(idx);
                   setActiveHotspot(null);
