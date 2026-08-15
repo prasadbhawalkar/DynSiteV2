@@ -11,15 +11,19 @@ interface TextRendererProps {
 const renderFormattedText = (text: string) => {
   if (!text) return null;
 
-  // Regex matching [label](url) OR http(s)://...
-  const markdownAndUrlRegex = /\[([^\]]+)\]\((https?:\/\/[^\s\)]+)\)|(https?:\/\/[^\s]+)/g;
+  // Regex matching:
+  // 1. Inline bracket color syntax: {text-color-class: text content} or {color-class: text content}
+  // 2. Markdown color link: [label](color:text-indigo-600) or [label](text-indigo-600)
+  // 3. Standard markdown link: [label](url)
+  // 4. Raw URL
+  const pattern = /\{([a-zA-Z0-9_-]+):\s*([^}]+)\}|\[([^\]]+)\]\((color:[^\s\)]+|text-[^\s\)]+|https?:\/\/[^\s\)]+)\)|(https?:\/\/[^\s]+)/g;
 
   const parts: React.ReactNode[] = [];
   let lastIndex = 0;
   let partIdx = 0;
   let match: RegExpExecArray | null;
 
-  while ((match = markdownAndUrlRegex.exec(text)) !== null) {
+  while ((match = pattern.exec(text)) !== null) {
     if (match.index > lastIndex) {
       parts.push(
         <React.Fragment key={`txt-${partIdx++}-${lastIndex}`}>
@@ -29,24 +33,45 @@ const renderFormattedText = (text: string) => {
     }
 
     if (match[1] && match[2]) {
-      // [label](url) match
-      const label = match[1];
-      const url = match[2];
-      const isExternal = url.startsWith('http');
+      // {colorClass: text} format
+      const rawColorClass = match[1].trim();
+      const contentStr = match[2];
+      const colorClass = rawColorClass.startsWith('text-') ? rawColorClass : `text-${rawColorClass}`;
       parts.push(
-        <a
-          key={`md-link-${partIdx++}-${match.index}`}
-          href={url}
-          target={isExternal ? '_blank' : undefined}
-          rel={isExternal ? 'noopener noreferrer' : undefined}
-          className="underline decoration-1 underline-offset-4 text-amber-700 hover:text-amber-900 dark:text-amber-400 dark:hover:text-amber-300 font-medium transition-colors"
-        >
-          {label}
-        </a>
+        <span key={`inline-color-${partIdx++}-${match.index}`} className={colorClass}>
+          {contentStr}
+        </span>
       );
-    } else if (match[3]) {
+    } else if (match[3] && match[4]) {
+      // [label](target) format
+      const label = match[3];
+      const target = match[4];
+
+      if (target.startsWith('color:') || target.startsWith('text-')) {
+        const colorClass = target.replace(/^color:/, '');
+        const finalColorClass = colorClass.startsWith('text-') ? colorClass : `text-${colorClass}`;
+        parts.push(
+          <span key={`md-color-${partIdx++}-${match.index}`} className={finalColorClass}>
+            {label}
+          </span>
+        );
+      } else {
+        const isExternal = target.startsWith('http');
+        parts.push(
+          <a
+            key={`md-link-${partIdx++}-${match.index}`}
+            href={target}
+            target={isExternal ? '_blank' : undefined}
+            rel={isExternal ? 'noopener noreferrer' : undefined}
+            className="underline decoration-1 underline-offset-4 text-amber-700 hover:text-amber-900 dark:text-amber-400 dark:hover:text-amber-300 font-medium transition-colors"
+          >
+            {label}
+          </a>
+        );
+      }
+    } else if (match[5]) {
       // Raw URL match
-      const url = match[3];
+      const url = match[5];
       const isExternal = url.startsWith('http');
       parts.push(
         <a
@@ -61,7 +86,7 @@ const renderFormattedText = (text: string) => {
       );
     }
 
-    lastIndex = markdownAndUrlRegex.lastIndex;
+    lastIndex = pattern.lastIndex;
   }
 
   if (lastIndex < text.length) {
@@ -97,10 +122,22 @@ export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light
   }
 
   const rawStyle = (item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '').trim();
-  const compiledTextStyle = applyTypographyOverrides(textStyle, rawStyle);
+  const styleColumns = rawStyle ? rawStyle.split('||').map(s => s.trim()) : [];
+
+  const compiledTextStyle = applyTypographyOverrides(textStyle, styleColumns[0] || rawStyle);
   const wrapperClass = "w-full";
 
   const ctaUrl = item.ctaUrl || item.cta_url || (item as any)['cta url'];
+
+  const gridColsMap: Record<number, string> = {
+    1: 'grid-cols-1',
+    2: 'grid-cols-1 md:grid-cols-2',
+    3: 'grid-cols-1 md:grid-cols-3',
+    4: 'grid-cols-1 md:grid-cols-4',
+    5: 'grid-cols-1 md:grid-cols-5',
+    6: 'grid-cols-1 md:grid-cols-6',
+  };
+  const gridClass = gridColsMap[columns.length] || 'grid-cols-1 md:grid-cols-2';
 
   return (
     <motion.div 
@@ -110,12 +147,18 @@ export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light
       className={wrapperClass}
     >
       {isMultiCol ? (
-        <div className={`grid grid-cols-1 md:grid-cols-${columns.length} gap-8 md:gap-12 w-full`}>
-          {columns.map((colStr, colIdx) => (
-            <div key={`text-col-${colIdx}`} className={`${compiledTextStyle} whitespace-pre-wrap max-w-none`}>
-              {renderFormattedText(colStr.trim())}
-            </div>
-          ))}
+        <div className={`grid ${gridClass} gap-8 md:gap-12 w-full`}>
+          {columns.map((colStr, colIdx) => {
+            const colStyleRaw = styleColumns.length > 0 
+              ? (styleColumns[colIdx] !== undefined ? styleColumns[colIdx] : styleColumns[styleColumns.length - 1]) 
+              : rawStyle;
+            const compiledColStyle = applyTypographyOverrides(textStyle, colStyleRaw);
+            return (
+              <div key={`text-col-${colIdx}`} className={`${compiledColStyle} whitespace-pre-wrap max-w-none`}>
+                {renderFormattedText(colStr.trim())}
+              </div>
+            );
+          })}
         </div>
       ) : isHeading ? (
         <h2 className={`${compiledTextStyle} whitespace-pre-wrap max-w-none`}>
