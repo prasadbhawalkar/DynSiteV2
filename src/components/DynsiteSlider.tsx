@@ -119,13 +119,19 @@ export const DynsiteSlider: React.FC<DynsiteSliderProps> = ({
 
   const tags = currentItem?.tags || ((currentItem as any)?.tag ? [(currentItem as any).tag] : []);
 
+  const customStyle = currentItem?.style || '';
+  const hasCustomHeight = customStyle.includes('h-') || customStyle.includes('aspect-');
+  const heightContainerClasses = hasCustomHeight 
+    ? customStyle 
+    : 'aspect-[16/9] sm:aspect-[21/9] md:aspect-[2.4/1]';
+
   return (
     <div 
       className="my-8 w-full max-w-5xl mx-auto px-2 sm:px-4"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
-      <div className="relative w-full aspect-[16/9] sm:aspect-[21/9] md:aspect-[2.4/1] bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border border-slate-800 flex items-center justify-center group">
+      <div className={`relative w-full ${heightContainerClasses} bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border border-slate-800 flex items-center justify-center group`}>
         <AnimatePresence mode="wait">
           <motion.div
             key={`slide-${currentIndex}`}
