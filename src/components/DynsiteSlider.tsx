@@ -202,7 +202,7 @@ export const DynsiteSlider: React.FC<DynsiteSliderProps> = ({
                 <div className="flex flex-wrap gap-2 mb-3">
                   {tags.map((tag, tIdx) => (
                     <span 
-                      key={`slider-tag-${tIdx}`}
+                      key={`slider-tag-${currentItem?.id || currentIndex}-${tIdx}-${tag}`}
                       className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-indigo-300 bg-indigo-950/80 border border-indigo-800/60 rounded-lg backdrop-blur-md"
                     >
                       {tag}
@@ -248,7 +248,7 @@ export const DynsiteSlider: React.FC<DynsiteSliderProps> = ({
               const isActive = activeHotspot === hIdx;
               return (
                 <div
-                  key={`hotspot-${hIdx}`}
+                  key={`hotspot-${currentItem?.id || currentIndex}-${hIdx}-${hs.label}`}
                   style={{ left: `${hs.x}%`, top: `${hs.y}%` }}
                   className="absolute z-20 transform -translate-x-1/2 -translate-y-1/2"
                 >

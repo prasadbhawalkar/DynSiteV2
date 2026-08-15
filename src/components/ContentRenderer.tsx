@@ -162,7 +162,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
             const renderNode = (node: RenderNode, parentInContainer = false, pathPrefix = 'root'): React.ReactNode => {
               const seq = nodeSeq++;
               const nodeId = (node as any).id || (node.type === 'item' ? (node.item?.id || '') : '');
-              const uniqueKey = `${pathPrefix}-${node.type}-${nodeId}-${seq}`;
+              const uniqueKey = `${currentPage}-${pathPrefix}-${node.type}-${nodeId || 'n'}-${seq}`;
 
               if (node.type === 'section') {
                 return (
@@ -216,7 +216,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               );
             };
 
-            return rootNodes.map((node, rIdx) => renderNode(node, false, `root-${rIdx}`));
+            return rootNodes.map((node, rIdx) => renderNode(node, false, `r${rIdx}`));
           })()
         )}
 
