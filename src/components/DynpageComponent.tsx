@@ -1,6 +1,7 @@
 import React from 'react';
 import { DynpageContentItem, DynpageComponentType, DynsiteFormField, DynsiteFormDetails } from '../types';
 import { Flashcard } from './Flashcard';
+import { DynsiteSlider } from './DynsiteSlider';
 import { TextRenderer } from './items/TextRenderer';
 import { ImageRenderer } from './items/ImageRenderer';
 import { SplitRenderer } from './items/SplitRenderer';
@@ -141,6 +142,9 @@ export const DynpageComponent: React.FC<Props> = ({
 
     case DynpageComponentType.CAROUSEL:
       return null; // Handled by carousel grouping logic in ContentRenderer
+
+    case DynpageComponentType.SLIDER:
+      return <DynsiteSlider items={[item]} theme={theme} settings={settings} onNavigate={onNavigate} />;
 
     case DynpageComponentType.COLLAPSIBLE:
       return <CollapsibleRenderer item={item} theme={theme} />;

@@ -2,6 +2,7 @@ import React from 'react';
 import { DynpageData, DynsiteData } from '../types';
 import { DynpageComponent } from './DynpageComponent';
 import { DynsiteCarousel } from './DynsiteCarousel';
+import { DynsiteSlider } from './DynsiteSlider';
 import { DynsitePayments } from './DynsitePayments';
 import { DebugInspector } from './debug/DebugInspector';
 import { isValidDate } from '../utils/themeUtils';
@@ -51,6 +52,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               | { type: 'section'; style: string; children: RenderNode[]; id?: string }
               | { type: 'group'; style: string; children: RenderNode[]; id?: string }
               | { type: 'carousel'; items: any[] }
+              | { type: 'slider'; items: any[] }
               | { type: 'item'; item: any };
 
             const isHomePage = currentPage.toLowerCase() === 'home' || (pageData.sheetName && pageData.sheetName.toLowerCase() === 'home');
@@ -69,11 +71,16 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
             let currentSection: { type: 'section'; style: string; children: RenderNode[]; id?: string } | null = null;
             let currentGroup: { type: 'group'; style: string; children: RenderNode[]; id?: string } | null = null;
             let activeCarousel: any[] = [];
+            let activeSlider: any[] = [];
 
-            const flushCarousel = (targetArray: RenderNode[]) => {
+            const flushBuffers = (targetArray: RenderNode[]) => {
               if (activeCarousel.length > 0) {
                 targetArray.push({ type: 'carousel', items: [...activeCarousel] });
                 activeCarousel = [];
+              }
+              if (activeSlider.length > 0) {
+                targetArray.push({ type: 'slider', items: [...activeSlider] });
+                activeSlider = [];
               }
             };
 
@@ -89,7 +96,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               const rawStyle = resolveThemeStyle(unresolvedStyle, siteData.settings, cleanTailwindClassString(unresolvedStyle));
 
               if (rawType === 'section' || rawType === 'section_start' || rawType === 'sectionstart') {
-                flushCarousel(getTargetContainer());
+                flushBuffers(getTargetContainer());
                 currentGroup = null;
                 const newSection = {
                   type: 'section' as const,
@@ -103,14 +110,14 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               }
 
               if (rawType === 'section_end' || rawType === 'sectionend') {
-                flushCarousel(getTargetContainer());
+                flushBuffers(getTargetContainer());
                 currentGroup = null;
                 currentSection = null;
                 return;
               }
 
               if (rawType === 'group' || rawType === 'group_start' || rawType === 'groupstart') {
-                flushCarousel(getTargetContainer());
+                flushBuffers(getTargetContainer());
                 const target = currentSection ? currentSection.children : rootNodes;
                 const newGroup = {
                   type: 'group' as const,
@@ -124,7 +131,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               }
 
               if (rawType === 'group_end' || rawType === 'groupend') {
-                flushCarousel(getTargetContainer());
+                flushBuffers(getTargetContainer());
                 currentGroup = null;
                 return;
               }
@@ -134,15 +141,22 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               }
 
               if (rawType === 'carousel') {
+                if (activeSlider.length > 0) flushBuffers(getTargetContainer());
                 activeCarousel.push(item);
                 return;
               }
 
-              flushCarousel(getTargetContainer());
+              if (rawType === 'slider' || rawType === 'slideshow' || rawType === 'image_slider' || rawType === 'hero_slider') {
+                if (activeCarousel.length > 0) flushBuffers(getTargetContainer());
+                activeSlider.push(item);
+                return;
+              }
+
+              flushBuffers(getTargetContainer());
               getTargetContainer().push({ type: 'item', item });
             });
 
-            flushCarousel(getTargetContainer());
+            flushBuffers(getTargetContainer());
 
             let nodeSeq = 0;
             const renderNode = (node: RenderNode, parentInContainer = false, pathPrefix = 'root'): React.ReactNode => {
@@ -170,6 +184,14 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 return (
                   <div key={uniqueKey} className="max-w-4xl mx-auto px-4">
                     <DynsiteCarousel items={node.items} onNavigate={setCurrentPage} theme={pageTheme} settings={siteData.settings} />
+                  </div>
+                );
+              }
+
+              if (node.type === 'slider') {
+                return (
+                  <div key={uniqueKey} className="max-w-5xl mx-auto px-2 sm:px-4">
+                    <DynsiteSlider items={node.items} onNavigate={setCurrentPage} theme={pageTheme} settings={siteData.settings} />
                   </div>
                 );
               }

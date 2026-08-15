@@ -4,6 +4,7 @@ export enum DynpageComponentType {
   IMAGE = "Image",
   URL = "URL",
   CAROUSEL = "Carousel",
+  SLIDER = "Slider",
   COLLAPSIBLE = "Collapsible",
   FLASHCARDS = "Flashcards",
   FORM = "Form",

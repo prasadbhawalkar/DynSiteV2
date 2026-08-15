@@ -129,14 +129,26 @@ export const MOCK_DYNSITE_DATA: DynsiteData = {
         },
         {
           id: "row-8",
-          type: DynpageComponentType.CAROUSEL,
-          content: "Featured Product One",
-          imageUrl: "https://picsum.photos/seed/product1/800/400",
-          ctaLabel: "",
-          ctaUrl: "",
-          tags: ["New", "Premium"],
-          rating: 4.9
-        },
+          type: DynpageComponentType.SLIDER,
+          content: "Ultra-Fast Website Generator",
+          imageUrl: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80",
+          ctaLabel: "Build dynamic web pages powered directly by your spreadsheet data.",
+          ctaUrl: "features",
+          tags: ["New", "Slider"],
+          rating: 4.9,
+          hotspots: "x:30%,y:45%,label:Live Spreadsheet Data,url:features | x:75%,y:35%,label:Instant Theme Engine,price:Included"
+        } as any,
+        {
+          id: "row-8b",
+          type: DynpageComponentType.SLIDER,
+          content: "Interactive Hotspot Overlays",
+          imageUrl: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1200&q=80",
+          ctaLabel: "Click interactive hotspot pins on slides to highlight key features or products.",
+          ctaUrl: "contact",
+          tags: ["Interactive", "Hotspots"],
+          rating: 5.0,
+          hotspots: "x:40%,y:50%,label:Smart Pin Marker,url:contact | x:80%,y:30%,label:Interactive Hotspot,price:Pro Feature"
+        } as any,
         {
           id: "row-9",
           type: DynpageComponentType.CAROUSEL,
