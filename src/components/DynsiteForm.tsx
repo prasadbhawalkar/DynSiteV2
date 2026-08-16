@@ -104,7 +104,7 @@ export const DynsiteForm: React.FC<Props> = ({ fields, buttonText, customFormGas
         const fieldStyle = field.style || '';
 
         return (
-          <div key={`field-${idx}-${label || ''}`} className={`space-y-2 ${fieldStyle}`}>
+          <div key={`field-${formId || 'f'}-${idx}-${label || ''}`} className={`space-y-2 ${fieldStyle}`}>
             <label className={formLabelClass}>
               {label}
             </label>
@@ -125,13 +125,13 @@ export const DynsiteForm: React.FC<Props> = ({ fields, buttonText, customFormGas
               >
                 <option value="">Select an option</option>
                 {field.options.map((opt, oIdx) => (
-                  <option key={`opt-${idx}-${oIdx}-${opt}`} value={opt}>{opt}</option>
+                  <option key={`opt-${formId || 'f'}-${idx}-${oIdx}-${opt}`} value={opt}>{opt}</option>
                 ))}
               </select>
             ) : type === 'radio' && field.options ? (
               <div className="flex flex-wrap gap-4 pt-1">
                 {field.options.map((opt, oIdx) => (
-                  <label key={`radio-${idx}-${oIdx}-${opt}`} className="flex items-center gap-2 cursor-pointer group">
+                  <label key={`radio-${formId || 'f'}-${idx}-${oIdx}-${opt}`} className="flex items-center gap-2 cursor-pointer group">
                     <input
                       type="radio"
                       name={label}

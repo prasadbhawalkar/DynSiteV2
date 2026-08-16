@@ -154,7 +154,7 @@ export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light
               : rawStyle;
             const compiledColStyle = applyTypographyOverrides(textStyle, colStyleRaw);
             return (
-              <div key={`text-col-${colIdx}`} className={`${compiledColStyle} whitespace-pre-wrap max-w-none`}>
+              <div key={`text-col-${item.id || 't'}-${colIdx}`} className={`${compiledColStyle} whitespace-pre-wrap max-w-none`}>
                 {renderFormattedText(colStr.trim())}
               </div>
             );

@@ -57,7 +57,7 @@ export const dynsiteService = {
           // Handle form block markers
           if (normType === 'formstart' || normType === 'startform' || normType === 'formbegin' || normType === 'beginform') {
             currentFormName = content || item.ctaLabel || item.ctaUrl || 'contact';
-            const itemStyle = item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '';
+            const itemStyle = item.styleOverride || (item as any).style_override || (item as any)['style override'] || item.style || '';
             processedForms[currentFormName] = {
               id: currentFormName,
               title: item.ctaLabel || currentFormName,
@@ -79,7 +79,7 @@ export const dynsiteService = {
               processedSettings[content] = item.ctaUrl || item.ctaLabel || "";
             }
           } else if (normType === 'formfield' || normType === 'field' || normType === 'input') {
-            const itemStyle = item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '';
+            const itemStyle = item.styleOverride || (item as any).style_override || (item as any)['style override'] || item.style || '';
             // Backward compatibility check for legacy inline form declarations:
             if (content.toLowerCase().endsWith('form') && !currentFormName) {
               currentFormName = content;
