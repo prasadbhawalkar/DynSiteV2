@@ -22,9 +22,13 @@ export const dynsiteService = {
     }
     
     // Process Schema B for Settings and ThemeConfig tabs if they exist
-    const configKeyNames = ['settings', '_settings', 'themeconfig', 'theme_config', 'theme', '_theme', 'config', '_config'];
+    const configKeyNames = [
+      'settings', '_settings', 'site_settings', 'sitesettings', 'form_settings', 'formsettings', 
+      'forms', '_forms', 'formconfig', 'form_config', 'themeconfig', 'theme_config', 'theme', '_theme', 
+      'config', '_config', 'setup', '_setup'
+    ];
     const matchingSettingKeys = Object.keys(data.pages || {}).filter(
-      key => configKeyNames.includes(key.toLowerCase().trim())
+      key => configKeyNames.includes(key.toLowerCase().trim().replace(/^[_]/, ''))
     );
 
     if (data.pages && matchingSettingKeys.length > 0) {
@@ -39,7 +43,8 @@ export const dynsiteService = {
         if (!settingsPage || !Array.isArray(settingsPage.content)) return;
 
         settingsPage.content.forEach(item => {
-          const type = (item.type ? item.type.toString() : '').trim().toLowerCase();
+          const rawType = (item.type ? item.type.toString() : '').trim().toLowerCase();
+          const normType = rawType.replace(/[\s_-]+/g, '');
           const content = (item.content ? item.content.toString() : '').trim();
           
           // Support key-value properties directly if item has key/value properties
@@ -50,8 +55,8 @@ export const dynsiteService = {
           }
 
           // Handle form block markers
-          if (type === 'form_start' || type === 'formstart' || type === 'form-start') {
-            currentFormName = content || 'contact';
+          if (normType === 'formstart' || normType === 'startform' || normType === 'formbegin' || normType === 'beginform') {
+            currentFormName = content || item.ctaLabel || item.ctaUrl || 'contact';
             const itemStyle = item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '';
             processedForms[currentFormName] = {
               id: currentFormName,
@@ -63,17 +68,17 @@ export const dynsiteService = {
             return;
           }
           
-          if (type === 'form_end' || type === 'formend' || type === 'form-end') {
+          if (normType === 'formend' || normType === 'endform' || normType === 'formfinish' || normType === 'finishform') {
             currentFormName = null;
             return;
           }
 
           // Config or theme key-value item
-          if (type === 'config' || type === 'setting' || type === 'theme' || content.startsWith('theme_') || content.startsWith('site_theme_')) {
+          if (normType === 'config' || normType === 'setting' || normType === 'theme' || content.startsWith('theme_') || content.startsWith('site_theme_')) {
             if (content) {
               processedSettings[content] = item.ctaUrl || item.ctaLabel || "";
             }
-          } else if (type === 'formfield' || type === 'field') {
+          } else if (normType === 'formfield' || normType === 'field' || normType === 'input') {
             const itemStyle = item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '';
             // Backward compatibility check for legacy inline form declarations:
             if (content.toLowerCase().endsWith('form') && !currentFormName) {

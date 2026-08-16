@@ -41,10 +41,11 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
     const secondCell = firstRow[1] ? firstRow[1].toString().trim().toLowerCase() : "";
 
     const cleanSheetName = name.toLowerCase().trim().replace(/^[_]/, '');
-    const isThemeOrSettings = cleanSheetName === 'theme' || cleanSheetName === 'settings' || cleanSheetName === 'config';
+    const isThemeOrSettings = cleanSheetName === 'theme' || cleanSheetName === 'settings' || cleanSheetName === 'config' || cleanSheetName === 'forms' || cleanSheetName === 'formconfig';
     const isKeyValHeader = (firstCell.includes("key") || firstCell.includes("token")) && (secondCell.includes("val") || secondCell.includes("content") || secondCell.includes("override") || secondCell.includes("class"));
+    const isSchemaBHeader = firstCell === "type" || (firstCell.includes("type") && (secondCell.includes("content") || secondCell.includes("label") || secondCell.includes("cta")));
 
-    if (isThemeOrSettings || isKeyValHeader || (firstCell === "key" && secondCell === "value")) {
+    if (!isSchemaBHeader && (isThemeOrSettings || isKeyValHeader || (firstCell === "key" && secondCell === "value"))) {
       let currentFormName: string | null = null;
       const headers = firstRow.map(h => h ? h.toString().toLowerCase() : "");
       
@@ -59,16 +60,23 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
         const valueStr = value ? value.toString().trim() : "";
         if (!keyStr && !valueStr) continue;
 
-        if (keyStr.toLowerCase().startsWith("userform") || keyStr.toLowerCase().startsWith("form:")) {
+        const normKey = keyStr.toLowerCase().replace(/[\s_-]+/g, '');
+
+        if (normKey === 'formstart' || normKey === 'startform' || normKey === 'formbegin' || normKey.startsWith("userform") || normKey.startsWith("form:")) {
           const parts = keyStr.split(":");
-          currentFormName = parts.length > 1 ? parts[1].trim() : "default";
-          forms[currentFormName] = [];
+          currentFormName = parts.length > 1 ? parts[1].trim() : (valueStr || "contact");
+          forms[currentFormName] = { id: currentFormName, title: valueStr || currentFormName, fields: [] };
+          continue;
+        }
+
+        if (normKey === 'formend' || normKey === 'endform' || normKey === 'formfinish') {
+          currentFormName = null;
           continue;
         }
 
         if (currentFormName) {
           if (keyStr) {
-            const field: any = { label: keyStr };
+            const field: any = { label: valueStr || keyStr };
             const typeIdx = headers.indexOf('type');
             const optionsIdx = headers.indexOf('options');
             const validFromIdx = headers.indexOf('valid_from') !== -1 ? headers.indexOf('valid_from') : headers.indexOf('valid from');
@@ -87,8 +95,12 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
               if (!isNaN(d.getTime())) field.validTo = d.toISOString();
             }
             
-            forms[currentFormName].push(field);
-            // Maintain legacy support for the first form found
+            if (Array.isArray(forms[currentFormName])) {
+              forms[currentFormName].push(field);
+            } else if (forms[currentFormName]?.fields) {
+              forms[currentFormName].fields.push(field);
+            }
+            
             if (formFields.length === 0 || currentFormName === "default") {
               formFields.push(field);
             }

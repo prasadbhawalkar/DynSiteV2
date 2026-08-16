@@ -21,9 +21,46 @@ export const FormRenderer: React.FC<FormRendererProps> = ({
   formId,
   theme = 'light'
 }) => {
-  const formKey = item.ctaUrl || 'default';
-  const formObj = forms[formKey];
-  
+  // Collect candidate form keys in priority order
+  const candidates = [
+    item.ctaUrl,
+    item.content,
+    item.ctaLabel,
+    item.styleOverride,
+    formId
+  ].map(k => (k ? k.toString().trim() : '')).filter(Boolean);
+
+  let formObj: any = null;
+  let resolvedFormKey = candidates[0] || 'default';
+
+  // 1. Exact match
+  for (const cand of candidates) {
+    if (forms[cand]) {
+      formObj = forms[cand];
+      resolvedFormKey = cand;
+      break;
+    }
+  }
+
+  // 2. Case-insensitive match
+  if (!formObj) {
+    for (const cand of candidates) {
+      const matchKey = Object.keys(forms).find(k => k.toLowerCase() === cand.toLowerCase());
+      if (matchKey && forms[matchKey]) {
+        formObj = forms[matchKey];
+        resolvedFormKey = matchKey;
+        break;
+      }
+    }
+  }
+
+  // 3. Fallback to first available form if forms exist
+  const formKeys = Object.keys(forms);
+  if (!formObj && formKeys.length > 0) {
+    resolvedFormKey = formKeys[0];
+    formObj = forms[resolvedFormKey];
+  }
+
   let selectedFields: (string | DynsiteFormField)[] = [];
   let formTitle = '';
   let activeFormGasUrl = formGasUrl;
@@ -38,7 +75,9 @@ export const FormRenderer: React.FC<FormRendererProps> = ({
         activeFormGasUrl = formObj.submitUrl;
       }
     }
-  } else {
+  }
+
+  if (!selectedFields || selectedFields.length === 0) {
     selectedFields = formFields;
   }
 
@@ -55,7 +94,7 @@ export const FormRenderer: React.FC<FormRendererProps> = ({
         title={formTitle || item.ctaLabel}
         buttonText={item.ctaLabel || formButtonText} 
         customFormGasUrl={activeFormGasUrl}
-        formId={formKey !== 'default' ? formKey : formId}
+        formId={resolvedFormKey !== 'default' ? resolvedFormKey : formId}
         theme={theme}
       />
     </div>
