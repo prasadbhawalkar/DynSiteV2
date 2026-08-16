@@ -1,11 +1,13 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { DynpageContentItem } from '../../types';
-import { applyTypographyOverrides } from '../../utils/typographyUtils';
+import { applyTypographyOverrides, parseCssAndTailwind } from '../../utils/typographyUtils';
+import { resolveThemeStyle } from '../../utils/themeResolver';
 
 interface TextRendererProps {
   item: DynpageContentItem;
   theme?: string;
+  settings?: Record<string, string>;
 }
 
 const renderFormattedText = (text: string) => {
@@ -100,12 +102,12 @@ const renderFormattedText = (text: string) => {
   return parts.length > 0 ? parts : text;
 };
 
-export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light' }) => {
+export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light', settings = {} }) => {
   const columns = item.content.split('||');
   const isMultiCol = columns.length > 1;
 
   const typeStr = (item.type || '').toString().toLowerCase().trim();
-  const isHeading = ['heading', 'h1', 'h2', 'h3', 'title'].includes(typeStr);
+  const isHeading = ['heading', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'title'].includes(typeStr);
 
   let textStyle = "text-lg leading-relaxed text-slate-700";
   if (isHeading) {
@@ -122,9 +124,11 @@ export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light
   }
 
   const rawStyle = (item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '').trim();
-  const styleColumns = rawStyle ? rawStyle.split('||').map(s => s.trim()) : [];
+  const resolvedStyle = resolveThemeStyle(rawStyle, settings, rawStyle);
+  const styleColumns = resolvedStyle ? resolvedStyle.split('||').map(s => s.trim()) : [];
 
-  const compiledTextStyle = applyTypographyOverrides(textStyle, styleColumns[0] || rawStyle);
+  const { tailwindClasses, inlineStyle } = parseCssAndTailwind(styleColumns[0] || resolvedStyle);
+  const compiledTextStyle = applyTypographyOverrides(textStyle, tailwindClasses);
   const wrapperClass = "w-full";
 
   const ctaUrl = item.ctaUrl || item.cta_url || (item as any)['cta url'];
@@ -151,17 +155,18 @@ export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light
           {columns.map((colStr, colIdx) => {
             const colStyleRaw = styleColumns.length > 0 
               ? (styleColumns[colIdx] !== undefined ? styleColumns[colIdx] : styleColumns[styleColumns.length - 1]) 
-              : rawStyle;
-            const compiledColStyle = applyTypographyOverrides(textStyle, colStyleRaw);
+              : resolvedStyle;
+            const parsedCol = parseCssAndTailwind(colStyleRaw);
+            const compiledColStyle = applyTypographyOverrides(textStyle, parsedCol.tailwindClasses);
             return (
-              <div key={`text-col-${item.id || 't'}-${colIdx}`} className={`${compiledColStyle} whitespace-pre-wrap max-w-none`}>
+              <div key={`text-col-${item.id || 't'}-${colIdx}`} className={`${compiledColStyle} whitespace-pre-wrap max-w-none`} style={parsedCol.inlineStyle}>
                 {renderFormattedText(colStr.trim())}
               </div>
             );
           })}
         </div>
       ) : isHeading ? (
-        <h2 className={`${compiledTextStyle} whitespace-pre-wrap max-w-none`}>
+        <h2 className={`${compiledTextStyle} whitespace-pre-wrap max-w-none`} style={inlineStyle}>
           {ctaUrl ? (
             <a 
               href={ctaUrl} 
@@ -176,7 +181,7 @@ export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light
           )}
         </h2>
       ) : (
-        <p className={`${compiledTextStyle} whitespace-pre-wrap max-w-none`}>
+        <p className={`${compiledTextStyle} whitespace-pre-wrap max-w-none`} style={inlineStyle}>
           {ctaUrl ? (
             <a 
               href={ctaUrl} 

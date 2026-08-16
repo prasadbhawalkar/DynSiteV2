@@ -16,6 +16,24 @@ export interface ThemeTokenEntry {
  * Supports token aliases (e.g., "hero_style_waves") as well as direct Tailwind classes
  * or mixed combinations (e.g. "hero_style_waves my-6 shadow-2xl").
  */
+function findThemeValue(token: string, themeMap: Record<string, string>): string | undefined {
+  if (themeMap[token]) return themeMap[token];
+  
+  const norm = token.toLowerCase().replace(/[^a-z0-9]/g, '');
+  for (const [key, val] of Object.entries(themeMap)) {
+    const normKey = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (
+      normKey === norm ||
+      normKey === `theme${norm}` ||
+      normKey === `sitetheme${norm}` ||
+      normKey.replace(/^theme|^sitetheme/, '') === norm
+    ) {
+      return val;
+    }
+  }
+  return undefined;
+}
+
 export function resolveThemeStyle(
   rawStyle: string | undefined | null,
   themeMap?: Record<string, string> | null,
@@ -23,10 +41,19 @@ export function resolveThemeStyle(
 ): string {
   if (!rawStyle) return fallback;
 
-  const trimmed = rawStyle.trim();
+  let trimmed = rawStyle.trim();
+  if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+    trimmed = trimmed.slice(1, -1).trim();
+  }
   if (!trimmed) return fallback;
 
-  // Split space-separated tokens/classes
+  if (themeMap && Object.keys(themeMap).length > 0) {
+    const directMatch = findThemeValue(trimmed, themeMap);
+    if (directMatch) {
+      return resolveThemeStyle(directMatch, themeMap, directMatch);
+    }
+  }
+
   const tokens = trimmed.split(/\s+/);
   const resolvedParts: string[] = [];
 
@@ -34,23 +61,10 @@ export function resolveThemeStyle(
     let matchedValue: string | undefined = undefined;
 
     if (themeMap && Object.keys(themeMap).length > 0) {
-      // 1. Direct match
-      if (themeMap[token]) {
-        matchedValue = themeMap[token];
-      } else {
-        // 2. Case-insensitive & normalized match
-        const lowerToken = token.toLowerCase().replace(/[^a-z0-9_]/g, '');
-        const foundKey = Object.keys(themeMap).find(
-          k => k.toLowerCase().replace(/[^a-z0-9_]/g, '') === lowerToken
-        );
-        if (foundKey) {
-          matchedValue = themeMap[foundKey];
-        }
-      }
+      matchedValue = findThemeValue(token, themeMap);
     }
 
     if (matchedValue) {
-      // Recursively expand nested token references if any
       resolvedParts.push(resolveThemeStyle(matchedValue, themeMap, matchedValue));
     } else {
       resolvedParts.push(token);

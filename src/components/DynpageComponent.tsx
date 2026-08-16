@@ -85,8 +85,8 @@ export const DynpageComponent: React.FC<Props> = ({
   }
 
   // Handle HEADING, PARAGRAPH, EYEBROW, SUB text variants
-  if (['heading', 'paragraph', 'eyebrow', 'sub', 'subtitle', 'title', 'text'].includes(lowerType)) {
-    return <TextRenderer item={item} theme={theme} />;
+  if (['heading', 'paragraph', 'eyebrow', 'sub', 'subtitle', 'title', 'text', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(lowerType)) {
+    return <TextRenderer item={item} theme={theme} settings={settings} />;
   }
 
   // Handle IMAGE & FRAME variants directly
@@ -116,7 +116,7 @@ export const DynpageComponent: React.FC<Props> = ({
       return <HeroRenderer item={item} theme={theme} settings={settings} onNavigate={onNavigate} />;
 
     case DynpageComponentType.TEXT:
-      return <TextRenderer item={item} theme={theme} />;
+      return <TextRenderer item={item} theme={theme} settings={settings} />;
 
     case DynpageComponentType.IMAGE:
       return <ImageRenderer item={item} theme={theme} settings={settings} />;

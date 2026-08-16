@@ -34,6 +34,50 @@ export const getOverrideTypographyClasses = (styleOverride: string | undefined) 
   return result;
 };
 
+export const parseCssAndTailwind = (styleStr: string | undefined) => {
+  const result = {
+    tailwindClasses: '',
+    inlineStyle: {} as Record<string, string>
+  };
+
+  if (!styleStr) return result;
+  const cleaned = cleanTailwindClassString(styleStr);
+  if (!cleaned) return result;
+
+  const tailwindTokens: string[] = [];
+  const segments = cleaned.split(';').map(s => s.trim()).filter(Boolean);
+
+  for (const segment of segments) {
+    const colonIdx = segment.indexOf(':');
+    if (colonIdx > 0 && !segment.includes('[') && !segment.includes(']')) {
+      const prop = segment.substring(0, colonIdx).trim();
+      const val = segment.substring(colonIdx + 1).trim();
+
+      if (prop && val && !prop.includes(' ') && /^[a-zA-Z-]+$/.test(prop)) {
+        const camelProp = prop.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+        result.inlineStyle[camelProp] = val;
+        continue;
+      }
+    }
+
+    const classes = segment.split(/\s+/).filter(Boolean);
+    for (const cls of classes) {
+      const cIdx = cls.indexOf(':');
+      if (cIdx > 0 && !cls.includes('[') && !cls.includes(']') && /^[a-zA-Z-]+$/.test(cls.substring(0, cIdx))) {
+        const prop = cls.substring(0, cIdx).trim();
+        const val = cls.substring(cIdx + 1).trim();
+        const camelProp = prop.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+        result.inlineStyle[camelProp] = val;
+      } else {
+        tailwindTokens.push(cls);
+      }
+    }
+  }
+
+  result.tailwindClasses = tailwindTokens.join(' ');
+  return result;
+};
+
 export const applyTypographyOverrides = (baseTextStyle: string, styleOverride?: string): string => {
   const cleanOverride = cleanTailwindClassString(styleOverride);
   if (!cleanOverride) return baseTextStyle;
