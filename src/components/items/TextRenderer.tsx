@@ -10,15 +10,35 @@ interface TextRendererProps {
   settings?: Record<string, string>;
 }
 
-const renderFormattedText = (text: string) => {
+const resolveColorStyle = (colorSpec: string): { style?: React.CSSProperties; className?: string } => {
+  let clean = colorSpec.replace(/^color:/i, '').replace(/^text-/i, '').trim();
+  if (clean.startsWith('[') && clean.endsWith(']')) {
+    clean = clean.slice(1, -1).trim();
+  }
+
+  if (/^[a-fA-F0-9]{3,8}$/.test(clean)) {
+    return { style: { color: `#${clean}` } };
+  }
+  if (clean.startsWith('#') || clean.startsWith('rgb') || clean.startsWith('hsl') || clean.startsWith('var(')) {
+    return { style: { color: clean } };
+  }
+
+  const TAILWIND_COLOR_HEX: Record<string, string> = {
+    'red-500': '#ef4444', 'red-600': '#dc2626', 'emerald-400': '#34d399', 'emerald-500': '#10b981',
+    'indigo-600': '#4f46e5', 'indigo-500': '#6366f1', 'amber-700': '#b45309', 'cyan-400': '#22d3ee',
+    'slate-900': '#0f172a', 'zinc-100': '#f4f4f5', 'black': '#000000', 'white': '#ffffff'
+  };
+  if (TAILWIND_COLOR_HEX[clean]) {
+    return { style: { color: TAILWIND_COLOR_HEX[clean] }, className: `text-${clean}` };
+  }
+
+  return { className: clean.startsWith('text-') ? clean : `text-${clean}` };
+};
+
+const renderFormattedText = (text: string): React.ReactNode => {
   if (!text) return null;
 
-  // Regex matching:
-  // 1. Inline bracket color syntax: {text-color-class: text content} or {color-class: text content}
-  // 2. Markdown color link: [label](color:text-indigo-600) or [label](text-indigo-600)
-  // 3. Standard markdown link: [label](url)
-  // 4. Raw URL
-  const pattern = /\{([a-zA-Z0-9_-]+):\s*([^}]+)\}|\[([^\]]+)\]\((color:[^\s\)]+|text-[^\s\)]+|https?:\/\/[^\s\)]+)\)|(https?:\/\/[^\s]+)/g;
+  const pattern = /<(em|span|strong|b|i|a|mark|u|code)\b([^>]*)>([\s\S]*?)<\/\1>|\{([a-zA-Z0-9_#-]+|text-\[[^\]]+\]|color:[^\}]+):\s*([^}]+)\}|\[([^\]]+)\]\((color:[^\s\)]+|text-[^\s\)]+|#?[a-fA-F0-9]{3,8}|https?:\/\/[^\s\)]+|\/[^\s\)]*)\)|(https?:\/\/[^\s]+)/gi;
 
   const parts: React.ReactNode[] = [];
   let lastIndex = 0;
@@ -34,27 +54,63 @@ const renderFormattedText = (text: string) => {
       );
     }
 
-    if (match[1] && match[2]) {
-      // {colorClass: text} format
-      const rawColorClass = match[1].trim();
-      const contentStr = match[2];
-      const colorClass = rawColorClass.startsWith('text-') ? rawColorClass : `text-${rawColorClass}`;
+    if (match[1] && match[3] !== undefined) {
+      const tagName = match[1].toLowerCase();
+      const attrStr = match[2] || '';
+      const innerContent = match[3];
+
+      const styleAttrMatch = attrStr.match(/style=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+      const hrefAttrMatch = attrStr.match(/href=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+
+      const rawInlineCss = styleAttrMatch ? (styleAttrMatch[1] || styleAttrMatch[2] || styleAttrMatch[3] || '') : '';
+      const hrefVal = hrefAttrMatch ? (hrefAttrMatch[1] || hrefAttrMatch[2] || hrefAttrMatch[3] || '') : undefined;
+
+      const { inlineStyle, tailwindClasses } = parseCssAndTailwind(rawInlineCss);
+
+      const Tag = tagName as any;
+      if (tagName === 'a' && hrefVal) {
+        parts.push(
+          <a
+            key={`html-tag-${partIdx++}-${match.index}`}
+            href={hrefVal}
+            target={hrefVal.startsWith('http') ? '_blank' : undefined}
+            rel={hrefVal.startsWith('http') ? 'noopener noreferrer' : undefined}
+            className={tailwindClasses || undefined}
+            style={Object.keys(inlineStyle).length > 0 ? inlineStyle : undefined}
+          >
+            {renderFormattedText(innerContent)}
+          </a>
+        );
+      } else {
+        parts.push(
+          <Tag
+            key={`html-tag-${partIdx++}-${match.index}`}
+            className={tailwindClasses || undefined}
+            style={Object.keys(inlineStyle).length > 0 ? inlineStyle : undefined}
+          >
+            {renderFormattedText(innerContent)}
+          </Tag>
+        );
+      }
+    } else if (match[4] && match[5]) {
+      const colorSpec = match[4].trim();
+      const contentStr = match[5];
+      const { style, className } = resolveColorStyle(colorSpec);
+
       parts.push(
-        <span key={`inline-color-${partIdx++}-${match.index}`} className={colorClass}>
-          {contentStr}
+        <span key={`bracket-color-${partIdx++}-${match.index}`} className={className} style={style}>
+          {renderFormattedText(contentStr)}
         </span>
       );
-    } else if (match[3] && match[4]) {
-      // [label](target) format
-      const label = match[3];
-      const target = match[4];
+    } else if (match[6] && match[7]) {
+      const label = match[6];
+      const target = match[7];
 
-      if (target.startsWith('color:') || target.startsWith('text-')) {
-        const colorClass = target.replace(/^color:/, '');
-        const finalColorClass = colorClass.startsWith('text-') ? colorClass : `text-${colorClass}`;
+      if (target.startsWith('color:') || target.startsWith('text-') || target.startsWith('#') || /^[a-fA-F0-9]{3,8}$/.test(target)) {
+        const { style, className } = resolveColorStyle(target);
         parts.push(
-          <span key={`md-color-${partIdx++}-${match.index}`} className={finalColorClass}>
-            {label}
+          <span key={`md-color-${partIdx++}-${match.index}`} className={className} style={style}>
+            {renderFormattedText(label)}
           </span>
         );
       } else {
@@ -67,13 +123,12 @@ const renderFormattedText = (text: string) => {
             rel={isExternal ? 'noopener noreferrer' : undefined}
             className="underline decoration-1 underline-offset-4 text-amber-700 hover:text-amber-900 dark:text-amber-400 dark:hover:text-amber-300 font-medium transition-colors"
           >
-            {label}
+            {renderFormattedText(label)}
           </a>
         );
       }
-    } else if (match[5]) {
-      // Raw URL match
-      const url = match[5];
+    } else if (match[8]) {
+      const url = match[8];
       const isExternal = url.startsWith('http');
       parts.push(
         <a
@@ -91,6 +146,10 @@ const renderFormattedText = (text: string) => {
     lastIndex = pattern.lastIndex;
   }
 
+  if (partIdx === 0) {
+    return text;
+  }
+
   if (lastIndex < text.length) {
     parts.push(
       <React.Fragment key={`txt-${partIdx++}-${lastIndex}`}>
@@ -99,11 +158,26 @@ const renderFormattedText = (text: string) => {
     );
   }
 
-  return parts.length > 0 ? parts : text;
+  return parts;
 };
 
 export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light', settings = {} }) => {
-  const columns = item.content.split('||');
+  let rawContent = (item.content || '').trim();
+  let outerTagStyle: Record<string, string> = {};
+
+  const outerMatch = rawContent.match(/^<([a-zA-Z0-9]+)\b([^>]*)>([\s\S]*)<\/\1>$/i);
+  if (outerMatch) {
+    const attrStr = outerMatch[2] || '';
+    rawContent = outerMatch[3];
+    const styleAttrMatch = attrStr.match(/style=(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    if (styleAttrMatch) {
+      const rawCss = styleAttrMatch[1] || styleAttrMatch[2] || styleAttrMatch[3] || '';
+      const parsedOuter = parseCssAndTailwind(rawCss);
+      outerTagStyle = parsedOuter.inlineStyle;
+    }
+  }
+
+  const columns = rawContent.split('||');
   const isMultiCol = columns.length > 1;
 
   const typeStr = (item.type || '').toString().toLowerCase().trim();
@@ -128,6 +202,7 @@ export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light
   const styleColumns = resolvedStyle ? resolvedStyle.split('||').map(s => s.trim()) : [];
 
   const { tailwindClasses, inlineStyle } = parseCssAndTailwind(styleColumns[0] || resolvedStyle);
+  const mergedInlineStyle = { ...inlineStyle, ...outerTagStyle };
   const compiledTextStyle = applyTypographyOverrides(textStyle, tailwindClasses);
   const wrapperClass = "w-full";
 
@@ -158,15 +233,16 @@ export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light
               : resolvedStyle;
             const parsedCol = parseCssAndTailwind(colStyleRaw);
             const compiledColStyle = applyTypographyOverrides(textStyle, parsedCol.tailwindClasses);
+            const colMergedStyle = { ...parsedCol.inlineStyle, ...outerTagStyle };
             return (
-              <div key={`text-col-${item.id || 't'}-${colIdx}`} className={`${compiledColStyle} whitespace-pre-wrap max-w-none`} style={parsedCol.inlineStyle}>
+              <div key={`text-col-${item.id || 't'}-${colIdx}`} className={`${compiledColStyle} whitespace-pre-wrap max-w-none`} style={colMergedStyle}>
                 {renderFormattedText(colStr.trim())}
               </div>
             );
           })}
         </div>
       ) : isHeading ? (
-        <h2 className={`${compiledTextStyle} whitespace-pre-wrap max-w-none`} style={inlineStyle}>
+        <h2 className={`${compiledTextStyle} whitespace-pre-wrap max-w-none`} style={mergedInlineStyle}>
           {ctaUrl ? (
             <a 
               href={ctaUrl} 
@@ -174,14 +250,14 @@ export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light
               rel={ctaUrl.startsWith('http') ? "noopener noreferrer" : undefined}
               className="hover:underline transition-all"
             >
-              {renderFormattedText(item.content)}
+              {renderFormattedText(rawContent)}
             </a>
           ) : (
-            renderFormattedText(item.content)
+            renderFormattedText(rawContent)
           )}
         </h2>
       ) : (
-        <p className={`${compiledTextStyle} whitespace-pre-wrap max-w-none`} style={inlineStyle}>
+        <p className={`${compiledTextStyle} whitespace-pre-wrap max-w-none`} style={mergedInlineStyle}>
           {ctaUrl ? (
             <a 
               href={ctaUrl} 
@@ -189,10 +265,10 @@ export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light
               rel={ctaUrl.startsWith('http') ? "noopener noreferrer" : undefined}
               className="hover:underline transition-all"
             >
-              {renderFormattedText(item.content)}
+              {renderFormattedText(rawContent)}
             </a>
           ) : (
-            renderFormattedText(item.content)
+            renderFormattedText(rawContent)
           )}
         </p>
       )}

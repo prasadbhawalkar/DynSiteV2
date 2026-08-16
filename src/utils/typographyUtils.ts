@@ -41,36 +41,88 @@ export const parseCssAndTailwind = (styleStr: string | undefined) => {
   };
 
   if (!styleStr) return result;
-  const cleaned = cleanTailwindClassString(styleStr);
-  if (!cleaned) return result;
 
+  let raw = styleStr.trim();
+  if ((raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith("'") && raw.endsWith("'"))) {
+    raw = raw.slice(1, -1).trim();
+  }
+  if (!raw) return result;
+
+  const TAILWIND_VARIANTS = new Set(['sm', 'md', 'lg', 'xl', '2xl', 'hover', 'focus', 'active', 'group-hover', 'dark', 'light']);
   const tailwindTokens: string[] = [];
-  const segments = cleaned.split(';').map(s => s.trim()).filter(Boolean);
+
+  const segments = raw.split(';').map(s => s.trim()).filter(Boolean);
 
   for (const segment of segments) {
     const colonIdx = segment.indexOf(':');
-    if (colonIdx > 0 && !segment.includes('[') && !segment.includes(']')) {
-      const prop = segment.substring(0, colonIdx).trim();
-      const val = segment.substring(colonIdx + 1).trim();
 
-      if (prop && val && !prop.includes(' ') && /^[a-zA-Z-]+$/.test(prop)) {
-        const camelProp = prop.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
-        result.inlineStyle[camelProp] = val;
+    // Check if segment is a direct CSS property declaration like "color: #FCFBFB" or "font: 400 clamp(...)"
+    if (colonIdx > 0 && !segment.startsWith('text-[') && !segment.startsWith('bg-[')) {
+      const possibleProp = segment.substring(0, colonIdx).trim();
+      const possibleVal = segment.substring(colonIdx + 1).trim();
+
+      if (possibleProp && possibleVal && /^[a-zA-Z-]+$/.test(possibleProp) && !TAILWIND_VARIANTS.has(possibleProp.toLowerCase())) {
+        const camelProp = possibleProp.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+        result.inlineStyle[camelProp] = possibleVal;
         continue;
       }
     }
 
-    const classes = segment.split(/\s+/).filter(Boolean);
-    for (const cls of classes) {
-      const cIdx = cls.indexOf(':');
-      if (cIdx > 0 && !cls.includes('[') && !cls.includes(']') && /^[a-zA-Z-]+$/.test(cls.substring(0, cIdx))) {
-        const prop = cls.substring(0, cIdx).trim();
-        const val = cls.substring(cIdx + 1).trim();
+    // Split space-separated tokens
+    const tokens = segment.split(/\s+/).filter(Boolean);
+    for (const token of tokens) {
+      // 1. Check arbitrary Tailwind bracket syntax e.g. text-[#FCFBFB], text-[clamp(...)], bg-[#123], leading-[1.12], tracking-[-.015em]
+      const arbMatch = token.match(/^(text|bg|font|leading|tracking|opacity|m|p|my|mx|py|px|w|h|max-w|min-h|min-w|border)-\[([^\]]+)\]$/);
+      if (arbMatch) {
+        const [, prefix, val] = arbMatch;
+        const cleanVal = val.replace(/_/g, ' ');
+
+        if (prefix === 'text') {
+          if (cleanVal.startsWith('#') || cleanVal.startsWith('rgb') || cleanVal.startsWith('hsl') || cleanVal.startsWith('var(')) {
+            result.inlineStyle.color = cleanVal;
+          } else {
+            result.inlineStyle.fontSize = cleanVal;
+          }
+        } else if (prefix === 'bg') {
+          result.inlineStyle.backgroundColor = cleanVal;
+        } else if (prefix === 'font') {
+          result.inlineStyle.fontFamily = cleanVal;
+        } else if (prefix === 'leading') {
+          result.inlineStyle.lineHeight = cleanVal;
+        } else if (prefix === 'tracking') {
+          result.inlineStyle.letterSpacing = cleanVal;
+        } else if (prefix === 'opacity') {
+          result.inlineStyle.opacity = cleanVal;
+        } else if (prefix === 'm') {
+          result.inlineStyle.margin = cleanVal;
+        } else if (prefix === 'p') {
+          result.inlineStyle.padding = cleanVal;
+        } else if (prefix === 'w') {
+          result.inlineStyle.width = cleanVal;
+        } else if (prefix === 'h') {
+          result.inlineStyle.height = cleanVal;
+        } else if (prefix === 'max-w') {
+          result.inlineStyle.maxWidth = cleanVal;
+        } else {
+          tailwindTokens.push(token);
+        }
+        continue;
+      }
+
+      // 2. Check key:val style syntax like color:#FCFBFB or letter-spacing:-.015em
+      const keyValMatch = token.match(/^([a-zA-Z-]+):(#?[a-fA-F0-9]{3,8}|rgba?\(.+\)|hsla?\(.+\)|[^\s]+)$/);
+      if (keyValMatch && !TAILWIND_VARIANTS.has(keyValMatch[1].toLowerCase())) {
+        const prop = keyValMatch[1];
+        let val = keyValMatch[2];
+        if (prop === 'color' && !val.startsWith('#') && !val.startsWith('rgb') && !val.startsWith('hsl') && /^[a-fA-F0-9]{3,8}$/.test(val)) {
+          val = `#${val}`;
+        }
         const camelProp = prop.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
         result.inlineStyle[camelProp] = val;
-      } else {
-        tailwindTokens.push(cls);
+        continue;
       }
+
+      tailwindTokens.push(token);
     }
   }
 
