@@ -55,13 +55,8 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               | { type: 'slider'; items: any[] }
               | { type: 'item'; item: any };
 
-            const isHomePage = currentPage.toLowerCase() === 'home' || (pageData.sheetName && pageData.sheetName.toLowerCase() === 'home');
             const now = new Date().getTime();
             const validItems = pageData.content.filter((item, idx) => {
-              const rowNum = (item as any)._spreadsheetRow || (item as any).rowIndex || (item as any).row_index || (item as any).rowNumber || (idx + 2);
-              if (isHomePage && rowNum >= 2 && rowNum <= 8) {
-                return false;
-              }
               const isFromValid = !isValidDate(item.validFrom) || new Date(item.validFrom!).getTime() <= now;
               const isToValid = !isValidDate(item.validTo) || new Date(item.validTo!).getTime() >= now;
               return isFromValid && isToValid;

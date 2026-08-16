@@ -241,7 +241,10 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
     if (colIndices.styleOverride === -1) colIndices.styleOverride = 9;
 
     const content: any[] = [];
-    for (let i = headerRowIndex + 1; i < data.length; i++) {
+    const isHeaderRow = headers.includes("type") || headers.includes("content") || (headerRow[0] && headerRow[0].toString().trim().toLowerCase() === "type");
+    const startIndex = isHeaderRow ? headerRowIndex + 1 : headerRowIndex;
+
+    for (let i = startIndex; i < data.length; i++) {
       const row = data[i];
       if (!row || !row[colIndices.type]) continue;
 
@@ -327,7 +330,13 @@ const getFirestoreDb = async () => {
   if (firestoreInstance) return firestoreInstance;
 
   const { initializeApp, getApps, getApp } = await import("firebase/app");
-  const { initializeFirestore } = await import("firebase/firestore");
+  const { initializeFirestore, getFirestore, setLogLevel } = await import("firebase/firestore");
+
+  try {
+    setLogLevel('error');
+  } catch (_) {
+    // Ignore
+  }
 
   const config = getFirebaseConfig();
 
@@ -354,14 +363,22 @@ const getFirestoreDb = async () => {
   }
   
   const firestoreSettings = {
-    experimentalForceLongPolling: true,
+    experimentalAutoDetectLongPolling: true,
   };
 
   const dbId = config.firestoreDatabaseId;
-  if (dbId && dbId !== "default" && dbId !== "(default)") {
-    firestoreInstance = initializeFirestore(app, firestoreSettings, dbId);
-  } else {
-    firestoreInstance = initializeFirestore(app, firestoreSettings);
+  try {
+    if (dbId && dbId !== "default" && dbId !== "(default)") {
+      firestoreInstance = initializeFirestore(app, firestoreSettings, dbId);
+    } else {
+      firestoreInstance = initializeFirestore(app, firestoreSettings);
+    }
+  } catch (_) {
+    if (dbId && dbId !== "default" && dbId !== "(default)") {
+      firestoreInstance = getFirestore(app, dbId);
+    } else {
+      firestoreInstance = getFirestore(app);
+    }
   }
 
   return firestoreInstance;
