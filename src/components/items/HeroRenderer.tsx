@@ -10,19 +10,132 @@ interface HeroRendererProps {
   onNavigate?: (page: string) => void;
 }
 
+/**
+ * Looks up custom token values from settings matching any of the candidate key names.
+ */
+function getThemeTokenValue(keys: string[], settings?: Record<string, string> | null): string | undefined {
+  if (!settings || Object.keys(settings).length === 0) return undefined;
+  
+  for (const candidateKey of keys) {
+    const normCandidate = candidateKey.toLowerCase().replace(/[^a-z0-9]/g, '');
+    for (const [sKey, sVal] of Object.entries(settings)) {
+      if (!sVal || !sVal.toString().trim()) continue;
+      const normSKey = sKey.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (
+        normSKey === normCandidate ||
+        normSKey === `theme${normCandidate}` ||
+        normSKey.replace(/^theme|^sitetheme/, '') === normCandidate
+      ) {
+        return sVal.toString().trim();
+      }
+    }
+  }
+  return undefined;
+}
+
 export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNavigate }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const rawStyle = item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '';
+  const itemType = (item.type || '').toString().toLowerCase().trim();
 
+  // 1. Handle standalone hero_title row
+  if (itemType === 'hero_title') {
+    const explicitTitleStyle = (item as any).titleStyle || (item as any).title_style || (item as any).headlineStyle || (item as any).headline_style;
+    const headlineToken = explicitTitleStyle || rawStyle || getThemeTokenValue(['hero_headline', 'hero_title', 'hero_heading', 'hero_h1'], settings);
+    const headlineClass = headlineToken
+      ? resolveThemeStyle(headlineToken, settings, headlineToken)
+      : "text-4xl md:text-6xl font-black tracking-tight leading-tight text-center my-4";
+    return <h1 className={headlineClass}>{item.content}</h1>;
+  }
+
+  // 2. Handle standalone hero_subtitle row
+  if (itemType === 'hero_subtitle') {
+    const explicitSubtitleStyle = (item as any).subtitleStyle || (item as any).subtitle_style || (item as any).descriptionStyle || (item as any).description_style;
+    const subtitleToken = explicitSubtitleStyle || rawStyle || getThemeTokenValue(['hero_subtitle', 'hero_description', 'hero_subheading', 'hero_sub'], settings);
+    const subtitleClass = subtitleToken
+      ? resolveThemeStyle(subtitleToken, settings, subtitleToken)
+      : "text-lg md:text-xl opacity-90 max-w-2xl mx-auto leading-relaxed text-center my-3";
+    return <p className={subtitleClass}>{item.content}</p>;
+  }
+
+  // 3. Handle standalone hero_button / hero_cta row
+  if (itemType === 'hero_button' || itemType === 'hero_cta') {
+    const explicitCtaStyle = (item as any).ctaStyle || (item as any).cta_style || (item as any).buttonStyle || (item as any).button_style;
+    const ctaToken = explicitCtaStyle || rawStyle || getThemeTokenValue(['hero_cta', 'hero_button', 'hero_cta_button', 'hero_ctabutton'], settings);
+    const defaultCtaStyle = "inline-flex items-center gap-2 px-8 py-3.5 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer";
+    const ctaClass = ctaToken
+      ? resolveThemeStyle(ctaToken, settings, ctaToken)
+      : defaultCtaStyle;
+
+    const ctaUrl = item.ctaUrl || item.content || '#';
+    const label = item.ctaLabel || (item.content && item.ctaUrl ? item.content : 'Get Started');
+
+    const handleCtaClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+      if (ctaUrl.startsWith('/') && onNavigate) {
+        e.preventDefault();
+        onNavigate(ctaUrl);
+      }
+    };
+
+    return (
+      <div className="pt-4 text-center">
+        <a href={ctaUrl} onClick={handleCtaClick} className={ctaClass}>
+          {label}
+        </a>
+      </div>
+    );
+  }
+
+  // 4. Default combined 'hero' row logic
   const title = item.content || '';
-  const subtitle = item.ctaLabel || (item as any).description || '';
   const ctaUrl = item.ctaUrl || '';
+
+  // Parse ctaLabel for subtitle and button text separation using '||' or '|'
+  const rawCtaLabel = item.ctaLabel || '';
+  let parsedSubtitle = (item as any).description || '';
+  let parsedCtaLabel = '';
+
+  if (rawCtaLabel.includes('||')) {
+    const parts = rawCtaLabel.split('||');
+    if (!parsedSubtitle) parsedSubtitle = parts[0].trim();
+    parsedCtaLabel = parts[1]?.trim() || '';
+  } else if (rawCtaLabel.includes('|')) {
+    const parts = rawCtaLabel.split('|');
+    if (!parsedSubtitle) parsedSubtitle = parts[0].trim();
+    parsedCtaLabel = parts[1]?.trim() || '';
+  } else {
+    if (!parsedSubtitle && !ctaUrl) parsedSubtitle = rawCtaLabel;
+    if (ctaUrl) parsedCtaLabel = rawCtaLabel;
+  }
+
+  const subtitle = parsedSubtitle;
+  const ctaLabel = parsedCtaLabel || 'Get Started';
 
   const defaultHeroStyle = "relative py-20 px-6 text-center rounded-3xl bg-slate-900 text-white shadow-2xl overflow-hidden my-8";
   
   // Resolve class names against the _Theme / settings tokens
   const heroClass = resolveThemeStyle(rawStyle, settings, defaultHeroStyle);
+
+  // Sub-part style resolutions from _Theme tokens or item properties
+  const explicitTitleStyle = (item as any).titleStyle || (item as any).title_style || (item as any).headlineStyle || (item as any).headline_style;
+  const headlineToken = explicitTitleStyle || getThemeTokenValue(['hero_headline', 'hero_title', 'hero_heading', 'hero_h1'], settings);
+  const headlineClass = headlineToken
+    ? resolveThemeStyle(headlineToken, settings, headlineToken)
+    : "text-4xl md:text-6xl font-black tracking-tight leading-tight";
+
+  const explicitSubtitleStyle = (item as any).subtitleStyle || (item as any).subtitle_style || (item as any).descriptionStyle || (item as any).description_style;
+  const subtitleToken = explicitSubtitleStyle || getThemeTokenValue(['hero_subtitle', 'hero_description', 'hero_subheading', 'hero_sub'], settings);
+  const subtitleClass = subtitleToken
+    ? resolveThemeStyle(subtitleToken, settings, subtitleToken)
+    : "text-lg md:text-xl opacity-90 max-w-2xl mx-auto leading-relaxed";
+
+  const explicitCtaStyle = (item as any).ctaStyle || (item as any).cta_style || (item as any).buttonStyle || (item as any).button_style;
+  const ctaToken = explicitCtaStyle || getThemeTokenValue(['hero_cta', 'hero_button', 'hero_cta_button', 'hero_ctabutton'], settings);
+  const defaultCtaStyle = "inline-flex items-center gap-2 px-8 py-3.5 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer";
+  const ctaClass = ctaToken
+    ? resolveThemeStyle(ctaToken, settings, ctaToken)
+    : defaultCtaStyle;
 
   const isWaves = heroClass.includes('canvas-waves') || rawStyle.includes('waves');
   const isParticles = heroClass.includes('canvas-particles') || rawStyle.includes('particles');
@@ -158,13 +271,13 @@ export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNa
         className="max-w-4xl mx-auto space-y-6 relative z-10"
       >
         {title && (
-          <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-tight">
+          <h1 className={headlineClass}>
             {title}
           </h1>
         )}
 
         {subtitle && (
-          <p className="text-lg md:text-xl opacity-90 max-w-2xl mx-auto leading-relaxed">
+          <p className={subtitleClass}>
             {subtitle}
           </p>
         )}
@@ -174,9 +287,9 @@ export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNa
             <a
               href={ctaUrl}
               onClick={handleCtaClick}
-              className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+              className={ctaClass}
             >
-              {item.ctaLabel || 'Get Started'}
+              {ctaLabel}
             </a>
           </div>
         )}

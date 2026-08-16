@@ -23,10 +23,13 @@ const resolveColorStyle = (colorSpec: string): { style?: React.CSSProperties; cl
     return { style: { color: clean } };
   }
 
-  const TAILWIND_COLOR_HEX: Record<string, string> = {
+const TAILWIND_COLOR_HEX: Record<string, string> = {
     'red-500': '#ef4444', 'red-600': '#dc2626', 'emerald-400': '#34d399', 'emerald-500': '#10b981',
-    'indigo-600': '#4f46e5', 'indigo-500': '#6366f1', 'amber-700': '#b45309', 'cyan-400': '#22d3ee',
-    'slate-900': '#0f172a', 'zinc-100': '#f4f4f5', 'black': '#000000', 'white': '#ffffff'
+    'indigo-600': '#4f46e5', 'indigo-500': '#6366f1', 'amber-500': '#f59e0b', 'amber-600': '#d97706', 'amber-700': '#b45309',
+    'cyan-400': '#22d3ee', 'cyan-500': '#06b6d4', 'blue-500': '#3b82f6', 'blue-600': '#2563eb',
+    'purple-500': '#a855f7', 'purple-600': '#9333ea', 'rose-500': '#f43f5e', 'rose-600': '#e11d48',
+    'slate-900': '#0f172a', 'slate-800': '#1e293b', 'slate-700': '#334155', 'zinc-100': '#f4f4f5',
+    'black': '#000000', 'white': '#ffffff'
   };
   if (TAILWIND_COLOR_HEX[clean]) {
     return { style: { color: TAILWIND_COLOR_HEX[clean] }, className: `text-${clean}` };
@@ -38,7 +41,7 @@ const resolveColorStyle = (colorSpec: string): { style?: React.CSSProperties; cl
 const renderFormattedText = (text: string): React.ReactNode => {
   if (!text) return null;
 
-  const pattern = /<(em|span|strong|b|i|a|mark|u|code)\b([^>]*)>([\s\S]*?)<\/\1>|\{([a-zA-Z0-9_#-]+|text-\[[^\]]+\]|color:[^\}]+):\s*([^}]+)\}|\[([^\]]+)\]\((color:[^\s\)]+|text-[^\s\)]+|#?[a-fA-F0-9]{3,8}|https?:\/\/[^\s\)]+|\/[^\s\)]*)\)|(https?:\/\/[^\s]+)/gi;
+  const pattern = /<(em|span|strong|b|i|a|mark|u|code)\b([^>]*)>([\s\S]*?)<\/\1>|\{([a-zA-Z0-9_#-]+|text-\[[^\]]+\]|color:[^\}]+):\s*([^}]+)\}|\[([^\]]+)\]\(\s*(color:[^\s\)]+|text-[^\s\)]+|#?[a-fA-F0-9]{3,8}|https?:\/\/[^\s\)]+|\/[^\s\)]*)\s*\)|(https?:\/\/[^\s]+)/gi;
 
   const parts: React.ReactNode[] = [];
   let lastIndex = 0;

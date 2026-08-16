@@ -158,16 +158,14 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
 
             flushBuffers(getTargetContainer());
 
-            let nodeSeq = 0;
-            const renderNode = (node: RenderNode, parentInContainer = false, pathPrefix = 'root'): React.ReactNode => {
-              const seq = nodeSeq++;
-              const nodeId = (node as any).id || (node.type === 'item' ? (node.item?.id || '') : '');
-              const uniqueKey = `${currentPage}-${pathPrefix}-${node.type}-${nodeId || 'n'}-${seq}`;
+            const renderNode = (node: RenderNode, parentInContainer = false, pathPrefix = 'r', index = 0): React.ReactNode => {
+              const nodePath = `${pathPrefix}_${index}_${node.type}`;
+              const uniqueKey = `cr_${currentPage.replace(/[^a-zA-Z0-9]/g, '_')}_${nodePath}`;
 
               if (node.type === 'section') {
                 return (
                   <section key={uniqueKey} className={node.style || 'w-full'}>
-                    {node.children.map((child, cIdx) => renderNode(child, true, `${uniqueKey}-c${cIdx}`))}
+                    {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx))}
                   </section>
                 );
               }
@@ -175,7 +173,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               if (node.type === 'group') {
                 return (
                   <div key={uniqueKey} className={node.style || 'w-full'}>
-                    {node.children.map((child, cIdx) => renderNode(child, true, `${uniqueKey}-c${cIdx}`))}
+                    {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx))}
                   </div>
                 );
               }
@@ -216,7 +214,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               );
             };
 
-            return rootNodes.map((node, rIdx) => renderNode(node, false, `r${rIdx}`));
+            return rootNodes.map((node, rIdx) => renderNode(node, false, 'r', rIdx));
           })()
         )}
 

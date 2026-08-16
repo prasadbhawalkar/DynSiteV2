@@ -111,6 +111,10 @@ export const DynpageComponent: React.FC<Props> = ({
     if (matched) componentType = matched;
   }
 
+  if (['hero', 'hero_title', 'hero_subtitle', 'hero_button', 'hero_cta'].includes(lowerType)) {
+    return <HeroRenderer item={item} theme={theme} settings={settings} onNavigate={onNavigate} />;
+  }
+
   switch (componentType) {
     case DynpageComponentType.HERO:
       return <HeroRenderer item={item} theme={theme} settings={settings} onNavigate={onNavigate} />;
