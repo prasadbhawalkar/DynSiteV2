@@ -33,9 +33,9 @@ export const DynsiteSlider: React.FC<DynsiteSliderProps> = ({
   const [activeHotspot, setActiveHotspot] = useState<number | null>(null);
 
   // Expand items if any item contains multiple comma/pipe separated image URLs
-  const slides: DynpageContentItem[] = [];
+  const slides: (DynpageContentItem & { slideUniqueKey: string })[] = [];
   if (items && items.length > 0) {
-    items.forEach((item) => {
+    items.forEach((item, itemIdx) => {
       const rawImg = item.imageUrl || (item.ctaUrl && item.ctaUrl.startsWith('http') ? item.ctaUrl : '');
       if (rawImg && (rawImg.includes(',') || (rawImg.includes('|') && !rawImg.includes('x:')))) {
         const urls = rawImg.split(/[,|]/).map(u => u.trim()).filter(u => u.startsWith('http') || u.startsWith('/') || u.startsWith('data:'));
@@ -43,15 +43,24 @@ export const DynsiteSlider: React.FC<DynsiteSliderProps> = ({
           urls.forEach((url, uIdx) => {
             slides.push({
               ...item,
-              id: `${item.id || 'slide'}-sub-${uIdx}`,
+              id: item.id ? `${item.id}-sub-${uIdx}` : `item-${itemIdx}-sub-${uIdx}`,
+              slideUniqueKey: `slide-${itemIdx}-${uIdx}`,
               imageUrl: url,
             });
           });
         } else {
-          slides.push(item);
+          slides.push({
+            ...item,
+            id: item.id || `item-${itemIdx}`,
+            slideUniqueKey: `slide-${itemIdx}-0`,
+          });
         }
       } else {
-        slides.push(item);
+        slides.push({
+          ...item,
+          id: item.id || `item-${itemIdx}`,
+          slideUniqueKey: `slide-${itemIdx}-0`,
+        });
       }
     });
   }
@@ -174,7 +183,7 @@ export const DynsiteSlider: React.FC<DynsiteSliderProps> = ({
       >
         <AnimatePresence mode="wait">
           <motion.div
-            key={`slide-${currentItem?.id || currentIndex}-${imgUrl || ''}`}
+            key={`slide-idx-${currentIndex}-${currentItem?.slideUniqueKey || currentItem?.id || currentIndex}`}
             initial={{ opacity: 0, scale: 1.03 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.98 }}
@@ -202,7 +211,7 @@ export const DynsiteSlider: React.FC<DynsiteSliderProps> = ({
                 <div className="flex flex-wrap gap-2 mb-3">
                   {tags.map((tag, tIdx) => (
                     <span 
-                      key={`slider-tag-${currentItem?.id || currentIndex}-${tIdx}-${tag}`}
+                      key={`slider-tag-${currentIndex}-${tIdx}-${tag}`}
                       className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-indigo-300 bg-indigo-950/80 border border-indigo-800/60 rounded-lg backdrop-blur-md"
                     >
                       {tag}
@@ -322,7 +331,7 @@ export const DynsiteSlider: React.FC<DynsiteSliderProps> = ({
           <div className="flex items-center gap-1.5">
             {slides.map((slideItem, idx) => (
               <button
-                key={`slider-dot-${slideItem.id || idx}-${idx}`}
+                key={`slider-dot-${slideItem.slideUniqueKey || slideItem.id || idx}`}
                 onClick={() => {
                   setCurrentIndex(idx);
                   setActiveHotspot(null);

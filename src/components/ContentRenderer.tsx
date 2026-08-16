@@ -4,6 +4,7 @@ import { DynpageComponent } from './DynpageComponent';
 import { DynsiteCarousel } from './DynsiteCarousel';
 import { DynsiteSlider } from './DynsiteSlider';
 import { DynsitePayments } from './DynsitePayments';
+import { CanvasAnimationBg } from './CanvasAnimationBg';
 import { DebugInspector } from './debug/DebugInspector';
 import { isValidDate } from '../utils/themeUtils';
 import { cleanTailwindClassString } from '../utils/typographyUtils';
@@ -51,9 +52,9 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
             type RenderNode = 
               | { type: 'section'; style: string; children: RenderNode[]; id?: string }
               | { type: 'group'; style: string; children: RenderNode[]; id?: string }
-              | { type: 'carousel'; items: any[] }
-              | { type: 'slider'; items: any[] }
-              | { type: 'item'; item: any };
+              | { type: 'carousel'; items: any[]; id?: string }
+              | { type: 'slider'; items: any[]; id?: string }
+              | { type: 'item'; item: any; id?: string };
 
             const now = new Date().getTime();
             const validItems = pageData.content.filter((item, idx) => {
@@ -70,11 +71,19 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
 
             const flushBuffers = (targetArray: RenderNode[]) => {
               if (activeCarousel.length > 0) {
-                targetArray.push({ type: 'carousel', items: [...activeCarousel] });
+                targetArray.push({
+                  type: 'carousel',
+                  items: [...activeCarousel],
+                  id: `car-${targetArray.length}-${activeCarousel[0]?.id || 'c'}`
+                });
                 activeCarousel = [];
               }
               if (activeSlider.length > 0) {
-                targetArray.push({ type: 'slider', items: [...activeSlider] });
+                targetArray.push({
+                  type: 'slider',
+                  items: [...activeSlider],
+                  id: `sld-${targetArray.length}-${activeSlider[0]?.id || 's'}`
+                });
                 activeSlider = [];
               }
             };
@@ -148,27 +157,46 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               }
 
               flushBuffers(getTargetContainer());
-              getTargetContainer().push({ type: 'item', item });
+              getTargetContainer().push({ type: 'item', item, id: item.id || `item-${idx}` });
             });
 
             flushBuffers(getTargetContainer());
 
             const renderNode = (node: RenderNode, parentInContainer = false, pathPrefix = 'r', index = 0): React.ReactNode => {
               const nodePath = `${pathPrefix}_${index}_${node.type}`;
-              const uniqueKey = `cr_${currentPage.replace(/[^a-zA-Z0-9]/g, '_')}_${nodePath}`;
+              const itemId = node.type === 'item' && node.item?.id ? node.item.id : (node.id || '');
+              const uniqueKey = `cr_${currentPage.replace(/[^a-zA-Z0-9]/g, '_')}_${nodePath}${itemId ? `_${itemId}` : ''}`;
 
               if (node.type === 'section') {
+                const sectionStyle = node.style || 'w-full';
+                const rawStyle = (node as any).rawStyle || '';
+                const combined = `${sectionStyle} ${rawStyle}`.toLowerCase();
+                const needsRelative = combined.includes('canvas-') || combined.includes('wave') || combined.includes('particle') || combined.includes('grid');
+                const finalSectionStyle = needsRelative && !sectionStyle.includes('relative') ? `relative overflow-hidden ${sectionStyle}` : sectionStyle;
+
                 return (
-                  <section key={uniqueKey} className={node.style || 'w-full'}>
-                    {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx))}
+                  <section key={uniqueKey} className={finalSectionStyle}>
+                    <CanvasAnimationBg styleClass={node.style} rawStyle={rawStyle} />
+                    <div className={needsRelative ? "relative z-10 w-full" : "w-full"}>
+                      {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx))}
+                    </div>
                   </section>
                 );
               }
 
               if (node.type === 'group') {
+                const groupStyle = node.style || 'w-full';
+                const rawStyle = (node as any).rawStyle || '';
+                const combined = `${groupStyle} ${rawStyle}`.toLowerCase();
+                const needsRelative = combined.includes('canvas-') || combined.includes('wave') || combined.includes('particle') || combined.includes('grid');
+                const finalGroupStyle = needsRelative && !groupStyle.includes('relative') ? `relative overflow-hidden ${groupStyle}` : groupStyle;
+
                 return (
-                  <div key={uniqueKey} className={node.style || 'w-full'}>
-                    {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx))}
+                  <div key={uniqueKey} className={finalGroupStyle}>
+                    <CanvasAnimationBg styleClass={node.style} rawStyle={rawStyle} />
+                    <div className={needsRelative ? "relative z-10 w-full" : "w-full"}>
+                      {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx))}
+                    </div>
                   </div>
                 );
               }
