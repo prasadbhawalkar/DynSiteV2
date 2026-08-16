@@ -64,6 +64,7 @@ export const FormRenderer: React.FC<FormRendererProps> = ({
   let selectedFields: (string | DynsiteFormField)[] = [];
   let formTitle = '';
   let activeFormGasUrl = formGasUrl;
+  let formContainerStyle = item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '';
 
   if (formObj) {
     if (Array.isArray(formObj)) {
@@ -73,6 +74,9 @@ export const FormRenderer: React.FC<FormRendererProps> = ({
       formTitle = formObj.title || '';
       if (formObj.submitUrl) {
         activeFormGasUrl = formObj.submitUrl;
+      }
+      if (formObj.style) {
+        formContainerStyle = `${formObj.style} ${formContainerStyle}`.trim();
       }
     }
   }
@@ -96,6 +100,7 @@ export const FormRenderer: React.FC<FormRendererProps> = ({
         customFormGasUrl={activeFormGasUrl}
         formId={resolvedFormKey !== 'default' ? resolvedFormKey : formId}
         theme={theme}
+        containerStyle={formContainerStyle}
       />
     </div>
   );

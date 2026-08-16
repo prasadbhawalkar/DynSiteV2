@@ -79,10 +79,12 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
             const field: any = { label: valueStr || keyStr };
             const typeIdx = headers.indexOf('type');
             const optionsIdx = headers.indexOf('options');
+            const styleIdx = headers.find(h => h === 'style' || h === 'style_override' || h === 'style override') ? headers.findIndex(h => h === 'style' || h === 'style_override' || h === 'style override') : -1;
             const validFromIdx = headers.indexOf('valid_from') !== -1 ? headers.indexOf('valid_from') : headers.indexOf('valid from');
             const validToIdx = headers.indexOf('valid_to') !== -1 ? headers.indexOf('valid_to') : headers.indexOf('valid to');
 
             if (typeIdx !== -1 && data[i][typeIdx]) field.type = data[i][typeIdx].toString().trim();
+            if (styleIdx !== -1 && data[i][styleIdx]) field.style = data[i][styleIdx].toString().trim();
             if (optionsIdx !== -1 && data[i][optionsIdx]) {
               field.options = data[i][optionsIdx].toString().split(',').map((o: any) => o.trim());
             }

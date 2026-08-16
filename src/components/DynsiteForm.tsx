@@ -13,6 +13,7 @@ interface Props {
   formId?: string;
   theme?: string;
   title?: string;
+  containerStyle?: string;
 }
 
 const isValidDate = (dateStr: string | null | undefined) => {
@@ -21,7 +22,7 @@ const isValidDate = (dateStr: string | null | undefined) => {
   return !isNaN(d.getTime()) && d.getTime() > 0;
 };
 
-export const DynsiteForm: React.FC<Props> = ({ fields, buttonText, customFormGasUrl, formId, theme = 'light', title }) => {
+export const DynsiteForm: React.FC<Props> = ({ fields, buttonText, customFormGasUrl, formId, theme = 'light', title, containerStyle = '' }) => {
   const [formData, setFormData] = useState<Record<string, string>>({});
   const [honeypot, setHoneypot] = useState('');
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
@@ -88,7 +89,7 @@ export const DynsiteForm: React.FC<Props> = ({ fields, buttonText, customFormGas
   }
 
   return (
-    <form onSubmit={handleSubmit} className={`space-y-6 ${formContainerClass}`}>
+    <form onSubmit={handleSubmit} className={`space-y-6 ${formContainerClass} ${containerStyle}`}>
       <h3 className="text-2xl font-black tracking-tight mb-4">{title || 'Contact Us'}</h3>
       {visibleFields.map((f, idx) => {
         const field = typeof f === 'string' ? { label: f } : f;
