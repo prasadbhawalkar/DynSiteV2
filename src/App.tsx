@@ -13,6 +13,7 @@ import { ConfigErrorView } from './components/status/ConfigErrorView';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { Footer } from './components/Footer';
+import { LegalModal, LegalModalData } from './components/LegalModal';
 import { ContentRenderer } from './components/ContentRenderer';
 import { MOCK_DYNSITE_DATA } from './constants/mockData';
 import { useSeoMetaData } from './hooks/useSeoMetaData';
@@ -24,6 +25,7 @@ import {
   getThemeClasses, 
   NavigationNode 
 } from './utils/themeUtils';
+import { resolveThemeStyle } from './utils/themeResolver';
 import { 
   resolveConfigValue, 
   getDbProvider, 
@@ -51,6 +53,15 @@ export default function App() {
   const [isAdminConsoleOpen, setIsAdminConsoleOpen] = useState(false);
   const [activeTenant, setActiveTenant] = useState<TenantRecord | null>(null);
   const [tenantWarning, setTenantWarning] = useState<string | null>(null);
+
+  // Legal Modal State
+  const [legalModalData, setLegalModalData] = useState<LegalModalData | null>(null);
+  const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
+
+  const handleOpenLegalModal = (title: string, content?: string, url?: string) => {
+    setLegalModalData({ title, content, url });
+    setIsLegalModalOpen(true);
+  };
 
   const isDebug = params.get('debug') === 'true';
 
@@ -429,22 +440,24 @@ export default function App() {
   const isThemeValid = validThemes.includes(pageTheme);
 
   // Dynamic Tailwind Theme Class Mappings from centralized theme utility
-  const {
-    appBgClass,
-    headerClass,
-    brandTextClass,
-    brandTaglineClass,
-    titleClass,
-    descClass,
-    cardClass,
-    navActiveBtn,
-    navInactiveBtn,
-    mobileMenuClass,
-    mobileBtnActive,
-    mobileBtnInactive,
-    footerClass,
-    headerLogoPlaceholder,
-  } = getThemeClasses(pageTheme);
+  const baseTheme = getThemeClasses(pageTheme);
+
+  // Resolve potential overrides from _Theme or Settings tabs (e.g. headerClass, header_style, footerClass, footer_style)
+  const themeMap = siteData.settings || {};
+  const headerClass = resolveThemeStyle(themeMap.headerClass || themeMap.header_style || themeMap.header, themeMap, baseTheme.headerClass);
+  const footerClass = resolveThemeStyle(themeMap.footerClass || themeMap.footer_style || themeMap.footer, themeMap, baseTheme.footerClass);
+  const brandTextClass = resolveThemeStyle(themeMap.brandTextClass || themeMap.brand_text, themeMap, baseTheme.brandTextClass);
+  const brandTaglineClass = resolveThemeStyle(themeMap.brandTaglineClass || themeMap.brand_tagline, themeMap, baseTheme.brandTaglineClass);
+  const navActiveBtn = resolveThemeStyle(themeMap.navActiveBtn || themeMap.nav_active_btn, themeMap, baseTheme.navActiveBtn);
+  const navInactiveBtn = resolveThemeStyle(themeMap.navInactiveBtn || themeMap.nav_inactive_btn, themeMap, baseTheme.navInactiveBtn);
+  const mobileMenuClass = resolveThemeStyle(themeMap.mobileMenuClass || themeMap.mobile_menu_class, themeMap, baseTheme.mobileMenuClass);
+  const mobileBtnActive = resolveThemeStyle(themeMap.mobileBtnActive || themeMap.mobile_btn_active, themeMap, baseTheme.mobileBtnActive);
+  const mobileBtnInactive = resolveThemeStyle(themeMap.mobileBtnInactive || themeMap.mobile_btn_inactive, themeMap, baseTheme.mobileBtnInactive);
+  const titleClass = resolveThemeStyle(themeMap.titleClass || themeMap.title_class, themeMap, baseTheme.titleClass);
+  const descClass = resolveThemeStyle(themeMap.descClass || themeMap.desc_class, themeMap, baseTheme.descClass);
+  const cardClass = resolveThemeStyle(themeMap.cardClass || themeMap.card_class, themeMap, baseTheme.cardClass);
+  const headerLogoPlaceholder = baseTheme.headerLogoPlaceholder;
+  const appBgClass = baseTheme.appBgClass;
 
   return (
     <AdminAuthGuard>
@@ -526,6 +539,14 @@ export default function App() {
           navTree={navTree}
           footerClass={footerClass}
           handleNavClick={handleNavClick}
+          onOpenLegalModal={handleOpenLegalModal}
+        />
+
+        {/* Legal Disclaimer / Terms Modal */}
+        <LegalModal
+          isOpen={isLegalModalOpen}
+          onClose={() => setIsLegalModalOpen(false)}
+          data={legalModalData}
         />
 
         {/* Admin Console Modal */}
