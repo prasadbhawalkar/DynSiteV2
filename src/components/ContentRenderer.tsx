@@ -171,15 +171,13 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 const sectionStyle = node.style || 'w-full';
                 const rawStyle = (node as any).rawStyle || '';
                 const combined = `${sectionStyle} ${rawStyle}`.toLowerCase();
-                const needsRelative = combined.includes('canvas-') || combined.includes('wave') || combined.includes('particle') || combined.includes('grid');
-                const finalSectionStyle = needsRelative && !sectionStyle.includes('relative') ? `relative overflow-hidden ${sectionStyle}` : sectionStyle;
+                const needsRelative = combined.includes('canvas-') || combined.includes('wave') || combined.includes('particle') || combined.includes('grid') || combined.includes('flex');
+                const finalSectionStyle = needsRelative && !sectionStyle.includes('relative') ? `relative ${sectionStyle}` : sectionStyle;
 
                 return (
                   <section key={uniqueKey} className={finalSectionStyle}>
                     <CanvasAnimationBg styleClass={node.style} rawStyle={rawStyle} />
-                    <div className={needsRelative ? "relative z-10 w-full" : "w-full"}>
-                      {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx))}
-                    </div>
+                    {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx))}
                   </section>
                 );
               }
@@ -188,15 +186,13 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 const groupStyle = node.style || 'w-full';
                 const rawStyle = (node as any).rawStyle || '';
                 const combined = `${groupStyle} ${rawStyle}`.toLowerCase();
-                const needsRelative = combined.includes('canvas-') || combined.includes('wave') || combined.includes('particle') || combined.includes('grid');
-                const finalGroupStyle = needsRelative && !groupStyle.includes('relative') ? `relative overflow-hidden ${groupStyle}` : groupStyle;
+                const needsRelative = combined.includes('canvas-') || combined.includes('wave') || combined.includes('particle') || combined.includes('grid') || combined.includes('flex');
+                const finalGroupStyle = needsRelative && !groupStyle.includes('relative') ? `relative ${groupStyle}` : groupStyle;
 
                 return (
                   <div key={uniqueKey} className={finalGroupStyle}>
                     <CanvasAnimationBg styleClass={node.style} rawStyle={rawStyle} />
-                    <div className={needsRelative ? "relative z-10 w-full" : "w-full"}>
-                      {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx))}
-                    </div>
+                    {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx))}
                   </div>
                 );
               }
@@ -218,7 +214,16 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               }
 
               const item = node.item;
-              const rowStyleClass = parentInContainer ? "w-full" : "max-w-4xl mx-auto px-4";
+              const unresolvedStyle = item?.styleOverride || item?.style_override || (item as any)?.['style override'] || item?.style || '';
+              const itemStyle = resolveThemeStyle(unresolvedStyle, siteData.settings, cleanTailwindClassString(unresolvedStyle));
+              
+              const gridSpanClasses = itemStyle
+                ? itemStyle.split(' ').filter(c => c.includes('col-span') || c.includes('row-span') || c.includes('order-')).join(' ')
+                : '';
+
+              const rowStyleClass = parentInContainer 
+                ? `w-full ${gridSpanClasses}`.trim() 
+                : "max-w-4xl mx-auto px-4";
 
               return (
                 <div key={uniqueKey} className={rowStyleClass}>
