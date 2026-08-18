@@ -11,6 +11,7 @@ export enum DynpageComponentType {
   KNOWLEDGE_MAP = "KnowledgeMap",
   STYLE = "Style",
   SPLIT = "Split",
+  DATA_SVG_IMAGE = "data_svg_image",
 }
 
 export interface DynpageHeader {

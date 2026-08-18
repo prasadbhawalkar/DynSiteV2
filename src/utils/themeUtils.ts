@@ -454,8 +454,10 @@ export const isValidImageUrl = (url: string | undefined): boolean => {
   const trimmed = url.trim();
   if (!trimmed) return false;
 
-  // Full URLs or inline data/blob URIs are valid
+  // Raw SVG XML snippets or inline data/blob/http URIs are valid
   if (
+    trimmed.startsWith("<svg") ||
+    trimmed.includes("<svg") ||
     trimmed.startsWith("http://") ||
     trimmed.startsWith("https://") ||
     trimmed.startsWith("data:") ||
@@ -481,11 +483,18 @@ export const isValidImageUrl = (url: string | undefined): boolean => {
 
 /**
  * Resolves project static image URLs relative to /public cleanly.
- * Especially useful for hosting environments like Vercel.
+ * Handles data URIs, raw SVG XML strings, and standard HTTP/relative asset paths.
  */
 export const resolveImageUrl = (url: string | undefined): string => {
   if (!url || !isValidImageUrl(url)) return "";
   const trimmed = url.trim();
+
+  // Handle raw SVG XML snippet passed directly in spreadsheet cell
+  if ((trimmed.startsWith("<svg") || trimmed.startsWith("%3Csvg")) && !trimmed.startsWith("data:")) {
+    const encoded = trimmed.replace(/#/g, '%23');
+    return `data:image/svg+xml;utf8,${encoded}`;
+  }
+
   if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("data:") || trimmed.startsWith("blob:")) {
     return trimmed;
   }

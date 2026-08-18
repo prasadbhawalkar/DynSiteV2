@@ -10,6 +10,7 @@ import { FormRenderer } from './items/FormRenderer';
 import { CollapsibleRenderer } from './items/CollapsibleRenderer';
 import { KnowledgeMapRenderer } from './items/KnowledgeMapRenderer';
 import { HeroRenderer } from './items/HeroRenderer';
+import { DataSvgImageRenderer } from './items/DataSvgImageRenderer';
 
 import { cleanTailwindClassString } from '../utils/typographyUtils';
 
@@ -87,6 +88,11 @@ export const DynpageComponent: React.FC<Props> = ({
   // Handle HEADING, PARAGRAPH, EYEBROW, SUB text variants
   if (['heading', 'paragraph', 'eyebrow', 'sub', 'subtitle', 'title', 'text', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(lowerType)) {
     return <TextRenderer item={item} theme={theme} settings={settings} />;
+  }
+
+  // Handle DATA_SVG_IMAGE variants directly
+  if (['data_svg_image', 'data_svg', 'datasvg', 'data_svg_img', 'datasvgimage', 'svg_image'].includes(lowerType)) {
+    return <DataSvgImageRenderer item={item} theme={theme} settings={settings} onNavigate={onNavigate} />;
   }
 
   // Handle IMAGE & FRAME variants directly
