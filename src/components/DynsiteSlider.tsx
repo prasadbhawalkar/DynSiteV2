@@ -96,26 +96,72 @@ export const DynsiteSlider: React.FC<DynsiteSliderProps> = ({
   // Parse hotspots if present on current item
   const parseHotspots = (item: DynpageContentItem): Hotspot[] => {
     const anyItem = item as any;
+    if (!anyItem) return [];
     if (Array.isArray(anyItem.hotspots)) return anyItem.hotspots;
-    
-    const hotspotStr = anyItem.hotspot || anyItem.hotspots || anyItem.pins || '';
-    if (typeof hotspotStr !== 'string' || !hotspotStr.trim()) return [];
+
+    // Case-insensitive & variant lookup for hotspot column string
+    let rawHotspotVal =
+      anyItem.hotspot ||
+      anyItem.hotspots ||
+      anyItem.Hotspot ||
+      anyItem.Hotspots ||
+      anyItem.pins ||
+      anyItem.Pins ||
+      anyItem['hot spots'] ||
+      anyItem['hot_spots'] ||
+      anyItem.HotSpots ||
+      '';
+
+    if (!rawHotspotVal) {
+      const keys = Object.keys(anyItem);
+      const matchedKey = keys.find(k => {
+        const nk = k.toLowerCase().replace(/[\s_-]+/g, '');
+        return nk === 'hotspot' || nk === 'hotspots' || nk === 'pins' || nk === 'pin';
+      });
+      if (matchedKey) {
+        rawHotspotVal = anyItem[matchedKey];
+      }
+    }
+
+    const hotspotStr = String(rawHotspotVal || '').trim();
+    if (!hotspotStr) return [];
 
     // Parse string format: "x:25%,y:40%,label:Modern Sofa,url:/sofa | x:70%,y:60%,label:Lamp,price:$49"
-    return hotspotStr.split('|').map(part => {
-      const hObj: Partial<Hotspot> = { x: 50, y: 50, label: '' };
-      part.split(',').forEach(pair => {
-        const [k, v] = pair.split(':').map(s => s.trim());
-        if (!k || !v) return;
-        const key = k.toLowerCase();
-        if (key === 'x') hObj.x = parseFloat(v.replace('%', ''));
-        else if (key === 'y') hObj.y = parseFloat(v.replace('%', ''));
-        else if (key === 'label' || key === 'title' || key === 'name') hObj.label = v;
-        else if (key === 'url' || key === 'link') hObj.url = v;
-        else if (key === 'price') hObj.price = v;
-      });
-      return hObj as Hotspot;
-    }).filter(h => h.label);
+    // Also supports pipe '|', semicolon ';', or newline separators between multiple pins
+    const parts = hotspotStr.split(/[|\n]+/).filter(Boolean);
+
+    return parts
+      .map(part => {
+        const hObj: Partial<Hotspot> = { x: 50, y: 50, label: '' };
+        // Split key-value pairs by comma or semicolon
+        const pairs = part.split(/[,;]/).filter(Boolean);
+
+        pairs.forEach(pair => {
+          const colonIdx = pair.indexOf(':');
+          if (colonIdx === -1) return;
+          const k = pair.substring(0, colonIdx).trim().toLowerCase().replace(/[\s_-]+/g, '');
+          const v = pair.substring(colonIdx + 1).trim();
+
+          if (!k || !v) return;
+
+          if (k === 'x' || k === 'left' || k === 'posx') {
+            const parsed = parseFloat(v.replace('%', ''));
+            if (!isNaN(parsed)) hObj.x = parsed;
+          } else if (k === 'y' || k === 'top' || k === 'posy') {
+            const parsed = parseFloat(v.replace('%', ''));
+            if (!isNaN(parsed)) hObj.y = parsed;
+          } else if (['label', 'title', 'name', 'text', 'product', 'item'].includes(k)) {
+            hObj.label = v;
+          } else if (['url', 'link', 'href', 'target'].includes(k)) {
+            hObj.url = v;
+          } else if (['price', 'cost', 'amount'].includes(k)) {
+            hObj.price = v;
+          }
+        });
+
+        return hObj as Hotspot;
+      })
+      .filter(h => h.label);
   };
 
   const hotspots = parseHotspots(currentItem);

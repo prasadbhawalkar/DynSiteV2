@@ -191,6 +191,11 @@ export const dynsiteService = {
               ''
             ).toString().trim();
 
+            const rawHotspotsVal = item.hotspots || item.hotspot || item.Hotspots || item.Hotspot || item.pins || item.Pins || item['hot spots'] || item['hot_spots'] || item.HotSpots || '';
+            if (rawHotspotsVal) {
+              item.hotspots = rawHotspotsVal;
+            }
+
             return item;
           });
         }
