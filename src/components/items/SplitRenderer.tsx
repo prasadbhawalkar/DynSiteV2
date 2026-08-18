@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { ExternalLink } from 'lucide-react';
 import { DynpageContentItem } from '../../types';
 import { resolveImageUrl } from '../../utils/themeUtils';
-import { applyTypographyOverrides } from '../../utils/typographyUtils';
+import { applyTypographyOverrides, parseCssAndTailwind } from '../../utils/typographyUtils';
 import { resolveThemeStyle } from '../../utils/themeResolver';
 
 interface SplitRendererProps {
@@ -96,9 +96,11 @@ export const SplitRenderer: React.FC<SplitRendererProps> = ({ item, theme = 'lig
   ) : null;
 
   // Outer container styling from resolvedStyle (or default container)
+  const defaultContainerClass = "my-6 w-full p-6 md:p-8 rounded-3xl border border-slate-200 bg-white/80 backdrop-blur-sm shadow-md";
+  const { tailwindClasses, inlineStyle } = parseCssAndTailwind(resolvedStyle);
   const containerClass = resolvedStyle
-    ? `my-6 w-full ${resolvedStyle}`
-    : "my-6 w-full p-6 md:p-8 rounded-3xl border border-slate-200 bg-white/80 backdrop-blur-sm shadow-md";
+    ? `my-6 w-full ${tailwindClasses || resolvedStyle}`
+    : defaultContainerClass;
 
   return (
     <motion.div 
@@ -106,6 +108,7 @@ export const SplitRenderer: React.FC<SplitRendererProps> = ({ item, theme = 'lig
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       className={containerClass}
+      style={inlineStyle}
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 items-center">
         {isImageLeft ? (

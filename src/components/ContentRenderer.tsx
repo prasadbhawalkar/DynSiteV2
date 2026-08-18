@@ -7,7 +7,7 @@ import { DynsitePayments } from './DynsitePayments';
 import { CanvasAnimationBg } from './CanvasAnimationBg';
 import { DebugInspector } from './debug/DebugInspector';
 import { isValidDate } from '../utils/themeUtils';
-import { cleanTailwindClassString } from '../utils/typographyUtils';
+import { cleanTailwindClassString, parseCssAndTailwind } from '../utils/typographyUtils';
 import { resolveThemeStyle } from '../utils/themeResolver';
 
 interface ContentRendererProps {
@@ -171,11 +171,12 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 const sectionStyle = node.style || 'w-full';
                 const rawStyle = (node as any).rawStyle || '';
                 const combined = `${sectionStyle} ${rawStyle}`.toLowerCase();
-                const needsRelative = combined.includes('canvas-') || combined.includes('wave') || combined.includes('particle') || combined.includes('grid') || combined.includes('flex');
+                const needsRelative = combined.includes('canvas-') || combined.includes('wave') || combined.includes('particle') || combined.includes('grid') || combined.includes('flex') || combined.includes('url(');
                 const finalSectionStyle = needsRelative && !sectionStyle.includes('relative') ? `relative ${sectionStyle}` : sectionStyle;
+                const parsedSection = parseCssAndTailwind(finalSectionStyle);
 
                 return (
-                  <section key={uniqueKey} className={finalSectionStyle}>
+                  <section key={uniqueKey} className={parsedSection.tailwindClasses || finalSectionStyle} style={parsedSection.inlineStyle}>
                     <CanvasAnimationBg styleClass={node.style} rawStyle={rawStyle} />
                     {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx))}
                   </section>
@@ -186,11 +187,12 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 const groupStyle = node.style || 'w-full';
                 const rawStyle = (node as any).rawStyle || '';
                 const combined = `${groupStyle} ${rawStyle}`.toLowerCase();
-                const needsRelative = combined.includes('canvas-') || combined.includes('wave') || combined.includes('particle') || combined.includes('grid') || combined.includes('flex');
+                const needsRelative = combined.includes('canvas-') || combined.includes('wave') || combined.includes('particle') || combined.includes('grid') || combined.includes('flex') || combined.includes('url(');
                 const finalGroupStyle = needsRelative && !groupStyle.includes('relative') ? `relative ${groupStyle}` : groupStyle;
+                const parsedGroup = parseCssAndTailwind(finalGroupStyle);
 
                 return (
-                  <div key={uniqueKey} className={finalGroupStyle}>
+                  <div key={uniqueKey} className={parsedGroup.tailwindClasses || finalGroupStyle} style={parsedGroup.inlineStyle}>
                     <CanvasAnimationBg styleClass={node.style} rawStyle={rawStyle} />
                     {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx))}
                   </div>

@@ -2,6 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { DynpageContentItem } from '../../types';
 import { resolveThemeStyle } from '../../utils/themeResolver';
+import { resolveImageUrl } from '../../utils/themeUtils';
+import { parseCssAndTailwind } from '../../utils/typographyUtils';
 
 interface HeroRendererProps {
   item: DynpageContentItem;
@@ -116,6 +118,20 @@ export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNa
   
   // Resolve class names against the _Theme / settings tokens
   const heroClass = resolveThemeStyle(rawStyle, settings, defaultHeroStyle);
+  const { tailwindClasses, inlineStyle } = parseCssAndTailwind(heroClass);
+
+  const rawBgUrl = item.imageUrl || (item as any).image_url || (item as any).bgImage || (item as any).bg_image || (item as any).backgroundImage;
+  const resolvedBgUrl = resolveImageUrl(rawBgUrl);
+
+  const heroStyle: React.CSSProperties = {
+    ...inlineStyle,
+    ...(resolvedBgUrl ? {
+      backgroundImage: `linear-gradient(to bottom, rgba(15, 23, 42, 0.6), rgba(15, 23, 42, 0.85)), url("${resolvedBgUrl}")`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+      backgroundRepeat: 'no-repeat'
+    } : {})
+  };
 
   // Sub-part style resolutions from _Theme tokens or item properties
   const explicitTitleStyle = (item as any).titleStyle || (item as any).title_style || (item as any).headlineStyle || (item as any).headline_style;
@@ -257,7 +273,7 @@ export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNa
   };
 
   return (
-    <section className={heroClass}>
+    <section className={tailwindClasses || heroClass} style={heroStyle}>
       {(isWaves || isParticles || isGrid) && (
         <canvas
           ref={canvasRef}

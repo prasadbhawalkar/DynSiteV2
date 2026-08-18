@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { DynpageContentItem } from '../../types';
 import { applyTypographyOverrides, parseCssAndTailwind } from '../../utils/typographyUtils';
 import { resolveThemeStyle } from '../../utils/themeResolver';
+import { resolveImageUrl } from '../../utils/themeUtils';
 
 interface TextRendererProps {
   item: DynpageContentItem;
@@ -205,7 +206,20 @@ export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light
   const styleColumns = resolvedStyle ? resolvedStyle.split('||').map(s => s.trim()) : [];
 
   const { tailwindClasses, inlineStyle } = parseCssAndTailwind(styleColumns[0] || resolvedStyle);
-  const mergedInlineStyle = { ...inlineStyle, ...outerTagStyle };
+  const mergedInlineStyle: React.CSSProperties = { ...inlineStyle, ...outerTagStyle };
+
+  const rawBgUrl = item.imageUrl || (item as any).image_url || (item as any).bgImage || (item as any).bg_image || (item as any).backgroundImage;
+  const resolvedBgUrl = resolveImageUrl(rawBgUrl);
+  if (resolvedBgUrl) {
+    mergedInlineStyle.backgroundImage = `linear-gradient(to bottom, rgba(15, 23, 42, 0.65), rgba(15, 23, 42, 0.85)), url("${resolvedBgUrl}")`;
+    mergedInlineStyle.backgroundSize = 'cover';
+    mergedInlineStyle.backgroundPosition = 'center';
+    mergedInlineStyle.backgroundRepeat = 'no-repeat';
+    if (!mergedInlineStyle.padding && !tailwindClasses.includes('p-')) {
+      mergedInlineStyle.padding = '2rem';
+      mergedInlineStyle.borderRadius = '1rem';
+    }
+  }
   const compiledTextStyle = applyTypographyOverrides(textStyle, tailwindClasses);
   const wrapperClass = "w-full";
 

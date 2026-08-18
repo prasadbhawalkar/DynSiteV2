@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { RotateCcw, HelpCircle, CheckCircle2 } from 'lucide-react';
 import { DynpageContentItem } from '../types';
 import { resolveThemeStyle } from '../utils/themeResolver';
+import { parseCssAndTailwind } from '../utils/typographyUtils';
 
 interface FlashcardProps {
   item: DynpageContentItem;
@@ -112,11 +113,14 @@ export const Flashcard: React.FC<FlashcardProps> = ({
   const finalBackClass = resolveSideStyle(backCustomStyle, 'flashcard_back', defaultBackBase);
 
   const defaultCardContainer = "relative w-full max-w-xl mx-auto h-72 cursor-pointer [perspective:1000px] my-8";
-  const finalContainerClass = resolveThemeStyle(containerCustomStyle, settings, defaultCardContainer);
+  const rawContainerStyle = resolveThemeStyle(containerCustomStyle, settings, defaultCardContainer);
+  const { tailwindClasses, inlineStyle } = parseCssAndTailwind(rawContainerStyle);
+  const finalContainerClass = tailwindClasses || rawContainerStyle;
 
   return (
     <div 
       className={finalContainerClass}
+      style={inlineStyle}
       onClick={() => setIsFlipped(!isFlipped)}
     >
       <motion.div

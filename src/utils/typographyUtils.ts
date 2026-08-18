@@ -84,7 +84,16 @@ export const parseCssAndTailwind = (styleStr: string | undefined) => {
             result.inlineStyle.fontSize = cleanVal;
           }
         } else if (prefix === 'bg') {
-          result.inlineStyle.backgroundColor = cleanVal;
+          if (cleanVal.includes('url(') || cleanVal.includes('gradient(') || cleanVal.includes('http://') || cleanVal.includes('https://')) {
+            result.inlineStyle.backgroundImage = cleanVal;
+            result.inlineStyle.backgroundSize = 'cover';
+            result.inlineStyle.backgroundPosition = 'center';
+            result.inlineStyle.backgroundRepeat = 'no-repeat';
+          } else if (cleanVal.startsWith('#') || cleanVal.startsWith('rgb') || cleanVal.startsWith('hsl') || cleanVal.startsWith('var(')) {
+            result.inlineStyle.backgroundColor = cleanVal;
+          } else {
+            result.inlineStyle.background = cleanVal;
+          }
         } else if (prefix === 'font') {
           result.inlineStyle.fontFamily = cleanVal;
         } else if (prefix === 'leading') {
@@ -106,6 +115,16 @@ export const parseCssAndTailwind = (styleStr: string | undefined) => {
         } else {
           tailwindTokens.push(token);
         }
+        continue;
+      }
+
+      // Check direct background image url syntax e.g. url('https://...') or standalone http(s):// URLs
+      if (token.startsWith('url(') || token.startsWith('http://') || token.startsWith('https://') || token.startsWith('data:image/')) {
+        const urlValue = token.startsWith('url(') ? token : `url("${token}")`;
+        result.inlineStyle.backgroundImage = urlValue;
+        result.inlineStyle.backgroundSize = 'cover';
+        result.inlineStyle.backgroundPosition = 'center';
+        result.inlineStyle.backgroundRepeat = 'no-repeat';
         continue;
       }
 
