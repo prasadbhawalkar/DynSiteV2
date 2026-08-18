@@ -331,7 +331,7 @@ export const DynsiteSlider: React.FC<DynsiteSliderProps> = ({
           <div className="flex items-center gap-1.5">
             {slides.map((slideItem, idx) => (
               <button
-                key={`slider-dot-${slideItem.slideUniqueKey || slideItem.id || idx}`}
+                key={`slider-dot-${idx}-${slideItem.slideUniqueKey || slideItem.id || 'slide'}`}
                 onClick={() => {
                   setCurrentIndex(idx);
                   setActiveHotspot(null);
