@@ -20,6 +20,16 @@ interface Hotspot {
   price?: string;
 }
 
+// XML Escape helper so text like "Sale 50% & More" doesn't break SVG parser
+const escapeXml = (str: string): string => {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+};
+
 export const DataSvgImageRenderer: React.FC<DataSvgImageRendererProps> = ({
   item,
   theme = 'light',
@@ -27,6 +37,64 @@ export const DataSvgImageRenderer: React.FC<DataSvgImageRendererProps> = ({
   onNavigate,
 }) => {
   const anyItem = item as any;
+
+  // Helper function to extract field values from item/anyItem flexibly
+  const getFieldValue = (keyName: string): string => {
+    if (!keyName) return '';
+    const cleanKey = keyName.trim();
+
+    // 1. Exact match on item or anyItem
+    if (item[cleanKey as keyof DynpageContentItem] !== undefined && item[cleanKey as keyof DynpageContentItem] !== null) {
+      const val = String(item[cleanKey as keyof DynpageContentItem]).trim();
+      if (val) return val;
+    }
+    if (anyItem[cleanKey] !== undefined && anyItem[cleanKey] !== null) {
+      const val = String(anyItem[cleanKey]).trim();
+      if (val) return val;
+    }
+
+    // 2. Normalized key match (case-insensitive & space/dash/underscore agnostic)
+    const normKey = cleanKey.toLowerCase().replace(/[\s_-]+/g, '');
+    const allItemKeys = Object.keys(anyItem);
+    const matchedKey = allItemKeys.find(
+      k => k.toLowerCase().replace(/[\s_-]+/g, '') === normKey
+    );
+
+    if (matchedKey && anyItem[matchedKey] !== undefined && anyItem[matchedKey] !== null) {
+      const val = String(anyItem[matchedKey]).trim();
+      if (val) return val;
+    }
+
+    // 3. Known field aliases fallback
+    if (['ctalabel', 'cta', 'ctatext', 'buttonlabel', 'button', 'text'].includes(normKey)) {
+      return getFieldValue('ctaLabel') || getFieldValue('cta_label') || getFieldValue('title') || getFieldValue('content') || '';
+    }
+    if (['title', 'heading', 'header', 'name'].includes(normKey)) {
+      return getFieldValue('title') || getFieldValue('ctaLabel') || getFieldValue('content') || '';
+    }
+    if (['subtitle', 'sub', 'eyebrow', 'tagline'].includes(normKey)) {
+      return getFieldValue('subtitle') || getFieldValue('content') || getFieldValue('description') || '';
+    }
+    if (['description', 'content', 'details', 'body'].includes(normKey)) {
+      return getFieldValue('content') || getFieldValue('description') || '';
+    }
+    if (['price', 'cost', 'amount', 'rate'].includes(normKey)) {
+      return getFieldValue('price') || '';
+    }
+
+    // 4. Check settings for global site variables like primaryColor, logo, etc.
+    if (settings) {
+      if (settings[cleanKey]) return settings[cleanKey];
+      const matchedSetting = Object.keys(settings).find(
+        s => s.toLowerCase().replace(/[\s_-]+/g, '') === normKey
+      );
+      if (matchedSetting && settings[matchedSetting]) {
+        return settings[matchedSetting];
+      }
+    }
+
+    return '';
+  };
 
   // 1. Determine raw style & styleOverride template key
   const rawStyle = (
@@ -40,34 +108,37 @@ export const DataSvgImageRenderer: React.FC<DataSvgImageRendererProps> = ({
   // Clean class string for container
   const resolvedContainerClasses = resolveThemeStyle(rawStyle, settings, cleanTailwindClassString(rawStyle));
 
-  // Extract template key candidates (e.g., SVG_Image1, SVG_Image2, SVG_Header, etc.)
-  const templateKeyCandidate = rawStyle
-    .split(' ')
-    .find(token => token.toUpperCase().startsWith('SVG_') || token.toUpperCase().startsWith('SVG') || token.toLowerCase().includes('template')) || rawStyle;
-
   // 2. Locate SVG Template in Settings / Theme
   let svgTemplate = '';
 
-  // Check direct settings lookup
-  if (templateKeyCandidate && settings) {
-    const normKey = templateKeyCandidate.toLowerCase().replace(/[\s_-]+/g, '');
+  if (settings && Object.keys(settings).length > 0) {
+    const tokens = rawStyle.split(/\s+/).filter(Boolean);
     const settingKeys = Object.keys(settings);
-    
-    // Try exact match
-    if (settings[templateKeyCandidate]) {
-      svgTemplate = settings[templateKeyCandidate];
-    } else {
-      // Try normalized match
-      const matchedSettingKey = settingKeys.find(
-        k => k.toLowerCase().replace(/[\s_-]+/g, '') === normKey
+
+    // Try matching tokens in styleOverride against settings keys (e.g., SVG_Image1, SVG_Header, etc.)
+    for (const token of tokens) {
+      const normToken = token.toLowerCase().replace(/[\s_-]+/g, '');
+      const matchedKey = settingKeys.find(
+        k => k.toLowerCase().replace(/[\s_-]+/g, '') === normToken
       );
-      if (matchedSettingKey) {
-        svgTemplate = settings[matchedSettingKey];
+      if (matchedKey && settings[matchedKey]) {
+        svgTemplate = settings[matchedKey];
+        break;
+      }
+    }
+
+    if (!svgTemplate && rawStyle) {
+      const normStyle = rawStyle.toLowerCase().replace(/[\s_-]+/g, '');
+      const matchedKey = settingKeys.find(
+        k => k.toLowerCase().replace(/[\s_-]+/g, '') === normStyle
+      );
+      if (matchedKey && settings[matchedKey]) {
+        svgTemplate = settings[matchedKey];
       }
     }
   }
 
-  // If not found in settings, check if item.content or item.imageUrl or rawStyle itself is direct SVG code
+  // If not found in settings, check if item.content or item.imageUrl or rawStyle itself contains direct SVG code
   if (!svgTemplate) {
     const contentStr = (item.content || '').trim();
     const imageStr = (item.imageUrl || '').trim();
@@ -81,7 +152,7 @@ export const DataSvgImageRenderer: React.FC<DataSvgImageRendererProps> = ({
     }
   }
 
-  // 3. Fallback built-in SVG Templates if no template was found in settings
+  // 3. Fallback built-in SVG Template if no template was found in settings
   if (!svgTemplate) {
     const isDark = theme === 'dark';
     const primaryColor = settings?.primary_color || settings?.accent_color || '#6366f1';
@@ -89,7 +160,6 @@ export const DataSvgImageRenderer: React.FC<DataSvgImageRendererProps> = ({
     const bgFill = isDark ? '%230f172a' : '%23f8fafc';
     const cardStroke = isDark ? '%231e293b' : '%23e2e8f0';
 
-    // Stylish fallback vector template with dynamic gradient and centered text anchor
     svgTemplate = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600">
       <defs>
         <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -124,26 +194,39 @@ export const DataSvgImageRenderer: React.FC<DataSvgImageRendererProps> = ({
     }
   }
 
-  // 4. Extract Dynamic Values for Substitution
-  const ctaLabelVal = item.ctaLabel || item.title || item.content || 'Explore';
-  const titleVal = item.title || item.ctaLabel || item.content || '';
-  const subtitleVal = item.subtitle || item.content || item.description || (item.title ? item.content : '') || '';
-  const priceVal = item.price || anyItem.price || '';
-  const descriptionVal = item.content || item.description || '';
-  const textVal = ctaLabelVal;
+  // 4. Substitute ALL Dynamic Placeholders (e.g. {ctaLabel}, {title}, {subtitle}, {price}, {anyColumnName})
+  let processedSvg = svgTemplate;
 
-  // Substitute Placeholders in SVG Template
-  let processedSvg = svgTemplate
-    .replace(/\{ctaLabel\}|\{cta_label\}|\{CTALabel\}|\{CTA_Label\}|\{ctalabel\}|\{CTA\}/g, ctaLabelVal)
-    .replace(/\{title\}|\{TITLE\}|\{Title\}/g, titleVal)
-    .replace(/\{subtitle\}|\{SUBTITLE\}|\{Subtitle\}/g, subtitleVal)
-    .replace(/\{description\}|\{content\}|\{CONTENT\}/g, descriptionVal)
-    .replace(/\{price\}|\{PRICE\}/g, priceVal)
-    .replace(/\{text\}|\{TEXT\}/g, textVal)
-    .replace(/\{primaryColor\}|\{primary_color\}|\{color\}/g, settings?.primary_color || '#6366f1')
-    .replace(/\{bgColor\}|\{bg_color\}|\{bg\}/g, settings?.bg_color || '#0f172a');
+  // Normalize URL-encoded curly braces if present
+  if (processedSvg.includes('%7B') || processedSvg.includes('%7b')) {
+    processedSvg = processedSvg.replace(/%7B/gi, '{').replace(/%7D/gi, '}');
+  }
 
-  // If processedSvg is raw SVG and doesn't contain text-anchor, ensure proper SVG formatting
+  // Replace every {placeholder} or {placeholder_name} or {Placeholder Name}
+  processedSvg = processedSvg.replace(/\{([^}]+)\}/g, (_fullMatch, rawPlaceholderKey) => {
+    const key = rawPlaceholderKey.trim();
+    const val = getFieldValue(key);
+
+    if (val) {
+      return escapeXml(val);
+    }
+
+    // Default fallbacks for standard keys if value was empty
+    const normKey = key.toLowerCase().replace(/[\s_-]+/g, '');
+    if (normKey === 'ctalabel' || normKey === 'cta') {
+      const fallback = getFieldValue('title') || getFieldValue('content') || 'Explore';
+      return escapeXml(fallback);
+    }
+    if (normKey === 'title') {
+      const fallback = getFieldValue('ctaLabel') || getFieldValue('content') || '';
+      return escapeXml(fallback);
+    }
+
+    // If no value found, replace with empty string so unreplaced tag isn't visible in image
+    return '';
+  });
+
+  // Ensure text-anchor positioning if missing on text tags
   if (!processedSvg.includes('text-anchor=') && processedSvg.includes('<text')) {
     processedSvg = processedSvg.replace(/<text\b/g, '<text text-anchor="middle" dominant-baseline="middle" ');
   }
@@ -222,11 +305,12 @@ export const DataSvgImageRenderer: React.FC<DataSvgImageRendererProps> = ({
     }
   };
 
-  // Determine container styling
   const parsedClasses = parseCssAndTailwind(resolvedContainerClasses);
   const containerClass = `relative w-full max-w-5xl mx-auto my-6 overflow-hidden transition-all duration-300 ${
     isInteractive ? 'cursor-pointer group hover:opacity-98 hover:scale-[1.005]' : ''
   } ${parsedClasses.tailwindClasses || resolvedContainerClasses}`.trim();
+
+  const titleVal = getFieldValue('title') || getFieldValue('ctaLabel') || 'Data SVG Graphic';
 
   return (
     <motion.div
@@ -238,15 +322,13 @@ export const DataSvgImageRenderer: React.FC<DataSvgImageRendererProps> = ({
       style={parsedClasses.inlineStyle}
       onClick={isInteractive ? handleClick : undefined}
     >
-      {/* SVG Image Output */}
       <img
         src={finalSvgDataUri}
-        alt={titleVal || ctaLabelVal || 'Data SVG Graphic'}
+        alt={titleVal}
         className="w-full h-auto object-contain block shadow-lg rounded-2xl"
         referrerPolicy="no-referrer"
       />
 
-      {/* Hotspots Overlay */}
       {hotspots.length > 0 && (
         <div className="absolute inset-0 pointer-events-none z-10">
           {hotspots.map((hs, hIdx) => {
@@ -267,18 +349,13 @@ export const DataSvgImageRenderer: React.FC<DataSvgImageRendererProps> = ({
                   }
                 }}
               >
-                {/* Pulsing Pin Ring */}
                 <span className="absolute -inset-2 rounded-full bg-indigo-500/40 animate-ping" />
-                
-                {/* Pin Button */}
                 <button
                   type="button"
                   className="relative flex items-center justify-center w-7 h-7 rounded-full bg-indigo-600 text-white font-bold text-xs shadow-xl border-2 border-white hover:bg-indigo-500 transition-transform hover:scale-110"
                 >
                   +
                 </button>
-
-                {/* Hotspot Popover Tooltip */}
                 <div className="absolute left-1/2 bottom-full mb-2 -translate-x-1/2 opacity-0 group-hover/pin:opacity-100 transition-all duration-200 pointer-events-none group-hover/pin:pointer-events-auto min-w-[140px] p-2.5 bg-slate-900/95 backdrop-blur-md text-white rounded-xl shadow-2xl border border-slate-700/60 text-xs text-center z-20">
                   <div className="font-semibold text-slate-100">{hs.label}</div>
                   {hs.price && <div className="text-emerald-400 font-bold mt-0.5">{hs.price}</div>}
