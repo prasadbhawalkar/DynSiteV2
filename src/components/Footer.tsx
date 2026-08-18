@@ -1,6 +1,7 @@
 import React from 'react';
 import { DynpageData, DynsiteData } from '../types';
 import { NavigationNode, resolveImageUrl } from '../utils/themeUtils';
+import { getSettingValue } from '../utils/configResolver';
 
 interface FooterProps {
   pageData: DynpageData;
@@ -21,14 +22,29 @@ export const Footer: React.FC<FooterProps> = ({
 }) => {
   const settings = siteData.settings || {};
 
-  const termsContent = settings.terms_content || settings.terms_text;
-  const termsUrl = settings.terms_url || settings.terms_link;
+  const pSiteName = pageData?.header?.siteName && pageData.header.siteName !== "Site Name" && pageData.header.siteName !== "Dynasite Demo Site"
+    ? pageData.header.siteName
+    : "";
 
-  const privacyContent = settings.privacy_content || settings.privacy_text;
-  const privacyUrl = settings.privacy_url || settings.privacy_link;
+  const siteName = pSiteName || 
+    getSettingValue(settings, ['header_site_name', 'site_name', 'header_title', 'site_title', 'siteName', 'title', 'brand_name', 'app_name', 'company_name']) || 
+    pageData?.header?.siteName || 
+    "Site Name";
 
-  const disclaimerContent = settings.disclaimer_content || settings.disclaimer_text;
-  const disclaimerUrl = settings.disclaimer_url || settings.disclaimer_link;
+  const logoUrl = pageData?.header?.logoUrl || 
+    getSettingValue(settings, ['header_logo_url', 'header_logo', 'logo_url', 'logo', 'site_logo', 'logo_image']);
+
+  const footerDesc = getSettingValue(settings, ['footer_description', 'footer_desc', 'footer_about', 'site_description', 'description']);
+  const footerText = getSettingValue(settings, ['footer_text', 'footer_copyright', 'copyright_text', 'copyright']);
+
+  const termsContent = getSettingValue(settings, ['terms_content', 'terms_text', 'terms_conditions', 'terms']);
+  const termsUrl = getSettingValue(settings, ['terms_url', 'terms_link']);
+
+  const privacyContent = getSettingValue(settings, ['privacy_content', 'privacy_text', 'privacy_policy', 'privacy']);
+  const privacyUrl = getSettingValue(settings, ['privacy_url', 'privacy_link']);
+
+  const disclaimerContent = getSettingValue(settings, ['disclaimer_content', 'disclaimer_text', 'legal_disclaimer', 'disclaimer']);
+  const disclaimerUrl = getSettingValue(settings, ['disclaimer_url', 'disclaimer_link']);
 
   const hasLegalLinks = Boolean(
     termsContent || termsUrl ||
@@ -42,18 +58,20 @@ export const Footer: React.FC<FooterProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12 items-center font-sans">
           <div>
             <div className="flex items-center gap-3 mb-4">
-              {resolveImageUrl(pageData.header.logoUrl) ? (
-                <img src={resolveImageUrl(pageData.header.logoUrl)} alt="Logo" className="h-8 w-auto" referrerPolicy="no-referrer" />
+              {resolveImageUrl(logoUrl) ? (
+                <img src={resolveImageUrl(logoUrl)} alt="Logo" className="h-8 w-auto" referrerPolicy="no-referrer" />
               ) : (
                 <div className="w-8 h-8 bg-indigo-500 rounded-lg flex items-center justify-center text-white font-bold">
-                  {(pageData.header.siteName || "S")[0]}
+                  {(siteName || "S")[0]}
                 </div>
               )}
-              <span className="text-xl font-black tracking-tight uppercase">{pageData.header.siteName || "Site Name"}</span>
+              <span className="text-xl font-black tracking-tight uppercase">{siteName}</span>
             </div>
-            <p className="text-slate-400 text-sm leading-relaxed">
-              {siteData.settings.footer_description || ""}
-            </p>
+            {footerDesc && (
+              <p className="text-slate-400 text-sm leading-relaxed">
+                {footerDesc}
+              </p>
+            )}
           </div>
           
           <div className="flex flex-col items-center gap-3">
@@ -102,11 +120,13 @@ export const Footer: React.FC<FooterProps> = ({
 
           <div className="text-right">
             <p className="text-slate-500 text-xs uppercase tracking-widest font-bold mb-2">
-              © {new Date().getFullYear()} {pageData.header.siteName || "Site Name"}
+              © {new Date().getFullYear()} {siteName}
             </p>
-            <p className="text-slate-400 text-sm">
-              {siteData.settings.footer_text || ""}
-            </p>
+            {footerText && (
+              <p className="text-slate-400 text-sm">
+                {footerText}
+              </p>
+            )}
           </div>
         </div>
       </div>

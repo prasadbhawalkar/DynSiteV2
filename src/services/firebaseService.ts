@@ -1,5 +1,5 @@
 import { DynsiteData, DynsiteFormField, DynpageComponentType } from "../types";
-import { resolveConfigValue, getFirebaseConfig } from "../utils/configResolver";
+import { resolveConfigValue, getFirebaseConfig, getSettingValue } from "../utils/configResolver";
 import { getCellValueAsPrimitive, deserializeBackupData } from "../utils/matrixDeserializer";
 import { isValidImageUrl } from "../utils/themeUtils";
 
@@ -40,9 +40,27 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
     const firstCell = firstRow[0] ? firstRow[0].toString().trim().toLowerCase() : "";
     const secondCell = firstRow[1] ? firstRow[1].toString().trim().toLowerCase() : "";
 
-    const cleanSheetName = name.toLowerCase().trim().replace(/^[_]/, '');
-    const isThemeOrSettings = cleanSheetName === 'theme' || cleanSheetName === 'settings' || cleanSheetName === 'config' || cleanSheetName === 'forms' || cleanSheetName === 'formconfig';
-    const isKeyValHeader = (firstCell.includes("key") || firstCell.includes("token")) && (secondCell.includes("val") || secondCell.includes("content") || secondCell.includes("override") || secondCell.includes("class"));
+    const cleanSheetName = name.toLowerCase().trim().replace(/^[_]/, '').replace(/[\s_]+/g, '');
+    const isThemeOrSettings = [
+      'theme', 'settings', 'config', 'forms', 'formconfig', 'sitesettings', 'siteconfig', 
+      'appsettings', 'themeconfig', 'setup', 'sitesetup', 'global'
+    ].includes(cleanSheetName);
+    const isKeyValHeader = (
+      firstCell.includes("key") || 
+      firstCell.includes("token") || 
+      firstCell.includes("setting") || 
+      firstCell.includes("property") || 
+      firstCell.includes("name") || 
+      firstCell.includes("option")
+    ) && (
+      secondCell.includes("val") || 
+      secondCell.includes("content") || 
+      secondCell.includes("override") || 
+      secondCell.includes("class") || 
+      secondCell.includes("text") || 
+      secondCell.includes("url") || 
+      secondCell.includes("link")
+    );
     const isSchemaBHeader = firstCell === "type" || (firstCell.includes("type") && (secondCell.includes("content") || secondCell.includes("label") || secondCell.includes("cta")));
 
     if (!isSchemaBHeader && (isThemeOrSettings || isKeyValHeader || (firstCell === "key" && secondCell === "value"))) {
@@ -108,7 +126,12 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
             }
           }
         } else {
-          if (keyStr) dynsiteData.settings[keyStr] = valueStr;
+          if (keyStr) {
+            dynsiteData.settings[keyStr] = valueStr;
+            dynsiteData.settings[keyStr.toLowerCase()] = valueStr;
+            dynsiteData.settings[keyStr.toLowerCase().replace(/[\s#-]+/g, '_')] = valueStr;
+            dynsiteData.settings[keyStr.toLowerCase().replace(/[\s_#-]+/g, '')] = valueStr;
+          }
         }
       }
 
@@ -116,12 +139,15 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
       dynsiteData.forms = forms;
 
       // Add settings page representation
+      const resolvedSiteName = getSettingValue(dynsiteData.settings, ['header_site_name', 'site_name', 'header_title', 'site_title', 'title', 'brand_name']);
+      const resolvedLogo = getSettingValue(dynsiteData.settings, ['header_logo_url', 'header_logo', 'logo_url', 'logo']);
+      const resolvedDesc = getSettingValue(dynsiteData.settings, ['header_description', 'description', 'site_description']);
       dynsiteData.pages[name] = { 
         header: { 
-          siteName: dynsiteData.settings.site_name || dynsiteData.settings.siteName || "", 
+          siteName: resolvedSiteName, 
           pageTitle: name, 
-          description: dynsiteData.settings.description || "", 
-          logoUrl: dynsiteData.settings.logo_url || dynsiteData.settings.logoUrl || "",
+          description: resolvedDesc, 
+          logoUrl: resolvedLogo,
           validFrom: dynsiteData.settings.valid_from || "",
           validTo: dynsiteData.settings.valid_to || ""
         }, 
@@ -171,17 +197,18 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
       const lowerKey = rawKey.toLowerCase();
 
       try {
-        if (lowerKey === "site name" || lowerKey === "site_name") header.siteName = rawVal;
-        else if (lowerKey === "page title" || lowerKey === "page_title") header.pageTitle = rawVal;
-        else if (lowerKey === "description") header.description = rawVal;
-        else if (lowerKey === "logo url" || lowerKey === "logo_url") header.logoUrl = rawVal;
-        else if (lowerKey === "valid from" || lowerKey === "valid_from") {
+        const normKey = lowerKey.replace(/[\s_#-]+/g, '');
+        if (['sitename', 'headersitename', 'sitetitle', 'headertitle', 'brandname'].includes(normKey)) header.siteName = rawVal;
+        else if (['pagetitle', 'title'].includes(normKey)) header.pageTitle = rawVal;
+        else if (['description', 'tagline', 'headertagline', 'sitedescription'].includes(normKey)) header.description = rawVal;
+        else if (['logourl', 'headerlogourl', 'logo', 'headerlogo', 'sitelogo'].includes(normKey)) header.logoUrl = rawVal;
+        else if (['validfrom'].includes(normKey)) {
           header.validFrom = rawVal && !isNaN(new Date(rawVal).getTime()) ? new Date(rawVal).toISOString() : "";
         }
-        else if (lowerKey === "valid to" || lowerKey === "valid_to") {
+        else if (['validto'].includes(normKey)) {
           header.validTo = rawVal && !isNaN(new Date(rawVal).getTime()) ? new Date(rawVal).toISOString() : "";
         }
-        else if (lowerKey === "theme") {
+        else if (normKey === "theme") {
           header.theme = rawVal ? rawVal.toLowerCase() : "light";
         }
       } catch (mErr: any) {

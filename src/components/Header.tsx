@@ -11,6 +11,7 @@ import {
   getMobileMenuBorderClass, 
   getChildMobileClass 
 } from '../utils/themeUtils';
+import { getSettingValue } from '../utils/configResolver';
 
 interface HeaderProps {
   pageData: DynpageData;
@@ -65,23 +66,50 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenAdminConsole,
   activeTenantName,
 }) => {
+  const settings = siteData.settings || {};
+
+  const pSiteName = pageData?.header?.siteName && pageData.header.siteName !== "Site Name" && pageData.header.siteName !== "Dynasite Demo Site"
+    ? pageData.header.siteName
+    : "";
+
+  const headerSiteName = pSiteName || 
+    getSettingValue(settings, ['header_site_name', 'site_name', 'header_title', 'site_title', 'siteName', 'title', 'brand_name', 'app_name', 'company_name', 'site_header']) || 
+    pageData?.header?.siteName || 
+    "Site Name";
+
+  const pTagline = pageData?.header?.tagline && pageData.header.tagline !== "Dynamic Content"
+    ? pageData.header.tagline
+    : "";
+
+  const headerTagline = pTagline || 
+    getSettingValue(settings, ['header_tagline', 'tagline', 'site_tagline', 'header_description', 'site_description', 'subtitle', 'header_subtitle']) || 
+    pageData?.header?.tagline || 
+    "Dynamic Content";
+
+  const headerLogoUrl = pageData?.header?.logoUrl || 
+    getSettingValue(settings, ['header_logo_url', 'header_logo', 'logo_url', 'logo', 'site_logo', 'logo_image', 'header_logo_image']) || 
+    "";
+
+  const headerCtaLabel = getSettingValue(settings, ['header_cta_label', 'header_cta_text', 'header_cta', 'cta_label', 'cta_text', 'cta', 'button_label', 'header_button']);
+  const headerCtaUrl = getSettingValue(settings, ['header_cta_url', 'header_cta_link', 'cta_url', 'cta_link', 'button_url', 'button_link']);
+
   return (
     <>
       <header className={headerClass}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-20">
             <div className="flex items-center gap-3">
-              {resolveImageUrl(pageData.header.logoUrl) ? (
-                <img src={resolveImageUrl(pageData.header.logoUrl)} alt="Logo" className="h-10 w-auto" referrerPolicy="no-referrer" />
+              {resolveImageUrl(headerLogoUrl) ? (
+                <img src={resolveImageUrl(headerLogoUrl)} alt="Logo" className="h-10 w-auto" referrerPolicy="no-referrer" />
               ) : (
-                <div className={headerLogoPlaceholder}>{(pageData.header.siteName || "S")[0]}</div>
+                <div className={headerLogoPlaceholder}>{(headerSiteName || "S")[0]}</div>
               )}
               <div>
                 <h1 className={brandTextClass}>
-                  {pageData.header.siteName || "Site Name"}
+                  {headerSiteName}
                 </h1>
                 <p className={brandTaglineClass}>
-                  {siteData.settings.tagline || "Dynamic Content"}
+                  {headerTagline}
                 </p>
               </div>
             </div>
@@ -147,6 +175,17 @@ export const Header: React.FC<HeaderProps> = ({
                   );
                 })}
               </nav>
+
+              {headerCtaLabel && (
+                <a
+                  href={headerCtaUrl || "#"}
+                  target={headerCtaUrl?.startsWith('http') ? '_blank' : '_self'}
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full text-sm font-bold shadow-md shadow-indigo-500/20 transition-colors ml-1"
+                >
+                  {headerCtaLabel}
+                </a>
+              )}
 
               {onOpenAdminConsole && (
                 <AdminConsoleTrigger 

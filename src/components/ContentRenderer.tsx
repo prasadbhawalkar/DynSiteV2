@@ -250,7 +250,13 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
         {currentPage.toLowerCase().includes('contact') && Object.keys(siteData.settings).length > 0 && (
           <div className="max-w-4xl mx-auto px-4 mt-16 grid grid-cols-1 md:grid-cols-2 gap-8">
             {Object.entries(siteData.settings)
-              .filter(([key, value]) => value && value.toString().trim() !== "" && !['site_name', 'tagline', 'description', 'logo_url', 'valid_from', 'valid_to', 'footer_text', 'footer_description', 'form_button_text'].includes(key))
+              .filter(([key, value]) => {
+                if (!value || value.toString().trim() === "") return false;
+                const normKey = key.toLowerCase().replace(/[\s_#-]+/g, '');
+                if (normKey.startsWith('header') || normKey.startsWith('vite') || normKey.startsWith('ga')) return false;
+                return !['sitename', 'tagline', 'description', 'logourl', 'validfrom', 'validto', 'footertext', 'footerdescription', 'formbuttontext', 'termsurl', 'privacyurl', 'disclaimerurl', 'gasurl'].includes(normKey);
+              })
+              .filter((entry, index, self) => index === self.findIndex(([k]) => k.toLowerCase().replace(/[\s_#-]+/g, '') === entry[0].toLowerCase().replace(/[\s_#-]+/g, '')))
               .map(([key, value], idx) => (
               <div key={`contact-setting-${key}-${idx}`} className={cardClass}>
                 <h4 className="text-xs font-bold text-indigo-505 uppercase tracking-widest mb-1">{key.replace('_', ' ')}</h4>

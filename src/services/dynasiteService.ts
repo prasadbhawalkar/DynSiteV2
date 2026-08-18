@@ -50,7 +50,12 @@ export const dynsiteService = {
           // Support key-value properties directly if item has key/value properties
           const rawItem = item as any;
           if (rawItem.key && rawItem.value !== undefined) {
-            processedSettings[rawItem.key.toString().trim()] = rawItem.value.toString().trim();
+            const k = rawItem.key.toString().trim();
+            const v = rawItem.value.toString().trim();
+            processedSettings[k] = v;
+            processedSettings[k.toLowerCase()] = v;
+            processedSettings[k.toLowerCase().replace(/[\s#-]+/g, '_')] = v;
+            processedSettings[k.toLowerCase().replace(/[\s_#-]+/g, '')] = v;
             return;
           }
 
@@ -76,7 +81,11 @@ export const dynsiteService = {
           // Config or theme key-value item
           if (normType === 'config' || normType === 'setting' || normType === 'theme' || content.startsWith('theme_') || content.startsWith('site_theme_')) {
             if (content) {
-              processedSettings[content] = item.ctaUrl || item.ctaLabel || "";
+              const val = (item.ctaUrl || item.ctaLabel || rawItem.value || rawItem.override || "").toString().trim();
+              processedSettings[content] = val;
+              processedSettings[content.toLowerCase()] = val;
+              processedSettings[content.toLowerCase().replace(/[\s#-]+/g, '_')] = val;
+              processedSettings[content.toLowerCase().replace(/[\s_#-]+/g, '')] = val;
             }
           } else if (normType === 'formfield' || normType === 'field' || normType === 'input') {
             const itemStyle = item.styleOverride || (item as any).style_override || (item as any)['style override'] || item.style || '';

@@ -14,7 +14,7 @@ try {
 }
 
 /**
- * Helper to retrieve a value from a dictionary with case-insensitivity and VITE_ prefix fallback.
+ * Helper to retrieve a value from a dictionary with case-insensitivity, space/underscore flexibility, and VITE_ prefix fallback.
  */
 function getValueFromSource(source: Record<string, any> | undefined | null, key: string): any {
   if (!source || typeof source !== 'object') return undefined;
@@ -30,20 +30,44 @@ function getValueFromSource(source: Record<string, any> | undefined | null, key:
   if (source[keyWithVite] !== undefined) return source[keyWithVite];
   if (source[keyWithoutVite] !== undefined) return source[keyWithoutVite];
 
-  // Try case-insensitive lookup
-  const keys = Object.keys(source);
-  const lowerKey = key.toLowerCase();
-  const lowerKeyWithVite = keyWithVite.toLowerCase();
-  const lowerKeyWithoutVite = keyWithoutVite.toLowerCase();
+  // Try case-insensitive and space/underscore/hyphen-insensitive lookup
+  const normalize = (s: string) => s.toLowerCase().replace(/[\s_#-]+/g, '');
+  const normKey = normalize(key);
+  const normKeyWithVite = normalize(keyWithVite);
+  const normKeyWithoutVite = normalize(keyWithoutVite);
 
+  const keys = Object.keys(source);
   for (const k of keys) {
-    const kLower = k.toLowerCase();
-    if (kLower === lowerKey || kLower === lowerKeyWithVite || kLower === lowerKeyWithoutVite) {
+    const kNorm = normalize(k);
+    if (kNorm === normKey || kNorm === normKeyWithVite || kNorm === normKeyWithoutVite) {
       return source[k];
     }
   }
 
   return undefined;
+}
+
+/**
+ * Resolves a setting from a settings object using a list of key aliases.
+ * Supports case-insensitive, space-insensitive, and underscore-insensitive matching.
+ */
+export function getSettingValue(
+  settings: Record<string, any> | undefined | null,
+  keys: string | string[],
+  defaultValue: string = ""
+): string {
+  if (!settings || typeof settings !== 'object') return defaultValue;
+
+  const keyList = Array.isArray(keys) ? keys : [keys];
+  
+  for (const targetKey of keyList) {
+    const val = getValueFromSource(settings, targetKey);
+    if (val !== undefined && val !== null && String(val).trim() !== "") {
+      return String(val).trim();
+    }
+  }
+
+  return defaultValue;
 }
 
 /**
