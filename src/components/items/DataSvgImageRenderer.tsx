@@ -38,9 +38,9 @@ export const DataSvgImageRenderer: React.FC<DataSvgImageRendererProps> = ({
 }) => {
   const anyItem = item as any;
 
-  // Helper function to extract field values from item/anyItem flexibly
-  const getFieldValue = (keyName: string): string => {
-    if (!keyName) return '';
+  // Helper function to extract field values from item/anyItem flexibly with recursion guard
+  const getFieldValue = (keyName: string, depth = 0): string => {
+    if (!keyName || depth > 2) return '';
     const cleanKey = keyName.trim();
 
     // 1. Exact match on item or anyItem
@@ -65,21 +65,31 @@ export const DataSvgImageRenderer: React.FC<DataSvgImageRendererProps> = ({
       if (val) return val;
     }
 
-    // 3. Known field aliases fallback
+    // 3. Known field aliases fallback (direct property check without recursion)
+    const directGet = (k: string): string => {
+      const v = item[k as keyof DynpageContentItem] ?? anyItem[k];
+      return v !== undefined && v !== null ? String(v).trim() : '';
+    };
+
     if (['ctalabel', 'cta', 'ctatext', 'buttonlabel', 'button', 'text'].includes(normKey)) {
-      return getFieldValue('ctaLabel') || getFieldValue('cta_label') || getFieldValue('title') || getFieldValue('content') || '';
+      const found = directGet('ctaLabel') || directGet('cta_label') || directGet('CTALabel') || directGet('title') || directGet('content');
+      if (found) return found;
     }
     if (['title', 'heading', 'header', 'name'].includes(normKey)) {
-      return getFieldValue('title') || getFieldValue('ctaLabel') || getFieldValue('content') || '';
+      const found = directGet('title') || directGet('Title') || directGet('ctaLabel') || directGet('content');
+      if (found) return found;
     }
     if (['subtitle', 'sub', 'eyebrow', 'tagline'].includes(normKey)) {
-      return getFieldValue('subtitle') || getFieldValue('content') || getFieldValue('description') || '';
+      const found = directGet('subtitle') || directGet('Subtitle') || directGet('content') || directGet('description');
+      if (found) return found;
     }
     if (['description', 'content', 'details', 'body'].includes(normKey)) {
-      return getFieldValue('content') || getFieldValue('description') || '';
+      const found = directGet('content') || directGet('description') || directGet('Description');
+      if (found) return found;
     }
     if (['price', 'cost', 'amount', 'rate'].includes(normKey)) {
-      return getFieldValue('price') || '';
+      const found = directGet('price') || directGet('Price');
+      if (found) return found;
     }
 
     // 4. Check settings for global site variables like primaryColor, logo, etc.
@@ -155,8 +165,9 @@ export const DataSvgImageRenderer: React.FC<DataSvgImageRendererProps> = ({
   // 3. Fallback built-in SVG Template if no template was found in settings
   if (!svgTemplate) {
     const isDark = theme === 'dark';
-    const primaryColor = settings?.primary_color || settings?.accent_color || '#6366f1';
-    const secondaryColor = settings?.secondary_color || '#a855f7';
+    const anySettings = (settings || {}) as Record<string, string>;
+    const primaryColor = anySettings.primary_color || anySettings.accent_color || '#6366f1';
+    const secondaryColor = anySettings.secondary_color || '#a855f7';
     const bgFill = isDark ? '%230f172a' : '%23f8fafc';
     const cardStroke = isDark ? '%231e293b' : '%23e2e8f0';
 

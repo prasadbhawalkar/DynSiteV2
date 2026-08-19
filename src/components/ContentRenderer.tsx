@@ -165,7 +165,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
             const renderNode = (node: RenderNode, parentInContainer = false, pathPrefix = 'r', index = 0): React.ReactNode => {
               const nodePath = `${pathPrefix}_${index}_${node.type}`;
               const itemId = node.type === 'item' && node.item?.id ? node.item.id : (node.id || '');
-              const uniqueKey = `cr_${currentPage.replace(/[^a-zA-Z0-9]/g, '_')}_${nodePath}_idx${index}${itemId ? `_${itemId}` : ''}`;
+              const uniqueKey = `cr_${currentPage.replace(/[^a-zA-Z0-9]/g, '_')}_${nodePath}_idx${index}_id_${itemId || 'node'}`;
 
               if (node.type === 'section') {
                 const sectionStyle = node.style || 'w-full';
