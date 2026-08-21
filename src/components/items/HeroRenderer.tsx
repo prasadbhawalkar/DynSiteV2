@@ -4,6 +4,7 @@ import { DynpageContentItem } from '../../types';
 import { resolveThemeStyle } from '../../utils/themeResolver';
 import { resolveImageUrl } from '../../utils/themeUtils';
 import { parseCssAndTailwind } from '../../utils/typographyUtils';
+import { getComponentColor, resolveComponentToken } from '../../utils/componentThemeResolver';
 
 interface HeroRendererProps {
   item: DynpageContentItem;
@@ -50,6 +51,28 @@ function formatWaveColor(colorStr: string | undefined, defaultColor: string, def
       const b = parseInt(hex.substring(4, 6), 16);
       return `rgba(${r}, ${g}, ${b}, ${defaultOpacity})`;
     }
+  }
+  return trimmed;
+}
+
+function formatParticleColor(colorStr: string | undefined, alpha: number): string {
+  if (!colorStr) return `rgba(52, 211, 153, ${alpha})`;
+  const trimmed = colorStr.trim();
+  if (trimmed.startsWith('#')) {
+    let hex = trimmed.slice(1);
+    if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+    if (hex.length === 6) {
+      const r = parseInt(hex.substring(0, 2), 16);
+      const g = parseInt(hex.substring(2, 4), 16);
+      const b = parseInt(hex.substring(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+  }
+  if (trimmed.startsWith('rgba')) {
+    return trimmed.replace(/[\d\.]+\)$/, `${alpha})`);
+  }
+  if (trimmed.startsWith('rgb')) {
+    return trimmed.replace('rgb', 'rgba').replace(')', `, ${alpha})`);
   }
   return trimmed;
 }
@@ -214,15 +237,15 @@ export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNa
       step += 0.015;
 
       if (isWaves) {
-        // Draw 3 layered animated sine waves (configurable via _Theme setting keys hero_wave_color1, wave_color1, etc.)
-        const rawW1 = getThemeTokenValue(['hero_wave_color1', 'hero_wave1_color', 'wave_color1', 'wave1_color', 'wave_color_1'], settings);
-        const rawW2 = getThemeTokenValue(['hero_wave_color2', 'hero_wave2_color', 'wave_color2', 'wave2_color', 'wave_color_2'], settings);
-        const rawW3 = getThemeTokenValue(['hero_wave_color3', 'hero_wave3_color', 'wave_color3', 'wave3_color', 'wave_color_3'], settings);
+        // Draw 3 layered animated sine waves via Unified Component Theme Engine
+        const w1 = getComponentColor('Hero', 'Waves', 'Color1', settings, 'rgba(99, 102, 241, 0.28)', 0.28);
+        const w2 = getComponentColor('Hero', 'Waves', 'Color2', settings, 'rgba(168, 85, 247, 0.22)', 0.22);
+        const w3 = getComponentColor('Hero', 'Waves', 'Color3', settings, 'rgba(56, 189, 248, 0.20)', 0.20);
 
         const waveLayers = [
-          { color: formatWaveColor(rawW1, 'rgba(99, 102, 241, 0.28)', 0.28), speed: 1.0, freq: 0.007, amp: 35, yOffset: 0.55 },
-          { color: formatWaveColor(rawW2, 'rgba(168, 85, 247, 0.22)', 0.22), speed: 1.4, freq: 0.011, amp: 28, yOffset: 0.60 },
-          { color: formatWaveColor(rawW3, 'rgba(56, 189, 248, 0.20)', 0.20), speed: 0.8, freq: 0.005, amp: 45, yOffset: 0.50 }
+          { color: w1, speed: 1.0, freq: 0.007, amp: 35, yOffset: 0.55 },
+          { color: w2, speed: 1.4, freq: 0.011, amp: 28, yOffset: 0.60 },
+          { color: w3, speed: 0.8, freq: 0.005, amp: 45, yOffset: 0.50 }
         ];
 
         waveLayers.forEach(layer => {
@@ -250,11 +273,11 @@ export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNa
 
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(52, 211, 153, ${p.alpha})`;
+          ctx.fillStyle = getComponentColor('Hero', 'Particles', 'Color', settings, 'rgba(52, 211, 153, 0.8)', p.alpha);
           ctx.fill();
         });
       } else if (isGrid) {
-        ctx.strokeStyle = 'rgba(6, 182, 212, 0.18)';
+        ctx.strokeStyle = getComponentColor('Hero', 'Grid', 'Color', settings, 'rgba(6, 182, 212, 0.18)', 0.18);
         ctx.lineWidth = 1;
         const gridSize = 40;
         const offset = (step * 20) % gridSize;

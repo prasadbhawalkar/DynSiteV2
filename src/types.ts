@@ -12,6 +12,12 @@ export enum DynpageComponentType {
   STYLE = "Style",
   SPLIT = "Split",
   DATA_SVG_IMAGE = "data_svg_image",
+  BADGE = "Badge",
+  COMPARISON_TABLE = "ComparisonTable",
+  TABS = "Tabs",
+  TESTIMONIAL = "Testimonial",
+  BANNER = "Banner",
+  STATS = "Stats",
 }
 
 export interface DynpageHeader {

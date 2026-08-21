@@ -26,6 +26,7 @@ import {
   NavigationNode 
 } from './utils/themeUtils';
 import { resolveThemeStyle } from './utils/themeResolver';
+import { getComponentStyle } from './utils/componentThemeResolver';
 import { 
   resolveConfigValue, 
   getDbProvider, 
@@ -442,20 +443,20 @@ export default function App() {
   // Dynamic Tailwind Theme Class Mappings from centralized theme utility
   const baseTheme = getThemeClasses(pageTheme);
 
-  // Resolve potential overrides from _Theme or Settings tabs (e.g. headerClass, header_style, footerClass, footer_style)
+  // Resolve potential overrides from _Theme or Settings tabs using Unified Component Theme Engine
   const themeMap = siteData.settings || {};
-  const headerClass = resolveThemeStyle(themeMap.headerClass || themeMap.header_style || themeMap.header, themeMap, baseTheme.headerClass);
-  const footerClass = resolveThemeStyle(themeMap.footerClass || themeMap.footer_style || themeMap.footer, themeMap, baseTheme.footerClass);
-  const brandTextClass = resolveThemeStyle(themeMap.brandTextClass || themeMap.brand_text, themeMap, baseTheme.brandTextClass);
-  const brandTaglineClass = resolveThemeStyle(themeMap.brandTaglineClass || themeMap.brand_tagline, themeMap, baseTheme.brandTaglineClass);
-  const navActiveBtn = resolveThemeStyle(themeMap.navActiveBtn || themeMap.nav_active_btn, themeMap, baseTheme.navActiveBtn);
-  const navInactiveBtn = resolveThemeStyle(themeMap.navInactiveBtn || themeMap.nav_inactive_btn, themeMap, baseTheme.navInactiveBtn);
-  const mobileMenuClass = resolveThemeStyle(themeMap.mobileMenuClass || themeMap.mobile_menu_class, themeMap, baseTheme.mobileMenuClass);
-  const mobileBtnActive = resolveThemeStyle(themeMap.mobileBtnActive || themeMap.mobile_btn_active, themeMap, baseTheme.mobileBtnActive);
-  const mobileBtnInactive = resolveThemeStyle(themeMap.mobileBtnInactive || themeMap.mobile_btn_inactive, themeMap, baseTheme.mobileBtnInactive);
-  const titleClass = resolveThemeStyle(themeMap.titleClass || themeMap.title_class, themeMap, baseTheme.titleClass);
-  const descClass = resolveThemeStyle(themeMap.descClass || themeMap.desc_class, themeMap, baseTheme.descClass);
-  const cardClass = resolveThemeStyle(themeMap.cardClass || themeMap.card_class, themeMap, baseTheme.cardClass);
+  const headerClass = getComponentStyle('Header', undefined, themeMap, resolveThemeStyle(themeMap.headerClass || themeMap.header_style || themeMap.header, themeMap, baseTheme.headerClass));
+  const footerClass = getComponentStyle('Footer', undefined, themeMap, resolveThemeStyle(themeMap.footerClass || themeMap.footer_style || themeMap.footer, themeMap, baseTheme.footerClass));
+  const brandTextClass = getComponentStyle('BrandText', undefined, themeMap, resolveThemeStyle(themeMap.brandTextClass || themeMap.brand_text, themeMap, baseTheme.brandTextClass));
+  const brandTaglineClass = getComponentStyle('BrandTagline', undefined, themeMap, resolveThemeStyle(themeMap.brandTaglineClass || themeMap.brand_tagline, themeMap, baseTheme.brandTaglineClass));
+  const navActiveBtn = getComponentStyle('NavActiveBtn', undefined, themeMap, resolveThemeStyle(themeMap.navActiveBtn || themeMap.nav_active_btn, themeMap, baseTheme.navActiveBtn));
+  const navInactiveBtn = getComponentStyle('NavInactiveBtn', undefined, themeMap, resolveThemeStyle(themeMap.navInactiveBtn || themeMap.nav_inactive_btn, themeMap, baseTheme.navInactiveBtn));
+  const mobileMenuClass = getComponentStyle('MobileMenu', undefined, themeMap, resolveThemeStyle(themeMap.mobileMenuClass || themeMap.mobile_menu_class, themeMap, baseTheme.mobileMenuClass));
+  const mobileBtnActive = getComponentStyle('MobileBtnActive', undefined, themeMap, resolveThemeStyle(themeMap.mobileBtnActive || themeMap.mobile_btn_active, themeMap, baseTheme.mobileBtnActive));
+  const mobileBtnInactive = getComponentStyle('MobileBtnInactive', undefined, themeMap, resolveThemeStyle(themeMap.mobileBtnInactive || themeMap.mobile_btn_inactive, themeMap, baseTheme.mobileBtnInactive));
+  const titleClass = getComponentStyle('Title', undefined, themeMap, resolveThemeStyle(themeMap.titleClass || themeMap.title_class, themeMap, baseTheme.titleClass));
+  const descClass = getComponentStyle('Desc', undefined, themeMap, resolveThemeStyle(themeMap.descClass || themeMap.desc_class, themeMap, baseTheme.descClass));
+  const cardClass = getComponentStyle('Card', undefined, themeMap, resolveThemeStyle(themeMap.cardClass || themeMap.card_class, themeMap, baseTheme.cardClass));
   const headerLogoPlaceholder = baseTheme.headerLogoPlaceholder;
   const appBgClass = baseTheme.appBgClass;
 

@@ -42,7 +42,20 @@ export const MOCK_DYNSITE_DATA: DynsiteData = {
         { id: "t6_1", type: "Config" as any, content: "frame_browser", ctaUrl: "frame_browser max-w-4xl mx-auto border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden bg-slate-900 shadow-2xl my-8" },
         { id: "t6_2", type: "Config" as any, content: "frame_circle", ctaUrl: "frame_circle rounded-full aspect-square w-64 h-64 mx-auto shadow-2xl border-4 border-white my-8" },
         { id: "t6_3", type: "Config" as any, content: "frame_glass", ctaUrl: "frame_glass max-w-4xl mx-auto p-6 rounded-3xl backdrop-blur-2xl bg-white/40 dark:bg-slate-900/50 border border-white/70 dark:border-slate-700/60 shadow-2xl my-8" },
-        { id: "t7", type: "Config" as any, content: "btn_primary", ctaUrl: "px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg transition-all" }
+        { id: "t7", type: "Config" as any, content: "btn_primary", ctaUrl: "px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-lg transition-all" },
+        { id: "t8", type: "Config" as any, content: "Badge_Style_Pill", ctaUrl: "inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold tracking-wide bg-gradient-to-r from-indigo-900/80 via-purple-900/80 to-indigo-900/80 text-indigo-100 border border-indigo-500/40 shadow-lg backdrop-blur-md" },
+        { id: "t9", type: "Config" as any, content: "Badge_Style_Pill_Background", ctaUrl: "#1e1b4b" },
+        { id: "t10", type: "Config" as any, content: "Badge_Style_Pill_Text_Color", ctaUrl: "#e0e7ff" },
+        { id: "t11", type: "Config" as any, content: "Banner_Style_Glow", ctaUrl: "my-4 p-4 rounded-2xl bg-gradient-to-r from-indigo-950 via-purple-950 to-slate-900 text-white border border-indigo-500/40 shadow-xl" },
+        { id: "t12", type: "Config" as any, content: "Banner_Badge_Background", ctaUrl: "#6366f1" },
+        { id: "t13", type: "Config" as any, content: "Stats_Style_Cards", ctaUrl: "my-8 p-8 rounded-3xl bg-slate-900/80 backdrop-blur-xl border border-slate-800 text-white shadow-2xl" },
+        { id: "t14", type: "Config" as any, content: "Stats_Number_Color", ctaUrl: "#818cf8" },
+        { id: "t15", type: "Config" as any, content: "Tabs_Style_Pill", ctaUrl: "my-8 p-6 rounded-3xl bg-slate-900/90 backdrop-blur-xl border border-slate-800 text-white shadow-xl" },
+        { id: "t16", type: "Config" as any, content: "Tabs_Active_Background", ctaUrl: "#4f46e5" },
+        { id: "t17", type: "Config" as any, content: "ComparisonTable_Style_Featured", ctaUrl: "my-8 p-8 rounded-3xl bg-slate-950 border border-slate-800 text-white shadow-2xl" },
+        { id: "t18", type: "Config" as any, content: "ComparisonTable_Checkmark_Color", ctaUrl: "#38bdf8" },
+        { id: "t19", type: "Config" as any, content: "Testimonial_Style_Glass", ctaUrl: "my-8 p-8 rounded-3xl bg-slate-900/90 backdrop-blur-xl border border-slate-800 text-white shadow-2xl relative" },
+        { id: "t20", type: "Config" as any, content: "Testimonial_Star_Color", ctaUrl: "#f59e0b" }
       ]
     },
     "_Settings": {
@@ -88,7 +101,73 @@ export const MOCK_DYNSITE_DATA: DynsiteData = {
       },
       content: [
         {
+          id: "row-banner-1",
+          type: DynpageComponentType.BANNER,
+          content: "Unified Component Theme Engine v2.0 is now live! Configure Banner, Stats, Tabs, and Comparison Tables directly from Google Sheets.",
+          imageUrl: "",
+          ctaLabel: "Explore Documentation",
+          ctaUrl: "features",
+          tags: ["RELEASE v2.0"],
+          rating: 0,
+          styleOverride: "Banner_Style_Glow"
+        },
+        {
           id: "row-5",
+          type: DynpageComponentType.BADGE,
+          content: "Unified Component Theme Engine Active",
+          imageUrl: "",
+          ctaLabel: "",
+          ctaUrl: "features",
+          tags: ["Unified Theme Engine", "v2.0"],
+          rating: 0,
+          styleOverride: "Badge_Style_Pill"
+        },
+        {
+          id: "row-stats-1",
+          type: DynpageComponentType.STATS,
+          content: "99.9% | Uptime SLA | Enterprise availability\n10M+ | API Requests | Processed seamlessly\n50k+ | Active Sites | Powered by Dynasite\n< 50ms | Latency | Global CDN delivery",
+          imageUrl: "",
+          ctaLabel: "",
+          ctaUrl: "",
+          tags: [],
+          rating: 0,
+          styleOverride: "Stats_Style_Cards"
+        },
+        {
+          id: "row-tabs-1",
+          type: DynpageComponentType.TABS,
+          content: "Tab: Overview | Content: Dynasite turns Google Sheets into a headless CMS with real-time UI updates.\nTab: Theme Engine | Content: Hierarchical token resolution handles exact keys, component variants, and safe fallbacks.\nTab: Integration | Content: Compatible with standard CSV and Google Workspace API sheets.",
+          imageUrl: "",
+          ctaLabel: "Learn More",
+          ctaUrl: "features",
+          tags: [],
+          rating: 0,
+          styleOverride: "Tabs_Style_Pill"
+        },
+        {
+          id: "row-comparison-1",
+          type: DynpageComponentType.COMPARISON_TABLE,
+          content: "Plan: Starter | Price: $0 | Period: /month | Desc: Personal projects | Features: 3 Sheets, Standard Support, Community | Highlight: false | CTA: Get Started | Link: signup\nPlan: Pro | Price: $29 | Period: /month | Desc: Growing teams | Features: Unlimited Sheets, 24/7 Support, Custom Domain, Team Access | Highlight: true | CTA: Start Pro Trial | Link: pricing\nPlan: Enterprise | Price: $99 | Period: /month | Desc: Scale & SLA | Features: Dedicated Server, Custom Integration, 99.9% Uptime, Audit Logs | Highlight: false | CTA: Contact Sales | Link: contact",
+          imageUrl: "",
+          ctaLabel: "",
+          ctaUrl: "",
+          tags: [],
+          rating: 0,
+          styleOverride: "ComparisonTable_Style_Featured"
+        },
+        {
+          id: "row-testimonial-1",
+          type: DynpageComponentType.TESTIMONIAL,
+          content: "Dynasite transformed how our engineering team builds client portals. Managing content directly from Google Sheets saved us over 200 development hours.",
+          imageUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
+          ctaLabel: "",
+          ctaUrl: "",
+          tags: ["Samantha Vance", "Head of Digital, TechCorp"],
+          rating: 5,
+          styleOverride: "Testimonial_Style_Glass"
+        },
+        {
+          id: "row-5b",
           type: DynpageComponentType.TEXT,
           content: "Dynasite is a modern CMS that uses Google Sheets as a source of truth. This page is rendered dynamically using Dynapage technology.",
           imageUrl: "",

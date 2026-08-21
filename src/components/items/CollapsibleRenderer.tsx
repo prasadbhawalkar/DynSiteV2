@@ -1,13 +1,18 @@
 import React from 'react';
 import { ChevronDown } from 'lucide-react';
 import { DynpageContentItem } from '../../types';
+import { resolveThemeStyle } from '../../utils/themeResolver';
+import { getComponentStyle } from '../../utils/componentThemeResolver';
 
 interface CollapsibleRendererProps {
   item: DynpageContentItem;
   theme?: string;
+  settings?: Record<string, string>;
 }
 
-export const CollapsibleRenderer: React.FC<CollapsibleRendererProps> = ({ item, theme = 'light' }) => {
+export const CollapsibleRenderer: React.FC<CollapsibleRendererProps> = ({ item, theme = 'light', settings }) => {
+  const rawStyle = item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '';
+
   let collapsibleClass = "group my-4 border border-slate-200 rounded-xl overflow-hidden bg-white";
   let summaryClass = "flex items-center justify-between p-4 cursor-pointer hover:bg-slate-50 transition-colors list-none";
   let summaryTextClass = "font-medium text-slate-900";
@@ -35,6 +40,14 @@ export const CollapsibleRenderer: React.FC<CollapsibleRendererProps> = ({ item, 
     bodyClass = "p-4 border-t border-orange-50/40 text-[#3e312b] font-serif leading-relaxed text-base";
   }
 
+  // Unified Component Theme Engine overrides
+  if (rawStyle || settings) {
+    const resolvedOverride = rawStyle ? resolveThemeStyle(rawStyle, settings, rawStyle) : getComponentStyle('Collapsible', undefined, settings, '');
+    if (resolvedOverride) {
+      collapsibleClass = resolvedOverride;
+    }
+  }
+
   return (
     <details className={collapsibleClass}>
       <summary className={summaryClass}>
@@ -47,3 +60,4 @@ export const CollapsibleRenderer: React.FC<CollapsibleRendererProps> = ({ item, 
     </details>
   );
 };
+

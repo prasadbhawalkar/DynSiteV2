@@ -11,6 +11,12 @@ import { CollapsibleRenderer } from './items/CollapsibleRenderer';
 import { KnowledgeMapRenderer } from './items/KnowledgeMapRenderer';
 import { HeroRenderer } from './items/HeroRenderer';
 import { DataSvgImageRenderer } from './items/DataSvgImageRenderer';
+import { BadgeRenderer } from './items/BadgeRenderer';
+import { ComparisonTableRenderer } from './items/ComparisonTableRenderer';
+import { TabsRenderer } from './items/TabsRenderer';
+import { TestimonialRenderer } from './items/TestimonialRenderer';
+import { BannerRenderer } from './items/BannerRenderer';
+import { StatsRenderer } from './items/StatsRenderer';
 
 import { cleanTailwindClassString } from '../utils/typographyUtils';
 
@@ -108,6 +114,30 @@ export const DynpageComponent: React.FC<Props> = ({
     return <ImageRenderer item={item} theme={theme} settings={settings} />;
   }
 
+  if (['badge', 'pill', 'tag', 'chip', 'label'].includes(lowerType)) {
+    return <BadgeRenderer item={item} theme={theme} settings={settings} onNavigate={onNavigate} />;
+  }
+
+  if (['comparisontable', 'pricingtable', 'comparison_table', 'pricing_table', 'table', 'pricing'].includes(lowerType)) {
+    return <ComparisonTableRenderer item={item} theme={theme} settings={settings} onNavigate={onNavigate} />;
+  }
+
+  if (['tabs', 'tab', 'segmented_control'].includes(lowerType)) {
+    return <TabsRenderer item={item} theme={theme} settings={settings} onNavigate={onNavigate} />;
+  }
+
+  if (['testimonial', 'testimonials', 'review', 'quote'].includes(lowerType)) {
+    return <TestimonialRenderer item={item} theme={theme} settings={settings} />;
+  }
+
+  if (['banner', 'notificationbanner', 'announcement', 'notification_banner', 'alert'].includes(lowerType)) {
+    return <BannerRenderer item={item} theme={theme} settings={settings} onNavigate={onNavigate} />;
+  }
+
+  if (['stats', 'stat', 'metrics', 'kpi', 'metric'].includes(lowerType)) {
+    return <StatsRenderer item={item} theme={theme} settings={settings} />;
+  }
+
   // Determine Component Type Match
   let componentType: DynpageComponentType | string = item.type;
   if (typeof item.type === "string") {
@@ -157,13 +187,31 @@ export const DynpageComponent: React.FC<Props> = ({
       return <DynsiteSlider items={[item]} theme={theme} settings={settings} onNavigate={onNavigate} />;
 
     case DynpageComponentType.COLLAPSIBLE:
-      return <CollapsibleRenderer item={item} theme={theme} />;
+      return <CollapsibleRenderer item={item} theme={theme} settings={settings} />;
 
     case DynpageComponentType.FLASHCARDS:
       return <Flashcard item={item} theme={theme} />;
 
     case DynpageComponentType.KNOWLEDGE_MAP:
       return <KnowledgeMapRenderer item={item} theme={theme} />;
+
+    case DynpageComponentType.BADGE:
+      return <BadgeRenderer item={item} theme={theme} settings={settings} onNavigate={onNavigate} />;
+
+    case DynpageComponentType.COMPARISON_TABLE:
+      return <ComparisonTableRenderer item={item} theme={theme} settings={settings} onNavigate={onNavigate} />;
+
+    case DynpageComponentType.TABS:
+      return <TabsRenderer item={item} theme={theme} settings={settings} onNavigate={onNavigate} />;
+
+    case DynpageComponentType.TESTIMONIAL:
+      return <TestimonialRenderer item={item} theme={theme} settings={settings} />;
+
+    case DynpageComponentType.BANNER:
+      return <BannerRenderer item={item} theme={theme} settings={settings} onNavigate={onNavigate} />;
+
+    case DynpageComponentType.STATS:
+      return <StatsRenderer item={item} theme={theme} settings={settings} />;
 
     default:
       return null;
