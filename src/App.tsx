@@ -358,6 +358,9 @@ export default function App() {
     }
   }, [siteData, currentPage]);
 
+  // Calculate available pages hook unconditionally before early returns
+  const availablePages = React.useMemo(() => Object.keys(siteData?.pages || {}), [siteData]);
+
   if (loading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50">
@@ -413,8 +416,6 @@ export default function App() {
     .map(([name]) => name);
 
   const navTree = buildNavTree(navItems);
-
-  const availablePages = React.useMemo(() => Object.keys(siteData?.pages || {}), [siteData]);
 
   const handleNavigate = (targetUrl: string) => {
     parseAndNavigate(targetUrl, currentPage, setCurrentPage, availablePages);
