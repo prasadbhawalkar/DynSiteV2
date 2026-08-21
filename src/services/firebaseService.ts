@@ -243,6 +243,7 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
     const headerRow = (data[headerRowIndex] && Array.isArray(data[headerRowIndex])) ? data[headerRowIndex] : [];
     const headers = headerRow.map(h => h ? h.toString().trim().toLowerCase() : "");
     const colIndices = {
+      id: headers.indexOf("id") !== -1 ? headers.indexOf("id") : -1,
       type: headers.indexOf("type"),
       content: headers.indexOf("content"),
       imageUrl: headers.indexOf("image url") !== -1 ? headers.indexOf("image url") : (headers.indexOf("image_url") !== -1 ? headers.indexOf("image_url") : -1),
@@ -302,8 +303,10 @@ export function parseSpreadsheetToDynsiteData(sheets: Record<string, any[][]>, s
           parsedValidTo = isNaN(d.getTime()) ? "" : d.toISOString();
         }
 
+        const rowId = (colIndices.id !== -1 && row[colIndices.id]) ? row[colIndices.id].toString().trim() : `row-${i}`;
+
         content.push({
-          id: `row-${i}`,
+          id: rowId,
           type: typeVal as DynpageComponentType,
           content: contentVal,
           imageUrl: imgVal,

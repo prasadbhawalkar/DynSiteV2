@@ -35,6 +35,42 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
   cardClass,
   setCurrentPage,
 }) => {
+  const handleNavigate = (targetUrl: string) => {
+    if (!targetUrl) return;
+    if (targetUrl.includes('#')) {
+      const parts = targetUrl.split('#');
+      const page = parts[0]?.trim();
+      const hash = parts[1]?.trim();
+      if (page && page !== currentPage) {
+        setCurrentPage(page);
+      }
+      if (hash) {
+        setTimeout(() => {
+          const el = document.getElementById(hash);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }, 150);
+      }
+    } else {
+      setCurrentPage(targetUrl);
+    }
+  };
+
+  React.useEffect(() => {
+    if (window.location.hash) {
+      const hashId = window.location.hash.replace('#', '').trim();
+      if (hashId) {
+        setTimeout(() => {
+          const el = document.getElementById(hashId);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }, 200);
+      }
+    }
+  }, [currentPage]);
+
   return (
     <main className="w-full pb-32">
       <div className="w-full">
@@ -176,7 +212,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 const parsedSection = parseCssAndTailwind(finalSectionStyle);
 
                 return (
-                  <section key={uniqueKey} className={parsedSection.tailwindClasses || finalSectionStyle} style={parsedSection.inlineStyle}>
+                  <section key={uniqueKey} id={node.id} className={parsedSection.tailwindClasses || finalSectionStyle} style={parsedSection.inlineStyle}>
                     <CanvasAnimationBg styleClass={node.style} rawStyle={rawStyle} />
                     {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx))}
                   </section>
@@ -192,7 +228,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 const parsedGroup = parseCssAndTailwind(finalGroupStyle);
 
                 return (
-                  <div key={uniqueKey} className={parsedGroup.tailwindClasses || finalGroupStyle} style={parsedGroup.inlineStyle}>
+                  <div key={uniqueKey} id={node.id} className={parsedGroup.tailwindClasses || finalGroupStyle} style={parsedGroup.inlineStyle}>
                     <CanvasAnimationBg styleClass={node.style} rawStyle={rawStyle} />
                     {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx))}
                   </div>
@@ -202,7 +238,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               if (node.type === 'carousel') {
                 return (
                   <div key={uniqueKey} className="max-w-4xl mx-auto px-4">
-                    <DynsiteCarousel items={node.items} onNavigate={setCurrentPage} theme={pageTheme} settings={siteData.settings} />
+                    <DynsiteCarousel items={node.items} onNavigate={handleNavigate} theme={pageTheme} settings={siteData.settings} />
                   </div>
                 );
               }
@@ -210,7 +246,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               if (node.type === 'slider') {
                 return (
                   <div key={uniqueKey} className="max-w-5xl mx-auto px-2 sm:px-4">
-                    <DynsiteSlider items={node.items} onNavigate={setCurrentPage} theme={pageTheme} settings={siteData.settings} />
+                    <DynsiteSlider items={node.items} onNavigate={handleNavigate} theme={pageTheme} settings={siteData.settings} />
                   </div>
                 );
               }
@@ -227,8 +263,10 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 ? `w-full ${gridSpanClasses}`.trim() 
                 : "max-w-4xl mx-auto px-4";
 
+              const elementId = item?.id || node.id || itemId;
+
               return (
-                <div key={uniqueKey} className={rowStyleClass}>
+                <div key={uniqueKey} id={elementId} className={rowStyleClass}>
                   <DynpageComponent 
                     item={item} 
                     formFields={siteData.formFields}
@@ -236,7 +274,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                     formButtonText={siteData.settings.form_button_text}
                     formGasUrl={formGasUrl}
                     formId={formId}
-                    onNavigate={setCurrentPage}
+                    onNavigate={handleNavigate}
                     theme={pageTheme}
                     settings={siteData.settings}
                   />
