@@ -35,6 +35,25 @@ function getThemeTokenValue(keys: string[], settings?: Record<string, string> | 
   return undefined;
 }
 
+function formatWaveColor(colorStr: string | undefined, defaultColor: string, defaultOpacity: number): string {
+  if (!colorStr) return defaultColor;
+  const trimmed = colorStr.trim();
+  if (trimmed.startsWith('rgba') || trimmed.startsWith('rgb') || trimmed.startsWith('hsl')) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('#')) {
+    let hex = trimmed.slice(1);
+    if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+    if (hex.length === 6) {
+      const r = parseInt(hex.substring(0, 2), 16);
+      const g = parseInt(hex.substring(2, 4), 16);
+      const b = parseInt(hex.substring(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${defaultOpacity})`;
+    }
+  }
+  return trimmed;
+}
+
 export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNavigate }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -195,11 +214,15 @@ export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNa
       step += 0.015;
 
       if (isWaves) {
-        // Draw 3 layered animated sine waves
+        // Draw 3 layered animated sine waves (configurable via _Theme setting keys hero_wave_color1, wave_color1, etc.)
+        const rawW1 = getThemeTokenValue(['hero_wave_color1', 'hero_wave1_color', 'wave_color1', 'wave1_color', 'wave_color_1'], settings);
+        const rawW2 = getThemeTokenValue(['hero_wave_color2', 'hero_wave2_color', 'wave_color2', 'wave2_color', 'wave_color_2'], settings);
+        const rawW3 = getThemeTokenValue(['hero_wave_color3', 'hero_wave3_color', 'wave_color3', 'wave3_color', 'wave_color_3'], settings);
+
         const waveLayers = [
-          { color: 'rgba(99, 102, 241, 0.28)', speed: 1.0, freq: 0.007, amp: 35, yOffset: 0.55 },
-          { color: 'rgba(168, 85, 247, 0.22)', speed: 1.4, freq: 0.011, amp: 28, yOffset: 0.60 },
-          { color: 'rgba(56, 189, 248, 0.20)', speed: 0.8, freq: 0.005, amp: 45, yOffset: 0.50 }
+          { color: formatWaveColor(rawW1, 'rgba(99, 102, 241, 0.28)', 0.28), speed: 1.0, freq: 0.007, amp: 35, yOffset: 0.55 },
+          { color: formatWaveColor(rawW2, 'rgba(168, 85, 247, 0.22)', 0.22), speed: 1.4, freq: 0.011, amp: 28, yOffset: 0.60 },
+          { color: formatWaveColor(rawW3, 'rgba(56, 189, 248, 0.20)', 0.20), speed: 0.8, freq: 0.005, amp: 45, yOffset: 0.50 }
         ];
 
         waveLayers.forEach(layer => {

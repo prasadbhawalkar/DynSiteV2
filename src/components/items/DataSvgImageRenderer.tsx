@@ -72,7 +72,7 @@ export const DataSvgImageRenderer: React.FC<DataSvgImageRendererProps> = ({
     };
 
     if (['ctalabel', 'cta', 'ctatext', 'buttonlabel', 'button', 'text'].includes(normKey)) {
-      const found = directGet('ctaLabel') || directGet('cta_label') || directGet('CTALabel') || directGet('title') || directGet('content');
+      const found = directGet('ctaLabel') || directGet('CTA Label') || directGet('cta_label') || directGet('cta label') || directGet('CTALabel') || directGet('title') || directGet('content');
       if (found) return found;
     }
     if (['title', 'heading', 'header', 'name'].includes(normKey)) {
