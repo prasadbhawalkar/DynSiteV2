@@ -23,7 +23,9 @@ import {
   buildNavTree, 
   validThemes, 
   getThemeClasses, 
-  NavigationNode 
+  NavigationNode,
+  parseAndNavigate,
+  scrollToSection
 } from './utils/themeUtils';
 import { resolveThemeStyle } from './utils/themeResolver';
 import { getComponentStyle } from './utils/componentThemeResolver';
@@ -412,11 +414,16 @@ export default function App() {
 
   const navTree = buildNavTree(navItems);
 
+  const availablePages = React.useMemo(() => Object.keys(siteData?.pages || {}), [siteData]);
+
+  const handleNavigate = (targetUrl: string) => {
+    parseAndNavigate(targetUrl, currentPage, setCurrentPage, availablePages);
+  };
+
   const handleNavClick = (node: NavigationNode) => {
-    if (node.fullPath) {
-      setCurrentPage(node.fullPath);
-    } else if (node.children.length > 0) {
-      setCurrentPage(node.children[0].fullPath);
+    const path = node.fullPath || (node.children.length > 0 ? node.children[0].fullPath : '');
+    if (path) {
+      handleNavigate(path);
     }
   };
 
@@ -486,7 +493,7 @@ export default function App() {
           navTree={navTree}
           currentPage={currentPage}
           pageTheme={pageTheme}
-          setCurrentPage={setCurrentPage}
+          setCurrentPage={handleNavigate}
           isMenuOpen={isMenuOpen}
           setIsMenuOpen={setIsMenuOpen}
           activeDropdown={activeDropdown}
@@ -530,7 +537,7 @@ export default function App() {
           isDebug={isDebug}
           debugData={debugData}
           cardClass={cardClass}
-          setCurrentPage={setCurrentPage}
+          setCurrentPage={handleNavigate}
         />
 
         {/* Footer */}

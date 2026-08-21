@@ -6,7 +6,7 @@ import { DynsiteSlider } from './DynsiteSlider';
 import { DynsitePayments } from './DynsitePayments';
 import { CanvasAnimationBg } from './CanvasAnimationBg';
 import { DebugInspector } from './debug/DebugInspector';
-import { isValidDate } from '../utils/themeUtils';
+import { isValidDate, parseAndNavigate, scrollToSection } from '../utils/themeUtils';
 import { cleanTailwindClassString, parseCssAndTailwind } from '../utils/typographyUtils';
 import { resolveThemeStyle } from '../utils/themeResolver';
 
@@ -35,39 +35,15 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
   cardClass,
   setCurrentPage,
 }) => {
+  const availablePages = React.useMemo(() => Object.keys(siteData?.pages || {}), [siteData]);
+
   const handleNavigate = (targetUrl: string) => {
-    if (!targetUrl) return;
-    if (targetUrl.includes('#')) {
-      const parts = targetUrl.split('#');
-      const page = parts[0]?.trim();
-      const hash = parts[1]?.trim();
-      if (page && page !== currentPage) {
-        setCurrentPage(page);
-      }
-      if (hash) {
-        setTimeout(() => {
-          const el = document.getElementById(hash);
-          if (el) {
-            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        }, 150);
-      }
-    } else {
-      setCurrentPage(targetUrl);
-    }
+    parseAndNavigate(targetUrl, currentPage, setCurrentPage, availablePages);
   };
 
   React.useEffect(() => {
-    if (window.location.hash) {
-      const hashId = window.location.hash.replace('#', '').trim();
-      if (hashId) {
-        setTimeout(() => {
-          const el = document.getElementById(hashId);
-          if (el) {
-            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        }, 200);
-      }
+    if (typeof window !== 'undefined' && window.location.hash) {
+      scrollToSection(window.location.hash);
     }
   }, [currentPage]);
 
@@ -80,7 +56,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               siteData={siteData}
               pageData={pageData}
               theme={pageTheme}
-              onNavigate={setCurrentPage}
+              onNavigate={handleNavigate}
             />
           </div>
         ) : (

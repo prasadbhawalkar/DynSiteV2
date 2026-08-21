@@ -526,3 +526,106 @@ export const resolveImageUrl = (url: string | undefined): string => {
   }
   return cleaned;
 };
+
+/**
+ * Smoothly scrolls to an HTML element by ID with retries for dynamic React rendering.
+ */
+export const scrollToSection = (sectionId: string) => {
+  if (!sectionId) return;
+  const targetId = sectionId.replace(/^#/, '').trim();
+  if (!targetId) return;
+
+  if (typeof window !== 'undefined' && window.history && window.history.pushState) {
+    window.history.pushState(null, '', `#${targetId}`);
+  }
+
+  let attempts = 0;
+  const maxAttempts = 25; // try up to 2.5s while React renders
+  
+  const attemptScroll = () => {
+    const el = document.getElementById(targetId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => {
+        const reEl = document.getElementById(targetId);
+        if (reEl) {
+          reEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 300);
+    } else if (attempts < maxAttempts) {
+      attempts++;
+      setTimeout(attemptScroll, 100);
+    }
+  };
+
+  attemptScroll();
+};
+
+/**
+ * Handles universal navigation: page tab switching, same-page anchor scrolling,
+ * cross-page anchor scrolling, and fallback ID scrolling.
+ */
+export const parseAndNavigate = (
+  rawTarget: string,
+  currentPage: string,
+  setCurrentPage: (page: string) => void,
+  availablePages: string[] = []
+) => {
+  if (!rawTarget) return;
+
+  const target = rawTarget.trim();
+  if (!target) return;
+
+  // External URLs or protocols
+  if (target.startsWith('http://') || target.startsWith('https://') || target.startsWith('mailto:') || target.startsWith('tel:')) {
+    window.open(target, '_blank', 'noopener,noreferrer');
+    return;
+  }
+
+  const findMatchingPage = (pageName: string): string | undefined => {
+    const cleanName = pageName.replace(/^\//, '').trim().toLowerCase();
+    return availablePages.find(p => p.toLowerCase() === cleanName);
+  };
+
+  // 1. Same-page anchor (e.g. "#pricing-section")
+  if (target.startsWith('#')) {
+    scrollToSection(target);
+    return;
+  }
+
+  // 2. Target contains a hash (e.g. "Features#pricing-section" or "/Features#pricing-section")
+  if (target.includes('#')) {
+    const [pagePart, hashPart] = target.split('#');
+    const cleanPagePart = pagePart ? pagePart.replace(/^\//, '').trim() : '';
+    const matchedPage = cleanPagePart ? findMatchingPage(cleanPagePart) : currentPage;
+
+    if (matchedPage) {
+      if (matchedPage !== currentPage) {
+        setCurrentPage(matchedPage);
+      }
+      if (hashPart) {
+        scrollToSection(hashPart);
+      }
+    } else {
+      scrollToSection(hashPart || cleanPagePart);
+    }
+    return;
+  }
+
+  // 3. Clean target without hash (e.g. "Features", "/Features", "pricing-section")
+  const cleanTarget = target.replace(/^\//, '').trim();
+  const matchedPage = findMatchingPage(cleanTarget);
+
+  if (matchedPage) {
+    setCurrentPage(matchedPage);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    const el = document.getElementById(cleanTarget);
+    if (el) {
+      scrollToSection(cleanTarget);
+    } else {
+      setCurrentPage(cleanTarget);
+    }
+  }
+};
+

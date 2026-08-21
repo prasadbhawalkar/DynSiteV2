@@ -116,7 +116,7 @@ export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNa
     const label = item.ctaLabel || (item.content && item.ctaUrl ? item.content : 'Get Started');
 
     const handleCtaClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-      if (ctaUrl.startsWith('/') && onNavigate) {
+      if (onNavigate && ctaUrl && !ctaUrl.startsWith('http://') && !ctaUrl.startsWith('https://')) {
         e.preventDefault();
         onNavigate(ctaUrl);
       }
@@ -309,12 +309,9 @@ export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNa
 
   const handleCtaClick = (e: React.MouseEvent) => {
     if (!ctaUrl) return;
-    if (ctaUrl.startsWith('#') || ctaUrl.startsWith('/') || !ctaUrl.includes('://')) {
+    if (onNavigate && !ctaUrl.startsWith('http://') && !ctaUrl.startsWith('https://')) {
       e.preventDefault();
-      const pageTarget = ctaUrl.replace(/^[#/]/, '');
-      if (onNavigate && pageTarget) {
-        onNavigate(pageTarget);
-      }
+      onNavigate(ctaUrl);
     }
   };
 
