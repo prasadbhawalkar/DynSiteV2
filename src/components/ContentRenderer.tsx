@@ -239,15 +239,26 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                     c.includes('break-inside') ||
                     c.startsWith('mb-') ||
                     c.startsWith('my-') ||
-                    c.includes('inline-block')
+                    c.includes('inline-block') ||
+                    c.includes('flex-') ||
+                    c.includes('snap-') ||
+                    c.includes('w-') ||
+                    c.includes('min-w-') ||
+                    c.includes('max-w-') ||
+                    c.includes('shrink-') ||
+                    c.includes('grow-')
                   ).join(' ')
                 : '';
 
               const isColumnParent = parentGroupStyle.toLowerCase().includes('column');
 
               let rowStyleClass = parentInContainer 
-                ? `w-full ${containerItemClasses}`.trim() 
+                ? `${containerItemClasses || 'w-full'}`.trim() 
                 : "max-w-4xl mx-auto px-4";
+
+              if (parentInContainer && !containerItemClasses.includes('w-') && !containerItemClasses.includes('flex-none')) {
+                rowStyleClass = `w-full ${containerItemClasses}`.trim();
+              }
 
               if (isColumnParent) {
                 if (!rowStyleClass.includes('break-inside')) {
