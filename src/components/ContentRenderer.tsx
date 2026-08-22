@@ -174,7 +174,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
 
             flushBuffers(getTargetContainer());
 
-            const renderNode = (node: RenderNode, parentInContainer = false, pathPrefix = 'r', index = 0): React.ReactNode => {
+            const renderNode = (node: RenderNode, parentInContainer = false, pathPrefix = 'r', index = 0, parentGroupStyle = ''): React.ReactNode => {
               const nodePath = `${pathPrefix}_${index}_${node.type}`;
               const itemId = node.type === 'item' && node.item?.id ? node.item.id : (node.id || '');
               const uniqueKey = `cr_${currentPage.replace(/[^a-zA-Z0-9]/g, '_')}_${nodePath}_idx${index}_id_${itemId || 'node'}`;
@@ -190,7 +190,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 return (
                   <section key={uniqueKey} id={node.id} className={parsedSection.tailwindClasses || finalSectionStyle} style={parsedSection.inlineStyle}>
                     <CanvasAnimationBg styleClass={node.style} rawStyle={rawStyle} />
-                    {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx))}
+                    {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx, finalSectionStyle))}
                   </section>
                 );
               }
@@ -206,7 +206,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 return (
                   <div key={uniqueKey} id={node.id} className={parsedGroup.tailwindClasses || finalGroupStyle} style={parsedGroup.inlineStyle}>
                     <CanvasAnimationBg styleClass={node.style} rawStyle={rawStyle} />
-                    {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx))}
+                    {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx, finalGroupStyle))}
                   </div>
                 );
               }
@@ -231,18 +231,41 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               const unresolvedStyle = item?.styleOverride || item?.style_override || (item as any)?.['style override'] || item?.style || '';
               const itemStyle = resolveThemeStyle(unresolvedStyle, siteData.settings, cleanTailwindClassString(unresolvedStyle));
               
-              const gridSpanClasses = itemStyle
-                ? itemStyle.split(' ').filter(c => c.includes('col-span') || c.includes('row-span') || c.includes('order-')).join(' ')
+              const containerItemClasses = itemStyle
+                ? itemStyle.split(' ').filter(c => 
+                    c.includes('col-span') || 
+                    c.includes('row-span') || 
+                    c.includes('order-') ||
+                    c.includes('break-inside') ||
+                    c.startsWith('mb-') ||
+                    c.startsWith('my-') ||
+                    c.includes('inline-block')
+                  ).join(' ')
                 : '';
 
-              const rowStyleClass = parentInContainer 
-                ? `w-full ${gridSpanClasses}`.trim() 
+              const isColumnParent = parentGroupStyle.toLowerCase().includes('column');
+
+              let rowStyleClass = parentInContainer 
+                ? `w-full ${containerItemClasses}`.trim() 
                 : "max-w-4xl mx-auto px-4";
 
+              if (isColumnParent) {
+                if (!rowStyleClass.includes('break-inside')) {
+                  rowStyleClass += ' break-inside-avoid';
+                }
+                if (!rowStyleClass.includes('inline-block') && !rowStyleClass.includes('block')) {
+                  rowStyleClass += ' inline-block';
+                }
+                if (!/\bmb-\d+/.test(rowStyleClass) && !/\bmy-\d+/.test(rowStyleClass)) {
+                  rowStyleClass += ' mb-6';
+                }
+              }
+
               const elementId = item?.id || node.id || itemId;
+              const parsedItemContainer = parseCssAndTailwind(rowStyleClass);
 
               return (
-                <div key={uniqueKey} id={elementId} className={rowStyleClass}>
+                <div key={uniqueKey} id={elementId} className={parsedItemContainer.tailwindClasses || rowStyleClass} style={parsedItemContainer.inlineStyle}>
                   <DynpageComponent 
                     item={item} 
                     formFields={siteData.formFields}

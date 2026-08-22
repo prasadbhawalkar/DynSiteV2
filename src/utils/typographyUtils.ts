@@ -128,6 +128,33 @@ export const parseCssAndTailwind = (styleStr: string | undefined) => {
         continue;
       }
 
+      // Check CSS column count syntax e.g. columns-2, columns-3, columns-4, columns-[2]
+      const colsMatch = token.match(/^(?:[a-z0-9]+:)?columns-(\d+|\[\d+\])$/);
+      if (colsMatch) {
+        const num = colsMatch[1].replace(/[\[\]]/g, '');
+        result.inlineStyle.columnCount = num;
+        result.inlineStyle.columns = num;
+        tailwindTokens.push(token);
+        continue;
+      }
+
+      // Check gap syntax for columns e.g. gap-4, gap-6, gap-8
+      const gapMatch = token.match(/^(?:[a-z0-9]+:)?gap-(\d+)$/);
+      if (gapMatch) {
+        const gapPx = `${parseInt(gapMatch[1], 10) * 0.25}rem`;
+        result.inlineStyle.columnGap = gapPx;
+        result.inlineStyle.gap = gapPx;
+        tailwindTokens.push(token);
+        continue;
+      }
+
+      if (token.includes('break-inside-avoid')) {
+        result.inlineStyle.breakInside = 'avoid';
+        (result.inlineStyle as any).WebkitColumnBreakInside = 'avoid';
+        tailwindTokens.push(token);
+        continue;
+      }
+
       // 2. Check key:val style syntax like color:#FCFBFB or letter-spacing:-.015em
       const keyValMatch = token.match(/^([a-zA-Z-]+):(#?[a-fA-F0-9]{3,8}|rgba?\(.+\)|hsla?\(.+\)|[^\s]+)$/);
       if (keyValMatch && !TAILWIND_VARIANTS.has(keyValMatch[1].toLowerCase())) {

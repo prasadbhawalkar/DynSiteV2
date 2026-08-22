@@ -214,8 +214,11 @@ export const ImageRenderer: React.FC<ImageRendererProps> = ({
   }
 
   if (resolvedStyle) {
-    imageWrapperClass = `my-8 ${resolvedStyle}`;
+    const hasCustomMargin = /\b(m-|my-|mb-|mt-)\S+/.test(resolvedStyle);
+    imageWrapperClass = hasCustomMargin ? resolvedStyle : `my-8 ${resolvedStyle}`;
   }
+
+  const isAutoHeight = resolvedStyle.includes('h-auto') || resolvedStyle.includes('max-h-none');
 
   return (
     <motion.div 
@@ -227,7 +230,7 @@ export const ImageRenderer: React.FC<ImageRendererProps> = ({
       <img 
         src={imageUrl} 
         alt={captionText || 'Image Content'}
-        className="w-full h-auto object-cover max-h-[600px] block"
+        className={isAutoHeight ? "w-full h-auto object-cover block" : "w-full h-auto object-cover max-h-[600px] block"}
         referrerPolicy="no-referrer"
       />
       {captionText && (
