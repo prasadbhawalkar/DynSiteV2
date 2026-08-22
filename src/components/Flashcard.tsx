@@ -50,8 +50,8 @@ export const Flashcard: React.FC<FlashcardProps> = ({
 
   // --- STYLE OVERRIDE PARSING ---
   // Default base styling for Front and Back
-  const defaultFrontBase = "absolute inset-0 w-full h-full rounded-3xl bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl p-8 flex flex-col justify-between backface-hidden [backface-visibility:hidden] [webkit-backface-visibility:hidden] group hover:border-indigo-500/50 transition-colors";
-  const defaultBackBase = "absolute inset-0 w-full h-full rounded-3xl bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 text-white shadow-2xl p-8 flex flex-col justify-between backface-hidden [backface-visibility:hidden] [webkit-backface-visibility:hidden] [transform:rotateY(180deg)] border border-indigo-500/40";
+  const defaultFrontBase = "absolute inset-0 w-full h-full rounded-3xl bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl p-5 sm:p-6 flex flex-col justify-between backface-hidden [backface-visibility:hidden] [webkit-backface-visibility:hidden] group hover:border-indigo-500/50 transition-colors overflow-hidden";
+  const defaultBackBase = "absolute inset-0 w-full h-full rounded-3xl bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 text-white shadow-2xl p-5 sm:p-6 flex flex-col justify-between backface-hidden [backface-visibility:hidden] [webkit-backface-visibility:hidden] [transform:rotateY(180deg)] border border-indigo-500/40 overflow-hidden";
 
   let frontCustomStyle = '';
   let backCustomStyle = '';
@@ -139,12 +139,12 @@ export const Flashcard: React.FC<FlashcardProps> = ({
             <span className="opacity-60 text-[10px]">Click to flip</span>
           </div>
 
-          <div className="text-center my-auto px-2">
-            <h3 className="text-lg sm:text-2xl font-bold leading-snug">
+          <div className="text-center my-auto px-2 py-1 overflow-y-auto max-h-[calc(100%-3rem)] break-words [scrollbar-width:thin]">
+            <h3 className="text-base sm:text-xl font-bold leading-snug">
               {frontText}
             </h3>
             {mediaUrl && (
-              <img src={mediaUrl} alt="Flashcard visual" className="mt-3 max-h-24 mx-auto rounded-lg object-cover shadow-sm" />
+              <img src={mediaUrl} alt="Flashcard visual" className="mt-3 max-h-20 mx-auto rounded-lg object-cover shadow-sm" />
             )}
             {item.ctaUrl && !item.ctaUrl.startsWith('http') && (
               <p className="text-xs opacity-75 mt-2 font-medium">
@@ -153,7 +153,7 @@ export const Flashcard: React.FC<FlashcardProps> = ({
             )}
           </div>
 
-          <div className="flex justify-between items-center text-xs opacity-70">
+          <div className="flex justify-between items-center text-xs opacity-70 mt-1 flex-shrink-0">
             <span className="text-[11px]">Front</span>
             <RotateCcw className="w-4 h-4 group-hover:rotate-45 transition-transform" />
           </div>
@@ -161,7 +161,7 @@ export const Flashcard: React.FC<FlashcardProps> = ({
 
         {/* Back Side */}
         <div className={finalBackClass}>
-          <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider opacity-90">
+          <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider opacity-90 flex-shrink-0">
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4" />
               Answer
@@ -169,8 +169,8 @@ export const Flashcard: React.FC<FlashcardProps> = ({
             <span className="opacity-60 text-[10px]">Click to flip back</span>
           </div>
 
-          <div className="text-center my-auto px-2">
-            <p className="text-base sm:text-xl font-medium leading-relaxed">
+          <div className="text-center my-auto px-2 py-1 overflow-y-auto max-h-[calc(100%-3rem)] break-words [scrollbar-width:thin]">
+            <p className="text-sm sm:text-lg font-medium leading-relaxed">
               {backText}
             </p>
           </div>
