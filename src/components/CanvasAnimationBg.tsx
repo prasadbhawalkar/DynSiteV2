@@ -11,7 +11,7 @@ export const CanvasAnimationBg: React.FC<CanvasAnimationBgProps> = ({ styleClass
   const combined = `${styleClass} ${rawStyle}`.toLowerCase();
   const isWaves = combined.includes('canvas-waves') || combined.includes('waves') || combined.includes('wave');
   const isParticles = combined.includes('canvas-particles') || combined.includes('particles') || combined.includes('particle');
-  const isGrid = combined.includes('canvas-grid') || combined.includes('grid');
+  const isGrid = combined.includes('canvas-grid');
 
   useEffect(() => {
     if (!isWaves && !isParticles && !isGrid) return;

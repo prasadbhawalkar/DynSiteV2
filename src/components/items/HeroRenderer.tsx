@@ -197,7 +197,7 @@ export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNa
 
   const isWaves = heroClass.includes('canvas-waves') || rawStyle.includes('waves');
   const isParticles = heroClass.includes('canvas-particles') || rawStyle.includes('particles');
-  const isGrid = heroClass.includes('canvas-grid') || rawStyle.includes('grid');
+  const isGrid = heroClass.includes('canvas-grid') || rawStyle.includes('canvas-grid');
 
   useEffect(() => {
     if (!isWaves && !isParticles && !isGrid) return;

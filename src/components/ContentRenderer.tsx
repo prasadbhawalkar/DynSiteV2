@@ -183,7 +183,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 const sectionStyle = node.style || 'w-full';
                 const rawStyle = (node as any).rawStyle || '';
                 const combined = `${sectionStyle} ${rawStyle}`.toLowerCase();
-                const needsRelative = combined.includes('canvas-') || combined.includes('wave') || combined.includes('particle') || combined.includes('grid') || combined.includes('flex') || combined.includes('url(');
+                const needsRelative = combined.includes('canvas-') || combined.includes('wave') || combined.includes('particle') || combined.includes('canvas-grid') || combined.includes('flex') || combined.includes('url(');
                 const finalSectionStyle = needsRelative && !sectionStyle.includes('relative') ? `relative ${sectionStyle}` : sectionStyle;
                 const parsedSection = parseCssAndTailwind(finalSectionStyle);
 
@@ -199,7 +199,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 const groupStyle = node.style || 'w-full';
                 const rawStyle = (node as any).rawStyle || '';
                 const combined = `${groupStyle} ${rawStyle}`.toLowerCase();
-                const needsRelative = combined.includes('canvas-') || combined.includes('wave') || combined.includes('particle') || combined.includes('grid') || combined.includes('flex') || combined.includes('url(');
+                const needsRelative = combined.includes('canvas-') || combined.includes('wave') || combined.includes('particle') || combined.includes('canvas-grid') || combined.includes('flex') || combined.includes('url(');
                 const finalGroupStyle = needsRelative && !groupStyle.includes('relative') ? `relative ${groupStyle}` : groupStyle;
                 const parsedGroup = parseCssAndTailwind(finalGroupStyle);
 

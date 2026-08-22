@@ -1,6 +1,6 @@
 import React from 'react';
 import { DynpageContentItem } from '../../types';
-import { getComponentStyle, getComponentColor } from '../../utils/componentThemeResolver';
+import { getComponentStyle, getComponentColor, resolveComponentToken } from '../../utils/componentThemeResolver';
 import { resolveThemeStyle } from '../../utils/themeResolver';
 import { TrendingUp, Award, Users, Zap } from 'lucide-react';
 
@@ -84,7 +84,17 @@ export const StatsRenderer: React.FC<StatsRendererProps> = ({
     }
   }
 
-  const numberColor = getComponentColor('Stats', variant, 'Number_Color', settings, '#6366f1');
+  const numberColor = resolveComponentToken({ component: 'Stats', variant, property: 'Number_Color' }, settings) || getComponentColor('Stats', variant, 'Number_Color', settings, '');
+  const numberStyle = resolveThemeStyle(resolveComponentToken({ component: 'Stats', variant, property: 'Number_Style' }, settings), settings, '');
+
+  const labelColor = resolveComponentToken({ component: 'Stats', variant, property: 'Label_Color' }, settings);
+  const labelStyle = resolveThemeStyle(resolveComponentToken({ component: 'Stats', variant, property: 'Label_Style' }, settings), settings, '');
+
+  const descColor = resolveComponentToken({ component: 'Stats', variant, property: 'Description_Color' }, settings);
+  const descStyle = resolveThemeStyle(resolveComponentToken({ component: 'Stats', variant, property: 'Description_Style' }, settings), settings, '');
+
+  const trendColor = resolveComponentToken({ component: 'Stats', variant, property: 'Trend_Color' }, settings);
+  const trendStyle = resolveThemeStyle(resolveComponentToken({ component: 'Stats', variant, property: 'Trend_Style' }, settings), settings, '');
 
   return (
     <div className={containerClass}>
@@ -96,17 +106,32 @@ export const StatsRenderer: React.FC<StatsRendererProps> = ({
           >
             <div>
               <div
-                className="text-4xl md:text-5xl font-extrabold tracking-tight mb-2"
-                style={{ color: numberColor }}
+                className={`text-4xl md:text-5xl font-extrabold tracking-tight mb-2 ${numberStyle}`.trim()}
+                style={numberColor ? { color: numberColor } : undefined}
               >
                 {stat.number}
               </div>
-              <div className="font-bold text-base tracking-tight mb-1">{stat.label}</div>
-              {stat.description && <div className="text-xs opacity-75 mb-3">{stat.description}</div>}
+              <div 
+                className={`font-bold text-base tracking-tight mb-1 ${labelStyle}`.trim()}
+                style={labelColor ? { color: labelColor } : undefined}
+              >
+                {stat.label}
+              </div>
+              {stat.description && (
+                <div 
+                  className={`text-xs opacity-75 mb-3 ${descStyle}`.trim()}
+                  style={descColor ? { color: descColor } : undefined}
+                >
+                  {stat.description}
+                </div>
+              )}
             </div>
 
             {stat.trend && (
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 mt-2">
+              <div 
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 mt-2 ${trendStyle}`.trim()}
+                style={trendColor ? { color: trendColor } : undefined}
+              >
                 <TrendingUp className="w-3.5 h-3.5 shrink-0" />
                 <span>{stat.trend}</span>
               </div>
