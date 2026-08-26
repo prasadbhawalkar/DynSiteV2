@@ -157,6 +157,59 @@ export const Footer: React.FC<FooterProps> = ({
 
   const hasLegalLinks = legalModalLinks.length > 0;
 
+  // Scan combinedSettings for dynamic custom footer navigation links using paired keys:
+  // Footer_URL_1_Label, Footer_URL_1_URL, Footer_URL_2_Label, Footer_URL_2_URL, etc.
+  const customLinkGroups: Record<string, { label?: string; url?: string; index: number }> = {};
+
+  Object.entries(combinedSettings).forEach(([rawKey, val]) => {
+    const rawVal = String(val).trim();
+    if (!rawVal) return;
+
+    const normKey = rawKey.toLowerCase().replace(/[\s_#-]+/g, '');
+    const isFooterUrlKey = normKey.startsWith('footerurl') || normKey.startsWith('footerlink') || normKey.startsWith('footernav');
+    if (!isFooterUrlKey || normKey.startsWith('footermodal')) return;
+
+    let restNorm = normKey.replace(/^footer(url|link|nav)/, '');
+    let fieldType: 'label' | 'url' = 'url';
+
+    if (restNorm.endsWith('label') || restNorm.endsWith('title') || restNorm.endsWith('name') || restNorm.endsWith('text')) {
+      restNorm = restNorm.replace(/(label|title|name|text)$/, '');
+      fieldType = 'label';
+    } else if (restNorm.endsWith('url') || restNorm.endsWith('link') || restNorm.endsWith('href')) {
+      restNorm = restNorm.replace(/(url|link|href)$/, '');
+      fieldType = 'url';
+    }
+
+    const groupKey = restNorm || '1';
+    const numMatch = groupKey.match(/\d+/);
+    const itemIndex = numMatch ? parseInt(numMatch[0], 10) : 999;
+
+    if (!customLinkGroups[groupKey]) {
+      customLinkGroups[groupKey] = { index: itemIndex };
+    }
+
+    if (fieldType === 'label') {
+      customLinkGroups[groupKey].label = rawVal;
+    } else if (fieldType === 'url') {
+      customLinkGroups[groupKey].url = rawVal;
+    }
+  });
+
+  const parsedCustomFooterLinks = Object.entries(customLinkGroups)
+    .map(([id, item]) => {
+      let label = item.label;
+      const url = item.url || '';
+      if (!label) {
+        label = url.replace(/^\//, '').replace(/[-_]/g, ' ');
+        label = label.charAt(0).toUpperCase() + label.slice(1);
+      }
+      return { id, label: label || 'Link', url, index: item.index };
+    })
+    .filter((item) => Boolean(item.url))
+    .sort((a, b) => a.index - b.index);
+
+  const hasCustomFooterLinks = parsedCustomFooterLinks.length > 0;
+
   return (
     <footer className={footerClass}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -180,17 +233,45 @@ export const Footer: React.FC<FooterProps> = ({
           </div>
           
           <div className="flex flex-col items-center gap-3">
-            <div className="flex justify-center gap-8">
-              {navTree.slice(0, 3).map((node, idx) => (
-                <button 
-                  key={`footer-nav-${idx}-${node.name}-${node.fullPath || ''}`} 
-                  onClick={() => handleNavClick(node)}
-                  className="text-slate-400 hover:text-white text-sm font-medium transition-colors"
-                >
-                  {node.name}
-                </button>
-              ))}
-            </div>
+            {/* Custom or Default Navigation Links */}
+            {hasCustomFooterLinks ? (
+              <div className="flex flex-wrap justify-center gap-8">
+                {parsedCustomFooterLinks.map((link) => {
+                  const isExternal = link.url.startsWith('http://') || link.url.startsWith('https://');
+                  return isExternal ? (
+                    <a
+                      key={`footer-custom-link-${link.id}`}
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-slate-400 hover:text-white text-sm font-medium transition-colors"
+                    >
+                      {link.label}
+                    </a>
+                  ) : (
+                    <button
+                      key={`footer-custom-link-${link.id}`}
+                      onClick={() => handleNavClick({ name: link.label, fullPath: link.url })}
+                      className="text-slate-400 hover:text-white text-sm font-medium transition-colors"
+                    >
+                      {link.label}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex justify-center gap-8">
+                {navTree.slice(0, 5).map((node, idx) => (
+                  <button 
+                    key={`footer-nav-${idx}-${node.name}-${node.fullPath || ''}`} 
+                    onClick={() => handleNavClick(node)}
+                    className="text-slate-400 hover:text-white text-sm font-medium transition-colors"
+                  >
+                    {node.name}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {/* Dynamic Legal / Footer Links Modal Triggers */}
             {hasLegalLinks && onOpenLegalModal && (
