@@ -37,14 +37,41 @@ export const Footer: React.FC<FooterProps> = ({
   const footerDesc = getSettingValue(settings, ['footer_description', 'footer_desc', 'footer_about', 'site_description', 'description']);
   const footerText = getSettingValue(settings, ['footer_text', 'footer_copyright', 'copyright_text', 'copyright']);
 
-  const termsContent = getSettingValue(settings, ['terms_content', 'terms_text', 'terms_conditions', 'terms']);
-  const termsUrl = getSettingValue(settings, ['terms_url', 'terms_link']);
+  // Aggregate settings from site settings, themeMap, and page config items
+  const combinedSettings: Record<string, string> = {};
 
-  const privacyContent = getSettingValue(settings, ['privacy_content', 'privacy_text', 'privacy_policy', 'privacy']);
-  const privacyUrl = getSettingValue(settings, ['privacy_url', 'privacy_link']);
+  if (settings && typeof settings === 'object') {
+    Object.entries(settings).forEach(([k, v]) => {
+      if (v !== null && v !== undefined) combinedSettings[k] = String(v);
+    });
+  }
 
-  const disclaimerContent = getSettingValue(settings, ['disclaimer_content', 'disclaimer_text', 'legal_disclaimer', 'disclaimer']);
-  const disclaimerUrl = getSettingValue(settings, ['disclaimer_url', 'disclaimer_link']);
+  if (siteData?.themeMap && typeof siteData.themeMap === 'object') {
+    Object.entries(siteData.themeMap).forEach(([k, v]) => {
+      if (v !== null && v !== undefined && !combinedSettings[k]) {
+        combinedSettings[k] = String(v);
+      }
+    });
+  }
+
+  if (pageData?.items && Array.isArray(pageData.items)) {
+    pageData.items.forEach((item: any) => {
+      if (item?.type && String(item.type).toLowerCase() === 'config') {
+        const key = (item.content || '').trim();
+        const val = (item.ctaUrl || item.styleOverride || item.imageUrl || item.ctaLabel || '').trim();
+        if (key && val) combinedSettings[key] = val;
+      }
+    });
+  }
+
+  const termsContent = getSettingValue(combinedSettings, ['terms_content', 'terms_text', 'terms_conditions', 'terms']);
+  const termsUrl = getSettingValue(combinedSettings, ['terms_url', 'terms_link']);
+
+  const privacyContent = getSettingValue(combinedSettings, ['privacy_content', 'privacy_text', 'privacy_policy', 'privacy']);
+  const privacyUrl = getSettingValue(combinedSettings, ['privacy_url', 'privacy_link']);
+
+  const disclaimerContent = getSettingValue(combinedSettings, ['disclaimer_content', 'disclaimer_text', 'legal_disclaimer', 'disclaimer']);
+  const disclaimerUrl = getSettingValue(combinedSettings, ['disclaimer_url', 'disclaimer_link']);
 
   // Collect dynamic footer modal triggers starting with "footer_modal_"
   const modalGroups: Record<string, { title?: string; content?: string; url?: string }> = {};
@@ -60,47 +87,69 @@ export const Footer: React.FC<FooterProps> = ({
     modalGroups['disclaimer'] = { title: 'Legal Disclaimer', content: disclaimerContent, url: disclaimerUrl };
   }
 
-  // Scan settings for any dynamic footer_modal_* keys
-  if (settings && typeof settings === 'object') {
-    Object.keys(settings).forEach((key) => {
-      const lowerKey = key.toLowerCase();
-      if (lowerKey.startsWith('footer_modal_')) {
-        const val = String(settings[key]).trim();
-        if (!val) return;
+  // Scan combinedSettings for any dynamic footer_modal_* keys (case and space insensitive)
+  Object.entries(combinedSettings).forEach(([rawKey, val]) => {
+    const rawVal = String(val).trim();
+    if (!rawVal) return;
 
-        const baseKey = lowerKey.replace(/^footer_modal_/, '');
-        let groupName = baseKey;
-        let fieldType: 'content' | 'url' | 'title' = 'content';
+    const normKey = rawKey.toLowerCase().replace(/[\s_#-]+/g, '');
+    if (!normKey.startsWith('footermodal')) return;
 
-        if (baseKey.endsWith('_content') || baseKey.endsWith('_text')) {
-          groupName = baseKey.replace(/_(content|text)$/, '');
-          fieldType = 'content';
-        } else if (baseKey.endsWith('_url') || baseKey.endsWith('_link')) {
-          groupName = baseKey.replace(/_(url|link)$/, '');
-          fieldType = 'url';
-        } else if (baseKey.endsWith('_title') || baseKey.endsWith('_label') || baseKey.endsWith('_name')) {
-          groupName = baseKey.replace(/_(title|label|name)$/, '');
-          fieldType = 'title';
-        }
+    const restNorm = normKey.substring('footermodal'.length); // e.g. "termscontent", "privacyurl", "terms"
+    if (!restNorm) return;
 
-        if (!modalGroups[groupName]) {
-          const autoTitle = groupName
-            .split('_')
-            .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-            .join(' ');
-          modalGroups[groupName] = { title: autoTitle };
-        }
+    let groupKey = restNorm;
+    let fieldType: 'content' | 'url' | 'title' = 'content';
 
-        if (fieldType === 'title') {
-          modalGroups[groupName].title = val;
-        } else if (fieldType === 'url') {
-          modalGroups[groupName].url = val;
-        } else {
-          modalGroups[groupName].content = val;
-        }
+    if (restNorm.endsWith('content')) {
+      groupKey = restNorm.slice(0, -7);
+      fieldType = 'content';
+    } else if (restNorm.endsWith('text')) {
+      groupKey = restNorm.slice(0, -4);
+      fieldType = 'content';
+    } else if (restNorm.endsWith('url')) {
+      groupKey = restNorm.slice(0, -3);
+      fieldType = 'url';
+    } else if (restNorm.endsWith('link')) {
+      groupKey = restNorm.slice(0, -4);
+      fieldType = 'url';
+    } else if (restNorm.endsWith('title') || restNorm.endsWith('label') || restNorm.endsWith('name')) {
+      if (restNorm.endsWith('title')) groupKey = restNorm.slice(0, -5);
+      else if (restNorm.endsWith('label')) groupKey = restNorm.slice(0, -5);
+      else if (restNorm.endsWith('name')) groupKey = restNorm.slice(0, -4);
+      fieldType = 'title';
+    }
+
+    if (!groupKey) groupKey = 'info';
+
+    // Format human-readable title fallback
+    if (!modalGroups[groupKey]) {
+      let titleFallback = '';
+      if (groupKey === 'terms') titleFallback = 'Terms & Conditions';
+      else if (groupKey === 'privacy') titleFallback = 'Privacy Policy';
+      else if (groupKey === 'disclaimer') titleFallback = 'Legal Disclaimer';
+      else {
+        const cleanedRaw = rawKey
+          .replace(/^(footer_modal_|footer modal |footer-modal-)/i, '')
+          .replace(/(_content|_text|_url|_link|_title|_label|_name| content| text| url| link| title| label| name)$/i, '');
+        titleFallback = cleanedRaw
+          .replace(/[\s_#-]+/g, ' ')
+          .trim()
+          .split(' ')
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(' ');
       }
-    });
-  }
+      modalGroups[groupKey] = { title: titleFallback || 'Information' };
+    }
+
+    if (fieldType === 'title') {
+      modalGroups[groupKey].title = rawVal;
+    } else if (fieldType === 'url') {
+      modalGroups[groupKey].url = rawVal;
+    } else {
+      modalGroups[groupKey].content = rawVal;
+    }
+  });
 
   const legalModalLinks = Object.entries(modalGroups)
     .map(([id, item]) => ({ id, ...item }))
