@@ -46,11 +46,67 @@ export const Footer: React.FC<FooterProps> = ({
   const disclaimerContent = getSettingValue(settings, ['disclaimer_content', 'disclaimer_text', 'legal_disclaimer', 'disclaimer']);
   const disclaimerUrl = getSettingValue(settings, ['disclaimer_url', 'disclaimer_link']);
 
-  const hasLegalLinks = Boolean(
-    termsContent || termsUrl ||
-    privacyContent || privacyUrl ||
-    disclaimerContent || disclaimerUrl
-  );
+  // Collect dynamic footer modal triggers starting with "footer_modal_"
+  const modalGroups: Record<string, { title?: string; content?: string; url?: string }> = {};
+
+  // Standard legal fallbacks
+  if (termsContent || termsUrl) {
+    modalGroups['terms'] = { title: 'Terms & Conditions', content: termsContent, url: termsUrl };
+  }
+  if (privacyContent || privacyUrl) {
+    modalGroups['privacy'] = { title: 'Privacy Policy', content: privacyContent, url: privacyUrl };
+  }
+  if (disclaimerContent || disclaimerUrl) {
+    modalGroups['disclaimer'] = { title: 'Legal Disclaimer', content: disclaimerContent, url: disclaimerUrl };
+  }
+
+  // Scan settings for any dynamic footer_modal_* keys
+  if (settings && typeof settings === 'object') {
+    Object.keys(settings).forEach((key) => {
+      const lowerKey = key.toLowerCase();
+      if (lowerKey.startsWith('footer_modal_')) {
+        const val = String(settings[key]).trim();
+        if (!val) return;
+
+        const baseKey = lowerKey.replace(/^footer_modal_/, '');
+        let groupName = baseKey;
+        let fieldType: 'content' | 'url' | 'title' = 'content';
+
+        if (baseKey.endsWith('_content') || baseKey.endsWith('_text')) {
+          groupName = baseKey.replace(/_(content|text)$/, '');
+          fieldType = 'content';
+        } else if (baseKey.endsWith('_url') || baseKey.endsWith('_link')) {
+          groupName = baseKey.replace(/_(url|link)$/, '');
+          fieldType = 'url';
+        } else if (baseKey.endsWith('_title') || baseKey.endsWith('_label') || baseKey.endsWith('_name')) {
+          groupName = baseKey.replace(/_(title|label|name)$/, '');
+          fieldType = 'title';
+        }
+
+        if (!modalGroups[groupName]) {
+          const autoTitle = groupName
+            .split('_')
+            .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+            .join(' ');
+          modalGroups[groupName] = { title: autoTitle };
+        }
+
+        if (fieldType === 'title') {
+          modalGroups[groupName].title = val;
+        } else if (fieldType === 'url') {
+          modalGroups[groupName].url = val;
+        } else {
+          modalGroups[groupName].content = val;
+        }
+      }
+    });
+  }
+
+  const legalModalLinks = Object.entries(modalGroups)
+    .map(([id, item]) => ({ id, ...item }))
+    .filter((item) => item.content || item.url);
+
+  const hasLegalLinks = legalModalLinks.length > 0;
 
   return (
     <footer className={footerClass}>
@@ -87,33 +143,18 @@ export const Footer: React.FC<FooterProps> = ({
               ))}
             </div>
 
-            {/* Legal Links Modal Triggers */}
+            {/* Dynamic Legal / Footer Links Modal Triggers */}
             {hasLegalLinks && onOpenLegalModal && (
               <div className="flex flex-wrap justify-center gap-4 text-xs text-slate-400/80 pt-2 border-t border-slate-800/50">
-                {(termsContent || termsUrl) && (
+                {legalModalLinks.map((link) => (
                   <button
-                    onClick={() => onOpenLegalModal('Terms & Conditions', termsContent, termsUrl)}
+                    key={`footer-modal-link-${link.id}`}
+                    onClick={() => onOpenLegalModal(link.title || 'Info', link.content, link.url)}
                     className="hover:text-white hover:underline transition-colors"
                   >
-                    Terms & Conditions
+                    {link.title}
                   </button>
-                )}
-                {(privacyContent || privacyUrl) && (
-                  <button
-                    onClick={() => onOpenLegalModal('Privacy Policy', privacyContent, privacyUrl)}
-                    className="hover:text-white hover:underline transition-colors"
-                  >
-                    Privacy Policy
-                  </button>
-                )}
-                {(disclaimerContent || disclaimerUrl) && (
-                  <button
-                    onClick={() => onOpenLegalModal('Legal Disclaimer', disclaimerContent, disclaimerUrl)}
-                    className="hover:text-white hover:underline transition-colors"
-                  >
-                    Legal Disclaimer
-                  </button>
-                )}
+                ))}
               </div>
             )}
           </div>
