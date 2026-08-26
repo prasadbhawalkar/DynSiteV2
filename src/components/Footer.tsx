@@ -58,7 +58,7 @@ export const Footer: React.FC<FooterProps> = ({
     pageData.items.forEach((item: any) => {
       if (item?.type && String(item.type).toLowerCase() === 'config') {
         const key = (item.content || '').trim();
-        const val = (item.ctaUrl || item.styleOverride || item.imageUrl || item.ctaLabel || '').trim();
+        const val = (item.value || item.override || item.ctaUrl || item.styleOverride || item.imageUrl || item.ctaLabel || '').trim();
         if (key && val) combinedSettings[key] = val;
       }
     });
