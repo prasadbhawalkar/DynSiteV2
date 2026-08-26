@@ -157,6 +157,17 @@ export const Footer: React.FC<FooterProps> = ({
 
   const hasLegalLinks = legalModalLinks.length > 0;
 
+  // Extract Footer_Link_Color from settings/themeMap
+  const rawFooterLinkColor = getSettingValue(combinedSettings, [
+    'footer_link_color',
+    'footer_links_color',
+    'footerlinkcolor',
+    'footerlinkscolor',
+    'footer_color',
+  ]);
+  const footerLinkColor = rawFooterLinkColor ? rawFooterLinkColor.trim() : undefined;
+  const linkStyle = footerLinkColor ? { color: footerLinkColor } : undefined;
+
   // Scan combinedSettings for dynamic custom footer navigation links using paired keys:
   // Footer_URL_1_Label, Footer_URL_1_URL, Footer_URL_2_Label, Footer_URL_2_URL, etc.
   const customLinkGroups: Record<string, { label?: string; url?: string; index: number }> = {};
@@ -166,17 +177,50 @@ export const Footer: React.FC<FooterProps> = ({
     if (!rawVal) return;
 
     const normKey = rawKey.toLowerCase().replace(/[\s_#-]+/g, '');
-    const isFooterUrlKey = normKey.startsWith('footerurl') || normKey.startsWith('footerlink') || normKey.startsWith('footernav');
-    if (!isFooterUrlKey || normKey.startsWith('footermodal')) return;
+
+    // CONFIRMED EXCLUSION: Exclude Footer_Link_Color, styles, modal triggers, descriptions, and copyrights
+    // so color values (e.g. #ffffff) are NEVER rendered as a Footer_URL link!
+    if (
+      normKey.includes('color') ||
+      normKey.includes('style') ||
+      normKey.startsWith('footermodal') ||
+      normKey === 'footerdescription' ||
+      normKey === 'footerdesc' ||
+      normKey === 'footertext' ||
+      normKey === 'footercopyright'
+    ) {
+      return;
+    }
+
+    const isFooterUrlKey =
+      normKey.startsWith('footerurl') ||
+      normKey.startsWith('footerlink') ||
+      normKey.startsWith('footernav');
+
+    if (!isFooterUrlKey) return;
 
     let restNorm = normKey.replace(/^footer(url|link|nav)/, '');
     let fieldType: 'label' | 'url' = 'url';
 
-    if (restNorm.endsWith('label') || restNorm.endsWith('title') || restNorm.endsWith('name') || restNorm.endsWith('text')) {
-      restNorm = restNorm.replace(/(label|title|name|text)$/, '');
+    if (
+      restNorm.endsWith('label') ||
+      restNorm.endsWith('title') ||
+      restNorm.endsWith('name') ||
+      restNorm.endsWith('text')
+    ) {
+      if (restNorm.endsWith('label')) restNorm = restNorm.slice(0, -5);
+      else if (restNorm.endsWith('title')) restNorm = restNorm.slice(0, -5);
+      else if (restNorm.endsWith('name')) restNorm = restNorm.slice(0, -4);
+      else if (restNorm.endsWith('text')) restNorm = restNorm.slice(0, -4);
       fieldType = 'label';
-    } else if (restNorm.endsWith('url') || restNorm.endsWith('link') || restNorm.endsWith('href')) {
-      restNorm = restNorm.replace(/(url|link|href)$/, '');
+    } else if (
+      restNorm.endsWith('url') ||
+      restNorm.endsWith('link') ||
+      restNorm.endsWith('href')
+    ) {
+      if (restNorm.endsWith('url')) restNorm = restNorm.slice(0, -3);
+      else if (restNorm.endsWith('link')) restNorm = restNorm.slice(0, -4);
+      else if (restNorm.endsWith('href')) restNorm = restNorm.slice(0, -4);
       fieldType = 'url';
     }
 
@@ -245,6 +289,7 @@ export const Footer: React.FC<FooterProps> = ({
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-slate-400 hover:text-white text-sm font-medium transition-colors"
+                      style={linkStyle}
                     >
                       {link.label}
                     </a>
@@ -253,6 +298,7 @@ export const Footer: React.FC<FooterProps> = ({
                       key={`footer-custom-link-${link.id}`}
                       onClick={() => handleNavClick({ name: link.label, fullPath: link.url })}
                       className="text-slate-400 hover:text-white text-sm font-medium transition-colors"
+                      style={linkStyle}
                     >
                       {link.label}
                     </button>
@@ -266,6 +312,7 @@ export const Footer: React.FC<FooterProps> = ({
                     key={`footer-nav-${idx}-${node.name}-${node.fullPath || ''}`} 
                     onClick={() => handleNavClick(node)}
                     className="text-slate-400 hover:text-white text-sm font-medium transition-colors"
+                    style={linkStyle}
                   >
                     {node.name}
                   </button>
@@ -281,6 +328,7 @@ export const Footer: React.FC<FooterProps> = ({
                     key={`footer-modal-link-${link.id}`}
                     onClick={() => onOpenLegalModal(link.title || 'Info', link.content, link.url)}
                     className="hover:text-white hover:underline transition-colors"
+                    style={linkStyle}
                   >
                     {link.title}
                   </button>
