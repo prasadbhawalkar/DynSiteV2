@@ -229,7 +229,20 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
 
               const item = node.item;
               const unresolvedStyle = item?.styleOverride || item?.style_override || (item as any)?.['style override'] || item?.style || '';
-              const itemStyle = resolveThemeStyle(unresolvedStyle, siteData.settings, cleanTailwindClassString(unresolvedStyle));
+              
+              let containerStyleInput = unresolvedStyle;
+              if (unresolvedStyle.includes('|')) {
+                const parts = unresolvedStyle.split('|').map(s => s.trim());
+                if (parts.length >= 3) {
+                  containerStyleInput = parts[0];
+                } else if (parts.length === 2) {
+                  const firstPart = parts[0];
+                  const containerMatches = firstPart.match(/\b(h-\d+|max-w-\w+|w-\w+|my-\d+|mb-\d+|mt-\d+|col-span-\d+|row-span-\d+|order-\d+)\b/g);
+                  containerStyleInput = containerMatches ? containerMatches.join(' ') : '';
+                }
+              }
+
+              const itemStyle = resolveThemeStyle(containerStyleInput, siteData.settings, cleanTailwindClassString(containerStyleInput));
               
               const containerItemClasses = itemStyle
                 ? itemStyle.split(' ').filter(c => 

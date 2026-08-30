@@ -190,7 +190,7 @@ export const DynpageComponent: React.FC<Props> = ({
       return <CollapsibleRenderer item={item} theme={theme} settings={settings} />;
 
     case DynpageComponentType.FLASHCARDS:
-      return <Flashcard item={item} theme={theme} />;
+      return <Flashcard item={item} theme={theme} settings={settings} />;
 
     case DynpageComponentType.KNOWLEDGE_MAP:
       return <KnowledgeMapRenderer item={item} theme={theme} />;
