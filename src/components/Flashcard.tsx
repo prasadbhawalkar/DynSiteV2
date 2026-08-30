@@ -190,12 +190,12 @@ export const Flashcard: React.FC<FlashcardProps> = ({
       >
         {/* Front Side */}
         <div className={finalFrontClass}>
-          <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider opacity-80">
-            <span className="flex items-center gap-1.5">
-              <HelpCircle className="w-4 h-4" />
+          <div className="flex w-full justify-between items-center gap-2 text-xs font-bold uppercase tracking-wider opacity-80 flex-shrink-0 mb-2">
+            <span className="flex items-center gap-1.5 shrink-0">
+              <HelpCircle className="w-4 h-4 shrink-0" />
               {categoryTag || 'Question'}
             </span>
-            <span className="opacity-60 text-[10px]">Click to flip</span>
+            <span className="opacity-60 text-[10px] shrink-0 whitespace-nowrap ml-auto">Click to flip</span>
           </div>
 
           <div className="text-center my-auto px-2 py-1 overflow-y-auto max-h-[calc(100%-3rem)] break-words [scrollbar-width:thin]">
@@ -212,20 +212,20 @@ export const Flashcard: React.FC<FlashcardProps> = ({
             )}
           </div>
 
-          <div className="flex justify-between items-center text-xs opacity-70 mt-1 flex-shrink-0">
-            <span className="text-[11px]">Front</span>
+          <div className="flex w-full justify-between items-center text-xs opacity-70 mt-1 flex-shrink-0 pt-2 border-t border-current/10">
+            <span className="text-[11px] font-medium">Front</span>
             <RotateCcw className="w-4 h-4 group-hover:rotate-45 transition-transform" />
           </div>
         </div>
 
         {/* Back Side */}
         <div className={finalBackClass}>
-          <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider opacity-90 flex-shrink-0">
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4" />
+          <div className="flex w-full justify-between items-center gap-2 text-xs font-bold uppercase tracking-wider opacity-90 flex-shrink-0 mb-2">
+            <span className="flex items-center gap-1.5 shrink-0">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
               Answer
             </span>
-            <span className="opacity-60 text-[10px]">Click to flip back</span>
+            <span className="opacity-60 text-[10px] shrink-0 whitespace-nowrap ml-auto">Click to flip back</span>
           </div>
 
           <div className="text-center my-auto px-2 py-1 overflow-y-auto max-h-[calc(100%-3rem)] break-words [scrollbar-width:thin]">
@@ -234,8 +234,8 @@ export const Flashcard: React.FC<FlashcardProps> = ({
             </p>
           </div>
 
-          <div className="flex justify-between items-center text-xs opacity-70">
-            <span className="text-[11px]">Back</span>
+          <div className="flex w-full justify-between items-center text-xs opacity-70 flex-shrink-0 pt-2 border-t border-current/10">
+            <span className="text-[11px] font-medium">Back</span>
             <RotateCcw className="w-4 h-4" />
           </div>
         </div>
