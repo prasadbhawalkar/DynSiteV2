@@ -50,7 +50,7 @@ export const Flashcard: React.FC<FlashcardProps> = ({
 
   // --- STYLE OVERRIDE PARSING ---
   // Default base styling for Front and Back
-  const defaultFrontBase = "absolute inset-0 w-full h-full rounded-3xl bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl p-5 sm:p-6 flex flex-col justify-between backface-hidden [backface-visibility:hidden] [webkit-backface-visibility:hidden] group hover:border-indigo-500/50 transition-colors overflow-hidden";
+  const defaultFrontBase = "absolute inset-0 w-full h-full rounded-3xl bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-xl p-5 sm:p-6 flex flex-col justify-between backface-hidden [backface-visibility:hidden] [webkit-backface-visibility:hidden] group hover:border-indigo-500/50 transition-colors overflow-hidden";
   const defaultBackBase = "absolute inset-0 w-full h-full rounded-3xl bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 text-white shadow-2xl p-5 sm:p-6 flex flex-col justify-between backface-hidden [backface-visibility:hidden] [webkit-backface-visibility:hidden] [transform:rotateY(180deg)] border border-indigo-500/40 overflow-hidden";
 
   let frontCustomStyle = '';
@@ -75,7 +75,6 @@ export const Flashcard: React.FC<FlashcardProps> = ({
       });
     } else if (trimmed.includes('|')) {
       // Pipe separated format: "front_style | back_style" OR 3-part: "container_style | front_style | back_style"
-      // e.g. "bg-white text-black | bg-slate-900 text-white" OR "h-70 flashcard_front | flashcard_back"
       const parts = trimmed.split('|').map(s => s.trim());
       if (parts.length >= 3) {
         containerCustomStyle = parts[0];
@@ -98,54 +97,97 @@ export const Flashcard: React.FC<FlashcardProps> = ({
       }
     } else {
       // Single style provided
-      containerCustomStyle = trimmed;
+      if (trimmed === 'flashcard_front' || trimmed.startsWith('front:')) {
+        frontCustomStyle = trimmed;
+      } else if (trimmed === 'flashcard_back' || trimmed.startsWith('back:')) {
+        backCustomStyle = trimmed;
+      } else if (trimmed === 'flashcard_style' || trimmed === 'flashcard' || trimmed === 'flashcards') {
+        frontCustomStyle = 'flashcard_front';
+        backCustomStyle = 'flashcard_back';
+      } else {
+        const containerMatches = trimmed.match(/\b(h-\d+|max-w-\w+|w-\w+|my-\d+|mb-\d+|mt-\d+)\b/g);
+        if (containerMatches && containerMatches.length > 0) {
+          containerCustomStyle = containerMatches.join(' ');
+          let cleanStyle = trimmed;
+          containerMatches.forEach(m => {
+            cleanStyle = cleanStyle.replace(m, '').trim();
+          });
+          if (cleanStyle) {
+            frontCustomStyle = cleanStyle;
+          }
+        } else {
+          frontCustomStyle = trimmed;
+        }
+      }
     }
   }
 
   // Helper to resolve custom style string or token
   const resolveSideStyle = (customString: string, tokenKeyFallback: string, baseClass: string) => {
-    if (!customString) return baseClass;
+    let resolved = customString ? resolveThemeStyle(customString, settings, '') : '';
 
-    // Check if token key matches exactly (e.g. "flashcard_front")
-    let resolved = resolveThemeStyle(customString, settings, '');
-    
-    // If resolveThemeStyle couldn't find a matching token and returned the same token string (e.g., "flashcard_front"), filter out the token name
-    if (resolved === customString && !customString.includes(' ') && !customString.includes('-')) {
-      if (settings && settings[customString]) {
-        resolved = settings[customString];
-      } else if (settings && settings[tokenKeyFallback]) {
-        resolved = settings[tokenKeyFallback];
-      } else {
+    if (!resolved && settings) {
+      if (tokenKeyFallback === 'flashcard_front') {
+        resolved = settings['flashcard_front'] || settings['flashcardFrontClass'] || settings['flashcardFront'] || '';
+      } else if (tokenKeyFallback === 'flashcard_back') {
+        resolved = settings['flashcard_back'] || settings['flashcardBackClass'] || settings['flashcardBack'] || '';
+      }
+    }
+
+    if (resolved && (resolved === customString || resolved === tokenKeyFallback)) {
+      if (settings) {
+        if (tokenKeyFallback === 'flashcard_front') {
+          resolved = settings['flashcard_front'] || settings['flashcardFrontClass'] || settings['flashcardFront'] || '';
+        } else if (tokenKeyFallback === 'flashcard_back') {
+          resolved = settings['flashcard_back'] || settings['flashcardBackClass'] || settings['flashcardBack'] || '';
+        }
+      }
+      if (resolved === customString || resolved === tokenKeyFallback) {
         resolved = '';
       }
     }
 
-    if (!resolved) return baseClass;
+    if (!resolved || resolved.trim() === '') {
+      return baseClass;
+    }
 
-    // Smart merge: If resolved token/custom class defines border or background, remove default base border/bg to prevent double borders
     const baseTokens = baseClass.split(/\s+/).filter(Boolean);
     const resolvedTokens = resolved.split(/\s+/).filter(Boolean);
 
-    const hasOverrideBorder = resolvedTokens.some(t => t.includes('border') || t.includes('ring') || t.includes('outline'));
-    const hasOverrideBg = resolvedTokens.some(t => t.startsWith('bg-') || t.startsWith('from-') || t.startsWith('to-') || t.startsWith('via-'));
-    const hasOverrideShadow = resolvedTokens.some(t => t.startsWith('shadow'));
-    const hasOverridePadding = resolvedTokens.some(t => t.startsWith('p-') || t.startsWith('px-') || t.startsWith('py-') || t.startsWith('pt-') || t.startsWith('pb-'));
-    const hasOverrideRounded = resolvedTokens.some(t => t.startsWith('rounded'));
+    const hasOverrideBorder  = resolvedTokens.some(t => t.includes('border') || t.includes('ring') || t.includes('outline'));
+    const hasOverrideBg      = resolvedTokens.some(t => t.startsWith('bg-') || t.includes('bg-') || t.startsWith('from-') || t.startsWith('to-') || t.startsWith('via-'));
+    const hasOverrideText    = resolvedTokens.some(t => (t.startsWith('text-') || t.includes(':text-')) && !t.startsWith('text-['));
+    const hasOverrideShadow  = resolvedTokens.some(t => t.includes('shadow'));
+    const hasOverridePadding = resolvedTokens.some(t => t.startsWith('p-') || t.startsWith('px-') || t.startsWith('py-') || t.startsWith('pt-') || t.startsWith('pb-') || t.includes(':p-'));
+    const hasOverrideRounded = resolvedTokens.some(t => t.includes('rounded'));
 
     const filteredBase = baseTokens.filter(t => {
+      // Preserve essential 3D structural and positioning utilities
+      if (
+        t === 'absolute' || t === 'inset-0' || t === 'w-full' || t === 'h-full' ||
+        t === 'flex' || t === 'flex-col' || t === 'justify-between' ||
+        t.includes('backface-hidden') || t.includes('backface-visibility') ||
+        t.includes('rotateY') || t === 'overflow-hidden' || t === 'group'
+      ) {
+        return true;
+      }
+
       if (hasOverrideBorder && (t === 'border' || t.includes('border') || t.includes('ring') || t.includes('outline'))) {
         return false;
       }
-      if (hasOverrideBg && (t.startsWith('bg-') || t.startsWith('dark:bg-') || t.startsWith('from-') || t.startsWith('dark:from-') || t.startsWith('to-') || t.startsWith('dark:to-') || t.startsWith('via-'))) {
+      if (hasOverrideBg && (t.startsWith('bg-') || t.includes('bg-') || t.startsWith('from-') || t.startsWith('dark:from-') || t.startsWith('to-') || t.startsWith('dark:to-') || t.startsWith('via-'))) {
         return false;
       }
-      if (hasOverrideShadow && (t.startsWith('shadow') || t.startsWith('dark:shadow'))) {
+      if (hasOverrideText && (t.startsWith('text-') || t.includes('text-'))) {
         return false;
       }
-      if (hasOverridePadding && (t.startsWith('p-') || t.startsWith('sm:p-') || t.startsWith('px-') || t.startsWith('py-'))) {
+      if (hasOverrideShadow && t.includes('shadow')) {
         return false;
       }
-      if (hasOverrideRounded && t.startsWith('rounded')) {
+      if (hasOverridePadding && (t.startsWith('p-') || t.includes('p-') || t.startsWith('px-') || t.startsWith('py-'))) {
+        return false;
+      }
+      if (hasOverrideRounded && t.includes('rounded')) {
         return false;
       }
       return true;
