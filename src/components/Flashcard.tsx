@@ -128,6 +128,9 @@ export const Flashcard: React.FC<FlashcardProps> = ({
 
     const hasOverrideBorder = resolvedTokens.some(t => t.includes('border') || t.includes('ring') || t.includes('outline'));
     const hasOverrideBg = resolvedTokens.some(t => t.startsWith('bg-') || t.startsWith('from-') || t.startsWith('to-') || t.startsWith('via-'));
+    const hasOverrideShadow = resolvedTokens.some(t => t.startsWith('shadow'));
+    const hasOverridePadding = resolvedTokens.some(t => t.startsWith('p-') || t.startsWith('px-') || t.startsWith('py-') || t.startsWith('pt-') || t.startsWith('pb-'));
+    const hasOverrideRounded = resolvedTokens.some(t => t.startsWith('rounded'));
 
     const filteredBase = baseTokens.filter(t => {
       if (hasOverrideBorder && (t === 'border' || t.includes('border') || t.includes('ring') || t.includes('outline'))) {
@@ -136,10 +139,24 @@ export const Flashcard: React.FC<FlashcardProps> = ({
       if (hasOverrideBg && (t.startsWith('bg-') || t.startsWith('dark:bg-') || t.startsWith('from-') || t.startsWith('dark:from-') || t.startsWith('to-') || t.startsWith('dark:to-') || t.startsWith('via-'))) {
         return false;
       }
+      if (hasOverrideShadow && (t.startsWith('shadow') || t.startsWith('dark:shadow'))) {
+        return false;
+      }
+      if (hasOverridePadding && (t.startsWith('p-') || t.startsWith('sm:p-') || t.startsWith('px-') || t.startsWith('py-'))) {
+        return false;
+      }
+      if (hasOverrideRounded && t.startsWith('rounded')) {
+        return false;
+      }
       return true;
     });
 
-    return [...filteredBase, ...resolvedTokens].join(' ');
+    const resultTokens = [...filteredBase, ...resolvedTokens];
+    if (!resultTokens.some(t => t === 'flex-col' || t === 'flex-row')) {
+      resultTokens.push('flex-col');
+    }
+
+    return resultTokens.join(' ');
   };
 
   const frontResolvedClass = resolveSideStyle(frontCustomStyle, 'flashcard_front', defaultFrontBase);
