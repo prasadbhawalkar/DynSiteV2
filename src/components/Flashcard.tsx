@@ -74,11 +74,28 @@ export const Flashcard: React.FC<FlashcardProps> = ({
         }
       });
     } else if (trimmed.includes('|')) {
-      // Pipe separated format: "front_style | back_style"
-      // e.g. "bg-white text-black | bg-slate-900 text-white" OR "flashcard_front | flashcard_back"
-      const parts = trimmed.split('|');
-      frontCustomStyle = parts[0].trim();
-      backCustomStyle = parts[1].trim();
+      // Pipe separated format: "front_style | back_style" OR 3-part: "container_style | front_style | back_style"
+      // e.g. "bg-white text-black | bg-slate-900 text-white" OR "h-70 flashcard_front | flashcard_back"
+      const parts = trimmed.split('|').map(s => s.trim());
+      if (parts.length >= 3) {
+        containerCustomStyle = parts[0];
+        frontCustomStyle = parts[1];
+        backCustomStyle = parts[2];
+      } else if (parts.length === 2) {
+        const firstPart = parts[0];
+        const containerMatches = firstPart.match(/\b(h-\d+|max-w-\w+|w-\w+|my-\d+|mb-\d+|mt-\d+)\b/g);
+        if (containerMatches && containerMatches.length > 0) {
+          containerCustomStyle = containerMatches.join(' ');
+          let cleanFront = firstPart;
+          containerMatches.forEach(m => {
+            cleanFront = cleanFront.replace(m, '').trim();
+          });
+          frontCustomStyle = cleanFront;
+        } else {
+          frontCustomStyle = firstPart;
+        }
+        backCustomStyle = parts[1];
+      }
     } else {
       // Single style provided
       containerCustomStyle = trimmed;
@@ -105,15 +122,36 @@ export const Flashcard: React.FC<FlashcardProps> = ({
 
     if (!resolved) return baseClass;
 
-    // If custom classes are provided, merge or replace background/border classes as needed
-    return `${baseClass} ${resolved}`;
+    // Smart merge: If resolved token/custom class defines border or background, remove default base border/bg to prevent double borders
+    const baseTokens = baseClass.split(/\s+/).filter(Boolean);
+    const resolvedTokens = resolved.split(/\s+/).filter(Boolean);
+
+    const hasOverrideBorder = resolvedTokens.some(t => t.includes('border'));
+    const hasOverrideBg = resolvedTokens.some(t => t.startsWith('bg-') || t.startsWith('from-') || t.startsWith('to-') || t.startsWith('via-'));
+
+    const filteredBase = baseTokens.filter(t => {
+      if (hasOverrideBorder && (t === 'border' || t.includes('border-'))) {
+        return false;
+      }
+      if (hasOverrideBg && (t.startsWith('bg-') || t.startsWith('dark:bg-') || t.startsWith('from-') || t.startsWith('dark:from-') || t.startsWith('to-') || t.startsWith('dark:to-') || t.startsWith('via-'))) {
+        return false;
+      }
+      return true;
+    });
+
+    return [...filteredBase, ...resolvedTokens].join(' ');
   };
 
   const finalFrontClass = resolveSideStyle(frontCustomStyle, 'flashcard_front', defaultFrontBase);
   const finalBackClass = resolveSideStyle(backCustomStyle, 'flashcard_back', defaultBackBase);
 
   const defaultCardContainer = "relative w-full max-w-xl mx-auto h-72 cursor-pointer [perspective:1000px] my-8";
-  const rawContainerStyle = resolveThemeStyle(containerCustomStyle, settings, defaultCardContainer);
+  let resolvedContainer = resolveThemeStyle(containerCustomStyle, settings, defaultCardContainer);
+  if (containerCustomStyle && /\bh-\d+\b/.test(containerCustomStyle)) {
+    // If custom height specified, remove default h-72
+    resolvedContainer = resolvedContainer.replace(/\bh-72\b/, '').trim();
+  }
+  const rawContainerStyle = resolvedContainer;
   const { tailwindClasses, inlineStyle } = parseCssAndTailwind(rawContainerStyle);
   const finalContainerClass = tailwindClasses || rawContainerStyle;
 

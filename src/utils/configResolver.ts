@@ -230,3 +230,13 @@ export function getProviderError(data: DynsiteData, provider: string): string | 
   }
   return null;
 }
+
+/**
+ * Obscures a spreadsheet ID or sensitive database key for safe logging (e.g. 1WFH...Pczw0)
+ */
+export function maskSpreadsheetId(id?: string | null): string {
+  if (!id) return '';
+  const str = String(id).trim();
+  if (str.length <= 10) return '***';
+  return `${str.slice(0, 4)}...${str.slice(-4)}`;
+}

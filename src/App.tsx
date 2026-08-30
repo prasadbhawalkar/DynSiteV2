@@ -34,7 +34,8 @@ import {
   getDbProvider, 
   isDbConfigValid, 
   getProviderFriendlyName, 
-  getProviderError 
+  getProviderError,
+  maskSpreadsheetId
 } from './utils/configResolver';
 
 export default function App() {
@@ -178,7 +179,7 @@ export default function App() {
 
           const tryLoadFromGas = async (): Promise<boolean> => {
             try {
-              console.log(`[Multi-Tenant] Loading tenant '${resolvedTenant.tenantName}' from Spreadsheet/GAS ID '${resolvedTenant.spreadsheetId}' (site_DataSource: ${resolvedTenant.site_DataSource || 'GAS'})...`);
+              console.log(`[Multi-Tenant] Loading tenant '${resolvedTenant.tenantName}' from Spreadsheet/GAS ID '${maskSpreadsheetId(resolvedTenant.spreadsheetId)}' (site_DataSource: ${resolvedTenant.site_DataSource || 'GAS'})...`);
               const sheetData = await dynsiteService.fetchSiteData(resolvedTenant.spreadsheetId, tenantGasUrl, paramCache);
               if (sheetData && sheetData.pages) {
                 const processedData = dynsiteService.processSiteData(sheetData);
@@ -198,7 +199,7 @@ export default function App() {
 
           const tryLoadFromFirestore = async (): Promise<boolean> => {
             try {
-              console.log(`[Multi-Tenant] Loading tenant '${resolvedTenant.tenantName}' from Firestore collection 'site_configs', doc '${resolvedTenant.spreadsheetId}' (site_DataSource: ${resolvedTenant.site_DataSource || 'FIRESTORE'})...`);
+              console.log(`[Multi-Tenant] Loading tenant '${resolvedTenant.tenantName}' from Firestore collection 'site_configs', doc '${maskSpreadsheetId(resolvedTenant.spreadsheetId)}' (site_DataSource: ${resolvedTenant.site_DataSource || 'FIRESTORE'})...`);
               const fbData = await firebaseService.fetchSiteDataFromFirestore(resolvedTenant.spreadsheetId);
               if (fbData && fbData.pages) {
                 const processedData = dynsiteService.processSiteData(fbData);

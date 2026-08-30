@@ -1,7 +1,7 @@
 import { TenantRecord, TenantSyncResult, DataSourceType } from '../types/tenant';
 import { firebaseService } from './firebaseService';
 import { dynsiteService } from './dynasiteService';
-import { resolveConfigValue } from '../utils/configResolver';
+import { resolveConfigValue, maskSpreadsheetId } from '../utils/configResolver';
 import { tenantStorage } from './tenant/tenantStorage';
 import { parseSpreadsheetTenants } from './tenant/tenantParser';
 
@@ -175,7 +175,7 @@ export const tenantService = {
       const tenantRegistrySpreadsheetId = resolveConfigValue('VITE_TENANT_SPREADSHEET_ID') || '1WFH69AQXVZ20Z52n2sjy9iGJQwwSA23tAqhKS_Pczw0';
       if (tenantRegistrySpreadsheetId) {
         try {
-          console.log(`[TenantRegistry] Fetching tenant registry spreadsheet (${tenantRegistrySpreadsheetId}) via GAS...`);
+          console.log(`[TenantRegistry] Fetching tenant registry spreadsheet (${maskSpreadsheetId(tenantRegistrySpreadsheetId)}) via GAS...`);
           const gasTenants = await this.fetchTenantsFromSpreadsheet(tenantRegistrySpreadsheetId);
           if (gasTenants && gasTenants.length > 0) {
             gasTenants.forEach(t => {
@@ -288,7 +288,7 @@ export const tenantService = {
       updatedAt: currentTimestamp
     };
 
-    console.log(`[TenantRegistry] Updating tenant row in Google Spreadsheet (${tenantRegistrySpreadsheetId}) via GAS (${formGasUrl})...`, payload);
+    console.log(`[TenantRegistry] Updating tenant row in Google Spreadsheet (${maskSpreadsheetId(tenantRegistrySpreadsheetId)}) via GAS (${formGasUrl})...`, payload);
     
     try {
       await dynsiteService.submitForm(payload, formGasUrl, tenantRegistrySpreadsheetId);
