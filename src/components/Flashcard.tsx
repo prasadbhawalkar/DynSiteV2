@@ -124,17 +124,17 @@ export const Flashcard: React.FC<FlashcardProps> = ({
 
   // Helper to resolve custom style string or token
   const resolveSideStyle = (customString: string, tokenKeyFallback: string, baseClass: string) => {
-    let resolved = customString ? resolveThemeStyle(customString, settings, '') : '';
+    let resolved = '';
 
-    if (!resolved && settings) {
-      if (tokenKeyFallback === 'flashcard_front') {
-        resolved = settings['flashcard_front'] || settings['flashcardFrontClass'] || settings['flashcardFront'] || '';
-      } else if (tokenKeyFallback === 'flashcard_back') {
-        resolved = settings['flashcard_back'] || settings['flashcardBackClass'] || settings['flashcardBack'] || '';
-      }
+    if (customString && customString.trim() !== '') {
+      resolved = resolveThemeStyle(customString, settings, customString);
+    } else if (settings) {
+      // If no custom string was provided, look up default token from theme settings
+      resolved = resolveThemeStyle(tokenKeyFallback, settings, '');
     }
 
-    if (resolved && (resolved === customString || resolved === tokenKeyFallback)) {
+    // Clean up if resolved string equals unresolved token name
+    if (resolved === tokenKeyFallback || (resolved === customString && !customString.includes(' ') && !customString.includes('-'))) {
       if (settings) {
         if (tokenKeyFallback === 'flashcard_front') {
           resolved = settings['flashcard_front'] || settings['flashcardFrontClass'] || settings['flashcardFront'] || '';
@@ -142,7 +142,7 @@ export const Flashcard: React.FC<FlashcardProps> = ({
           resolved = settings['flashcard_back'] || settings['flashcardBackClass'] || settings['flashcardBack'] || '';
         }
       }
-      if (resolved === customString || resolved === tokenKeyFallback) {
+      if (resolved === tokenKeyFallback || resolved === customString) {
         resolved = '';
       }
     }
@@ -154,42 +154,78 @@ export const Flashcard: React.FC<FlashcardProps> = ({
     const baseTokens = baseClass.split(/\s+/).filter(Boolean);
     const resolvedTokens = resolved.split(/\s+/).filter(Boolean);
 
-    const hasOverrideBorder  = resolvedTokens.some(t => t.includes('border') || t.includes('ring') || t.includes('outline'));
-    const hasOverrideBg      = resolvedTokens.some(t => t.startsWith('bg-') || t.includes('bg-') || t.startsWith('from-') || t.startsWith('to-') || t.startsWith('via-'));
-    const hasOverrideText    = resolvedTokens.some(t => (t.startsWith('text-') || t.includes(':text-')) && !t.startsWith('text-['));
-    const hasOverrideShadow  = resolvedTokens.some(t => t.includes('shadow'));
-    const hasOverridePadding = resolvedTokens.some(t => t.startsWith('p-') || t.startsWith('px-') || t.startsWith('py-') || t.startsWith('pt-') || t.startsWith('pb-') || t.includes(':p-'));
-    const hasOverrideRounded = resolvedTokens.some(t => t.includes('rounded'));
+    // Check for background utilities (including bg-*, from-*, to-*, via-*, and dark: variants)
+    const hasOverrideBg = resolvedTokens.some(t =>
+      t.startsWith('bg-') || t.includes(':bg-') ||
+      t.startsWith('from-') || t.includes(':from-') ||
+      t.startsWith('to-') || t.includes(':to-') ||
+      t.startsWith('via-') || t.includes(':via-')
+    );
+
+    const hasOverrideText = resolvedTokens.some(t =>
+      (t.startsWith('text-') || t.includes(':text-')) && !t.startsWith('text-[')
+    );
+
+    const hasOverrideBorder = resolvedTokens.some(t =>
+      t.includes('border') || t.includes('ring') || t.includes('outline')
+    );
+
+    const hasOverrideShadow = resolvedTokens.some(t =>
+      t.includes('shadow')
+    );
+
+    const hasOverridePadding = resolvedTokens.some(t =>
+      t.startsWith('p-') || t.includes(':p-') ||
+      t.startsWith('px-') || t.includes(':px-') ||
+      t.startsWith('py-') || t.includes(':py-') ||
+      t.startsWith('pt-') || t.startsWith('pb-')
+    );
+
+    const hasOverrideRounded = resolvedTokens.some(t =>
+      t.includes('rounded')
+    );
 
     const filteredBase = baseTokens.filter(t => {
-      // Preserve essential 3D structural and positioning utilities
+      // Preserve mandatory structural / 3D rules
       if (
         t === 'absolute' || t === 'inset-0' || t === 'w-full' || t === 'h-full' ||
         t === 'flex' || t === 'flex-col' || t === 'justify-between' ||
         t.includes('backface-hidden') || t.includes('backface-visibility') ||
-        t.includes('rotateY') || t === 'overflow-hidden' || t === 'group'
+        t.includes('rotateY') || t === 'overflow-hidden' || t === 'group' ||
+        t === 'transition-colors'
       ) {
         return true;
+      }
+
+      if (hasOverrideBg && (
+        t.startsWith('bg-') || t.includes('bg-') ||
+        t.startsWith('from-') || t.includes('from-') ||
+        t.startsWith('to-') || t.includes('to-') ||
+        t.startsWith('via-') || t.includes('via-')
+      )) {
+        return false;
+      }
+
+      if (hasOverrideText && (t.startsWith('text-') || t.includes('text-'))) {
+        return false;
       }
 
       if (hasOverrideBorder && (t === 'border' || t.includes('border') || t.includes('ring') || t.includes('outline'))) {
         return false;
       }
-      if (hasOverrideBg && (t.startsWith('bg-') || t.includes('bg-') || t.startsWith('from-') || t.startsWith('dark:from-') || t.startsWith('to-') || t.startsWith('dark:to-') || t.startsWith('via-'))) {
-        return false;
-      }
-      if (hasOverrideText && (t.startsWith('text-') || t.includes('text-'))) {
-        return false;
-      }
+
       if (hasOverrideShadow && t.includes('shadow')) {
         return false;
       }
+
       if (hasOverridePadding && (t.startsWith('p-') || t.includes('p-') || t.startsWith('px-') || t.startsWith('py-'))) {
         return false;
       }
+
       if (hasOverrideRounded && t.includes('rounded')) {
         return false;
       }
+
       return true;
     });
 
