@@ -126,11 +126,11 @@ export const Flashcard: React.FC<FlashcardProps> = ({
     const baseTokens = baseClass.split(/\s+/).filter(Boolean);
     const resolvedTokens = resolved.split(/\s+/).filter(Boolean);
 
-    const hasOverrideBorder = resolvedTokens.some(t => t.includes('border'));
+    const hasOverrideBorder = resolvedTokens.some(t => t.includes('border') || t.includes('ring') || t.includes('outline'));
     const hasOverrideBg = resolvedTokens.some(t => t.startsWith('bg-') || t.startsWith('from-') || t.startsWith('to-') || t.startsWith('via-'));
 
     const filteredBase = baseTokens.filter(t => {
-      if (hasOverrideBorder && (t === 'border' || t.includes('border-'))) {
+      if (hasOverrideBorder && (t === 'border' || t.includes('border') || t.includes('ring') || t.includes('outline'))) {
         return false;
       }
       if (hasOverrideBg && (t.startsWith('bg-') || t.startsWith('dark:bg-') || t.startsWith('from-') || t.startsWith('dark:from-') || t.startsWith('to-') || t.startsWith('dark:to-') || t.startsWith('via-'))) {
@@ -142,8 +142,12 @@ export const Flashcard: React.FC<FlashcardProps> = ({
     return [...filteredBase, ...resolvedTokens].join(' ');
   };
 
-  const finalFrontClass = resolveSideStyle(frontCustomStyle, 'flashcard_front', defaultFrontBase);
-  const finalBackClass = resolveSideStyle(backCustomStyle, 'flashcard_back', defaultBackBase);
+  const frontResolvedClass = resolveSideStyle(frontCustomStyle, 'flashcard_front', defaultFrontBase);
+  const backResolvedClass = resolveSideStyle(backCustomStyle, 'flashcard_back', defaultBackBase);
+
+  // Append invisible and pointer-events-none on inactive side to completely prevent 3D backface border bleed-through
+  const finalFrontClass = `${frontResolvedClass} ${isFlipped ? 'invisible pointer-events-none' : ''}`.trim();
+  const finalBackClass = `${backResolvedClass} ${!isFlipped ? 'invisible pointer-events-none' : ''}`.trim();
 
   const defaultCardContainer = "relative w-full max-w-xl mx-auto h-72 cursor-pointer [perspective:1000px] my-8";
   let resolvedContainer = resolveThemeStyle(containerCustomStyle, settings, defaultCardContainer);

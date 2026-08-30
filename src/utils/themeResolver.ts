@@ -26,7 +26,11 @@ function findThemeValue(token: string, themeMap: Record<string, string>): string
       normKey === norm ||
       normKey === `theme${norm}` ||
       normKey === `sitetheme${norm}` ||
-      normKey.replace(/^theme|^sitetheme/, '') === norm
+      normKey.replace(/^theme|^sitetheme/, '') === norm ||
+      normKey === `${norm}class` ||
+      normKey === `${norm}style` ||
+      normKey.replace(/class$/, '') === norm ||
+      normKey.replace(/style$/, '') === norm
     ) {
       return val;
     }
