@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Menu, X, ChevronDown } from 'lucide-react';
+import { Menu, X, ChevronDown, Search } from 'lucide-react';
 import { DynpageData, DynsiteData } from '../types';
 import { AdminConsoleTrigger } from './admin/AdminConsoleTrigger';
 import { 
@@ -38,6 +38,10 @@ interface HeaderProps {
   handleNavClick: (node: NavigationNode) => void;
   onOpenAdminConsole?: () => void;
   activeTenantName?: string;
+  isScrolled?: boolean;
+  scrollProgress?: number;
+  stickyHeaderClass?: string;
+  onOpenSearch?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -65,6 +69,10 @@ export const Header: React.FC<HeaderProps> = ({
   handleNavClick,
   onOpenAdminConsole,
   activeTenantName,
+  isScrolled = false,
+  scrollProgress = 0,
+  stickyHeaderClass = '',
+  onOpenSearch,
 }) => {
   const settings = siteData.settings || {};
 
@@ -92,12 +100,26 @@ export const Header: React.FC<HeaderProps> = ({
 
   const headerCtaLabel = getSettingValue(settings, ['header_cta_label', 'header_cta_text', 'header_cta', 'cta_label', 'cta_text', 'cta', 'button_label', 'header_button']);
   const headerCtaUrl = getSettingValue(settings, ['header_cta_url', 'header_cta_link', 'cta_url', 'cta_link', 'button_url', 'button_link']);
+  const searchEnabled = getSettingValue(settings, ['header_search_enabled', 'search_enabled']) !== 'false';
+  const scrollProgressEnabled = getSettingValue(settings, ['scroll_progress_enabled', 'reading_progress']) !== 'false';
+
+  const activeHeaderClass = isScrolled
+    ? stickyHeaderClass || `${headerClass} shadow-md transition-all duration-200`
+    : `${headerClass} transition-all duration-200`;
 
   return (
     <>
-      <header className={headerClass}>
+      <header className={activeHeaderClass}>
+        {scrollProgressEnabled && scrollProgress > 1 && (
+          <div className="absolute top-0 left-0 right-0 h-[2px] bg-transparent pointer-events-none z-50">
+            <div
+              className="h-full bg-indigo-600 dark:bg-indigo-400 transition-[width] duration-100 ease-out"
+              style={{ width: `${Math.min(100, Math.max(0, scrollProgress))}%` }}
+            />
+          </div>
+        )}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-20">
+          <div className={`flex justify-between items-center transition-all duration-200 ${isScrolled ? 'h-16' : 'h-16 sm:h-20'}`}>
             <div className="flex items-center gap-3">
               {resolveImageUrl(headerLogoUrl) ? (
                 <img src={resolveImageUrl(headerLogoUrl)} alt="Logo" className="h-10 w-auto" referrerPolicy="no-referrer" />
@@ -130,7 +152,7 @@ export const Header: React.FC<HeaderProps> = ({
                     >
                       <button
                         onClick={() => handleNavClick(node)}
-                        className={`px-4 py-2 rounded-full text-sm font-semibold transition-all flex items-center gap-1.5 ${
+                        className={`px-4 py-2 rounded-full text-sm font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                           isParentActive 
                             ? navActiveBtn 
                             : navInactiveBtn
@@ -176,12 +198,29 @@ export const Header: React.FC<HeaderProps> = ({
                 })}
               </nav>
 
+              {searchEnabled && onOpenSearch && (
+                <button
+                  type="button"
+                  onClick={onOpenSearch}
+                  aria-label="Search site"
+                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap shrink-0 min-h-[36px] ${
+                    pageTheme === 'dark' || pageTheme === 'slate'
+                      ? 'border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800 hover:text-white'
+                      : 'border-slate-200 bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+                  }`}
+                >
+                  <Search className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden lg:inline">Search</span>
+                  <kbd className="hidden lg:inline text-[10px] opacity-60 font-mono">⌘K</kbd>
+                </button>
+              )}
+
               {headerCtaLabel && (
                 <a
                   href={headerCtaUrl || "#"}
                   target={headerCtaUrl?.startsWith('http') ? '_blank' : '_self'}
                   rel="noopener noreferrer"
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full text-sm font-bold shadow-md shadow-indigo-500/20 transition-colors ml-1"
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full text-sm font-bold shadow-md shadow-indigo-500/20 transition-colors ml-1 whitespace-nowrap shrink-0"
                 >
                   {headerCtaLabel}
                 </a>
@@ -195,13 +234,26 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </div>
 
-            {/* Mobile Menu Toggle */}
-            <button 
-              className="md:hidden p-2"
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-            >
-              {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
-            </button>
+            {/* Mobile Search + Menu Toggle */}
+            <div className="md:hidden flex items-center gap-1">
+              {searchEnabled && onOpenSearch && (
+                <button
+                  type="button"
+                  onClick={onOpenSearch}
+                  aria-label="Search site"
+                  className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg"
+                >
+                  <Search size={20} />
+                </button>
+              )}
+              <button 
+                className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg"
+                onClick={() => setIsMenuOpen(!isMenuOpen)}
+                aria-label="Toggle navigation menu"
+              >
+                {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
+              </button>
+            </div>
           </div>
         </div>
       </header>

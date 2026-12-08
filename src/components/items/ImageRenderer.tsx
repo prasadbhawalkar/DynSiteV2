@@ -1,9 +1,45 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Lock, Globe, Sparkles } from 'lucide-react';
+import { Lock, Globe, Image as ImageIcon } from 'lucide-react';
 import { DynpageContentItem } from '../../types';
 import { resolveImageUrl } from '../../utils/themeUtils';
 import { resolveThemeStyle } from '../../utils/themeResolver';
+
+interface ResilientImageProps {
+  src: string;
+  alt: string;
+  className?: string;
+}
+
+const ResilientImage: React.FC<ResilientImageProps> = ({ src, alt, className = '' }) => {
+  const [loaded, setLoaded] = useState(false);
+  const [errored, setErrored] = useState(false);
+
+  if (errored || !src) {
+    return (
+      <div className="w-full h-56 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 flex flex-col items-center justify-center p-6 text-slate-400">
+        <ImageIcon className="w-8 h-8 mb-2 opacity-50" />
+        <span className="text-xs font-medium text-center">{alt}</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative w-full h-full">
+      {!loaded && (
+        <div className="w-full h-56 bg-slate-200 dark:bg-slate-800 animate-pulse" />
+      )}
+      <img
+        src={src}
+        alt={alt}
+        onLoad={() => setLoaded(true)}
+        onError={() => setErrored(true)}
+        className={`${className} transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0 absolute inset-0'}`}
+        referrerPolicy="no-referrer"
+      />
+    </div>
+  );
+};
 
 interface ImageRendererProps {
   item: DynpageContentItem;
@@ -27,7 +63,7 @@ export const ImageRenderer: React.FC<ImageRendererProps> = ({
     rawUrl = item.ctaLabel;
   }
 
-  const imageUrl = resolveImageUrl(rawUrl) || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80';
+  const imageUrl = resolveImageUrl(rawUrl) || '';
 
   const rawStyle = [
     item.styleOverride,
@@ -108,11 +144,10 @@ export const ImageRenderer: React.FC<ImageRendererProps> = ({
 
         {/* Inner Image Viewport */}
         <div className="bg-slate-950 flex items-center justify-center overflow-hidden border-t border-slate-800/80">
-          <img
+          <ResilientImage
             src={imageUrl}
             alt={captionText || 'Browser Frame Content'}
             className="w-full h-auto object-cover max-h-[650px] block"
-            referrerPolicy="no-referrer"
           />
         </div>
 
@@ -137,11 +172,10 @@ export const ImageRenderer: React.FC<ImageRendererProps> = ({
         className="my-8 flex flex-col items-center justify-center text-center w-full"
       >
         <div className={`relative rounded-full aspect-square w-60 h-60 sm:w-72 sm:h-72 md:w-80 md:h-80 overflow-hidden border-4 border-white dark:border-slate-800 shadow-2xl ring-4 ring-indigo-500/20 dark:ring-indigo-500/30 transition-transform duration-300 hover:scale-105 flex items-center justify-center bg-slate-100 dark:bg-slate-900 ${resolvedStyle}`}>
-          <img
+          <ResilientImage
             src={imageUrl}
             alt={captionText || 'Circular Framed Content'}
             className="w-full h-full object-cover rounded-full block"
-            referrerPolicy="no-referrer"
           />
         </div>
         {captionText && (
@@ -167,21 +201,12 @@ export const ImageRenderer: React.FC<ImageRendererProps> = ({
         <div className="absolute -top-10 -right-10 w-48 h-48 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-10 -left-10 w-48 h-48 bg-purple-500/15 rounded-full blur-3xl pointer-events-none" />
 
-        {/* Glass Header Badge */}
-        <div className="flex items-center justify-between mb-4 px-1 select-none">
-          <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/60 dark:bg-slate-800/70 backdrop-blur-md border border-white/80 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-sm">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
-            <span>Preview</span>
-          </div>
-        </div>
-
         {/* Inner Framed Image Area */}
         <div className="relative rounded-2xl overflow-hidden border border-white/60 dark:border-slate-800 shadow-xl bg-slate-950/20">
-          <img
+          <ResilientImage
             src={imageUrl}
             alt={captionText || 'Glass Framed Content'}
             className="w-full h-auto object-cover max-h-[650px] block transition-transform duration-500 group-hover:scale-[1.01]"
-            referrerPolicy="no-referrer"
           />
         </div>
 
@@ -227,11 +252,10 @@ export const ImageRenderer: React.FC<ImageRendererProps> = ({
       viewport={{ once: true }}
       className={imageWrapperClass}
     >
-      <img 
-        src={imageUrl} 
+      <ResilientImage
+        src={imageUrl}
         alt={captionText || 'Image Content'}
         className={isAutoHeight ? "w-full h-auto object-cover block" : "w-full h-auto object-cover max-h-[600px] block"}
-        referrerPolicy="no-referrer"
       />
       {captionText && (
         <div className={captionClass}>

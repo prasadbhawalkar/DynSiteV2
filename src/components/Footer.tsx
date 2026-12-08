@@ -255,7 +255,7 @@ export const Footer: React.FC<FooterProps> = ({
   const hasCustomFooterLinks = parsedCustomFooterLinks.length > 0;
 
   return (
-    <footer className={footerClass}>
+    <footer className={`${footerClass} pb-24 md:pb-12`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12 items-center font-sans">
           <div>

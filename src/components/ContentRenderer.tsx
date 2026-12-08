@@ -6,6 +6,7 @@ import { DynsiteSlider } from './DynsiteSlider';
 import { DynsitePayments } from './DynsitePayments';
 import { CanvasAnimationBg } from './CanvasAnimationBg';
 import { DebugInspector } from './debug/DebugInspector';
+import { GroupContainer, GroupRenderNode } from './GroupContainer';
 import { isValidDate, parseAndNavigate, scrollToSection } from '../utils/themeUtils';
 import { cleanTailwindClassString, parseCssAndTailwind } from '../utils/typographyUtils';
 import { resolveThemeStyle } from '../utils/themeResolver';
@@ -61,9 +62,18 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
           </div>
         ) : (
           (() => {
+            type SectionRenderNode = {
+              type: 'section';
+              style: string;
+              rawStyle?: string;
+              label?: string;
+              children: RenderNode[];
+              id?: string;
+            };
+
             type RenderNode = 
-              | { type: 'section'; style: string; children: RenderNode[]; id?: string }
-              | { type: 'group'; style: string; children: RenderNode[]; id?: string }
+              | SectionRenderNode
+              | GroupRenderNode
               | { type: 'carousel'; items: any[]; id?: string }
               | { type: 'slider'; items: any[]; id?: string }
               | { type: 'item'; item: any; id?: string };
@@ -76,8 +86,8 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
             });
 
             const rootNodes: RenderNode[] = [];
-            let currentSection: { type: 'section'; style: string; children: RenderNode[]; id?: string } | null = null;
-            let currentGroup: { type: 'group'; style: string; children: RenderNode[]; id?: string } | null = null;
+            let currentSection: SectionRenderNode | null = null;
+            let currentGroup: GroupRenderNode | null = null;
             let activeCarousel: any[] = [];
             let activeSlider: any[] = [];
 
@@ -114,9 +124,15 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               if (rawType === 'section' || rawType === 'section_start' || rawType === 'sectionstart') {
                 flushBuffers(getTargetContainer());
                 currentGroup = null;
-                const newSection = {
-                  type: 'section' as const,
+                const rawSectionTitle = (item.ctaLabel || item.content || '').trim();
+                const isStructuralLabel = /^(section|section_start|sectionstart|start|w-full)$/i.test(rawSectionTitle);
+                const sectionLabel = !isStructuralLabel && rawSectionTitle.length > 0 && rawSectionTitle.length <= 36 ? rawSectionTitle : '';
+
+                const newSection: SectionRenderNode = {
+                  type: 'section',
                   style: rawStyle || 'w-full',
+                  rawStyle: unresolvedStyle,
+                  label: sectionLabel,
                   children: [],
                   id: item.id || `section-${idx}`
                 };
@@ -135,9 +151,10 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               if (rawType === 'group' || rawType === 'group_start' || rawType === 'groupstart') {
                 flushBuffers(getTargetContainer());
                 const target = currentSection ? currentSection.children : rootNodes;
-                const newGroup = {
-                  type: 'group' as const,
+                const newGroup: GroupRenderNode = {
+                  type: 'group',
                   style: rawStyle || 'w-full',
+                  rawStyle: unresolvedStyle,
                   children: [],
                   id: item.id || `group-${idx}`
                 };
@@ -174,14 +191,21 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
 
             flushBuffers(getTargetContainer());
 
-            const renderNode = (node: RenderNode, parentInContainer = false, pathPrefix = 'r', index = 0, parentGroupStyle = ''): React.ReactNode => {
+            const renderNode = (
+              node: RenderNode,
+              parentInContainer = false,
+              pathPrefix = 'r',
+              index = 0,
+              parentGroupStyle = '',
+              isBento = false
+            ): React.ReactNode => {
               const nodePath = `${pathPrefix}_${index}_${node.type}`;
               const itemId = node.type === 'item' && node.item?.id ? node.item.id : (node.id || '');
               const uniqueKey = `cr_${currentPage.replace(/[^a-zA-Z0-9]/g, '_')}_${nodePath}_idx${index}_id_${itemId || 'node'}`;
 
               if (node.type === 'section') {
                 const sectionStyle = node.style || 'w-full';
-                const rawStyle = (node as any).rawStyle || '';
+                const rawStyle = node.rawStyle || '';
                 const combined = `${sectionStyle} ${rawStyle}`.toLowerCase();
                 const needsRelative = combined.includes('canvas-') || combined.includes('wave') || combined.includes('particle') || combined.includes('canvas-grid') || combined.includes('flex') || combined.includes('url(');
                 const finalSectionStyle = needsRelative && !sectionStyle.includes('relative') ? `relative ${sectionStyle}` : sectionStyle;
@@ -196,18 +220,15 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               }
 
               if (node.type === 'group') {
-                const groupStyle = node.style || 'w-full';
-                const rawStyle = (node as any).rawStyle || '';
-                const combined = `${groupStyle} ${rawStyle}`.toLowerCase();
-                const needsRelative = combined.includes('canvas-') || combined.includes('wave') || combined.includes('particle') || combined.includes('canvas-grid') || combined.includes('flex') || combined.includes('url(');
-                const finalGroupStyle = needsRelative && !groupStyle.includes('relative') ? `relative ${groupStyle}` : groupStyle;
-                const parsedGroup = parseCssAndTailwind(finalGroupStyle);
-
                 return (
-                  <div key={uniqueKey} id={node.id} className={parsedGroup.tailwindClasses || finalGroupStyle} style={parsedGroup.inlineStyle}>
-                    <CanvasAnimationBg styleClass={node.style} rawStyle={rawStyle} />
-                    {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx, finalGroupStyle))}
-                  </div>
+                  <GroupContainer
+                    key={uniqueKey}
+                    node={node}
+                    nodePath={nodePath}
+                    pageTheme={pageTheme}
+                    settings={siteData.settings}
+                    renderChild={renderNode}
+                  />
                 );
               }
 
@@ -273,6 +294,10 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                 rowStyleClass = `w-full ${containerItemClasses}`.trim();
               }
 
+              if (isBento) {
+                rowStyleClass = `${rowStyleClass} h-full flex flex-col justify-between`.trim();
+              }
+
               if (isColumnParent) {
                 if (!rowStyleClass.includes('break-inside')) {
                   rowStyleClass += ' break-inside-avoid';
@@ -305,7 +330,45 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               );
             };
 
-            return rootNodes.map((node, rIdx) => renderNode(node, false, 'r', rIdx));
+            const labeledSections = rootNodes.filter(
+              (n): n is SectionRenderNode => n.type === 'section' && Boolean(n.label && n.id)
+            );
+            const showSectionJumpRail =
+              siteData.settings?.section_nav_enabled !== 'false' && labeledSections.length >= 2;
+            const isDark = pageTheme === 'dark' || pageTheme === 'slate';
+
+            return (
+              <>
+                {showSectionJumpRail && (
+                  <div className="max-w-6xl mx-auto px-4 pt-2 pb-4">
+                    <nav
+                      aria-label="Page sections"
+                      className={`inline-flex items-center gap-1.5 p-1.5 rounded-xl overflow-x-auto max-w-full scrollbar-hide ${
+                        isDark
+                          ? 'bg-slate-900/80 border border-slate-800 text-slate-300'
+                          : 'bg-white/90 border border-slate-200/80 text-slate-600 shadow-xs'
+                      }`}
+                    >
+                      {labeledSections.map((sec) => (
+                        <button
+                          key={`sec-jump-${sec.id}`}
+                          type="button"
+                          onClick={() => scrollToSection(`#${sec.id}`)}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                            isDark
+                              ? 'hover:bg-slate-800 hover:text-white'
+                              : 'hover:bg-slate-100 hover:text-slate-900'
+                          }`}
+                        >
+                          {sec.label}
+                        </button>
+                      ))}
+                    </nav>
+                  </div>
+                )}
+                {rootNodes.map((node, rIdx) => renderNode(node, false, 'r', rIdx))}
+              </>
+            );
           })()
         )}
 

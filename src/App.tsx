@@ -15,6 +15,8 @@ import { Hero } from './components/Hero';
 import { Footer } from './components/Footer';
 import { LegalModal, LegalModalData } from './components/LegalModal';
 import { ContentRenderer } from './components/ContentRenderer';
+import { BottomNavBar } from './components/BottomNavBar';
+import { SearchPalette } from './components/SearchPalette';
 import { MOCK_DYNSITE_DATA } from './constants/mockData';
 import { useSeoMetaData } from './hooks/useSeoMetaData';
 import { Loader2, AlertCircle } from 'lucide-react';
@@ -62,6 +64,11 @@ export default function App() {
   const [legalModalData, setLegalModalData] = useState<LegalModalData | null>(null);
   const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
 
+  // Modern UI States: Search Palette + Scroll Reactive Header & Progress
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
+
   const handleOpenLegalModal = (title: string, content?: string, url?: string) => {
     setLegalModalData({ title, content, url });
     setIsLegalModalOpen(true);
@@ -100,6 +107,31 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [currentPage]);
+
+  // Track scroll depth & sticky header threshold
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY || 0;
+      setIsScrolled(y > 36);
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(docHeight > 0 ? Math.min(100, (y / docHeight) * 100) : 0);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [currentPage]);
+
+  // Global Cmd+K / Ctrl+K Search Palette shortcut
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen(prev => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Synchronize currentPage state with browser URL search params
   useEffect(() => {
@@ -455,6 +487,7 @@ export default function App() {
   // Resolve potential overrides from _Theme or Settings tabs using Unified Component Theme Engine
   const themeMap = siteData.settings || {};
   const headerClass = getComponentStyle('Header', undefined, themeMap, resolveThemeStyle(themeMap.headerClass || themeMap.header_style || themeMap.header, themeMap, baseTheme.headerClass));
+  const stickyHeaderClass = getComponentStyle('Header', 'Sticky', themeMap, '');
   const footerClass = getComponentStyle('Footer', undefined, themeMap, resolveThemeStyle(themeMap.footerClass || themeMap.footer_style || themeMap.footer, themeMap, baseTheme.footerClass));
   const brandTextClass = getComponentStyle('BrandText', undefined, themeMap, resolveThemeStyle(themeMap.brandTextClass || themeMap.brand_text, themeMap, baseTheme.brandTextClass));
   const brandTaglineClass = getComponentStyle('BrandTagline', undefined, themeMap, resolveThemeStyle(themeMap.brandTaglineClass || themeMap.brand_tagline, themeMap, baseTheme.brandTaglineClass));
@@ -514,6 +547,10 @@ export default function App() {
           handleNavClick={handleNavClick}
           onOpenAdminConsole={() => setIsAdminConsoleOpen(true)}
           activeTenantName={activeTenant?.tenantName}
+          isScrolled={isScrolled}
+          scrollProgress={scrollProgress}
+          stickyHeaderClass={stickyHeaderClass !== headerClass ? stickyHeaderClass : ''}
+          onOpenSearch={() => setIsSearchOpen(true)}
         />
 
         {/* Tenant Validity Status Banner */}
@@ -557,6 +594,28 @@ export default function App() {
           isOpen={isLegalModalOpen}
           onClose={() => setIsLegalModalOpen(false)}
           data={legalModalData}
+        />
+
+        {/* Mobile Floating Bottom Menu Bar */}
+        <BottomNavBar
+          navTree={navTree}
+          currentPage={currentPage}
+          pageTheme={pageTheme}
+          settings={themeMap}
+          handleNavClick={handleNavClick}
+          setCurrentPage={handleNavigate}
+          onOpenSearch={() => setIsSearchOpen(true)}
+          onOpenAdminConsole={() => setIsAdminConsoleOpen(true)}
+        />
+
+        {/* Instant Site-Wide Search Palette (Cmd+K) */}
+        <SearchPalette
+          isOpen={isSearchOpen}
+          onClose={() => setIsSearchOpen(false)}
+          siteData={siteData}
+          currentPage={currentPage}
+          pageTheme={pageTheme}
+          setCurrentPage={handleNavigate}
         />
 
         {/* Admin Console Modal */}

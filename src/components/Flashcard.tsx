@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { RotateCcw, HelpCircle, CheckCircle2 } from 'lucide-react';
 import { DynpageContentItem } from '../types';
 import { resolveThemeStyle } from '../utils/themeResolver';
+import { getThemeClasses } from '../utils/themeUtils';
 import { parseCssAndTailwind } from '../utils/typographyUtils';
 
 interface FlashcardProps {
@@ -19,7 +20,26 @@ export const Flashcard: React.FC<FlashcardProps> = ({
   const [isFlipped, setIsFlipped] = useState(false);
   const anyItem = item as any;
 
-  const rawStyle = item.styleOverride || item.style_override || anyItem['style override'] || item.style || '';
+  // Build complete effectiveSettings by combining base theme classes with site/page settings
+  const baseTheme = getThemeClasses(theme);
+  const effectiveSettings: Record<string, string> = {
+    flashcard_front: baseTheme.flashcardFrontClass,
+    flashcard_back: baseTheme.flashcardBackClass,
+    flashcardFrontClass: baseTheme.flashcardFrontClass,
+    flashcardBackClass: baseTheme.flashcardBackClass,
+    ...(settings || {})
+  };
+
+  const rawStyleInput = item.styleOverride || item.style_override || anyItem['style override'] || item.style || '';
+
+  // Pre-resolve rawStyle against theme settings (e.g. if rawStyle is a theme token alias)
+  let resolvedRawStyle = rawStyleInput.trim();
+  if (resolvedRawStyle) {
+    const themeResolved = resolveThemeStyle(resolvedRawStyle, effectiveSettings, resolvedRawStyle);
+    if (themeResolved && themeResolved !== resolvedRawStyle) {
+      resolvedRawStyle = themeResolved;
+    }
+  }
 
   // Extract front and back text from item properties
   let frontText = anyItem.flashcard_front || anyItem.flashcardFront || anyItem.front || item.content || item.ctaLabel || '';
@@ -57,25 +77,29 @@ export const Flashcard: React.FC<FlashcardProps> = ({
   let backCustomStyle = '';
   let containerCustomStyle = '';
 
-  if (rawStyle && rawStyle.trim() !== '') {
-    const trimmed = rawStyle.trim();
-
-    // Key-Value explicit syntax (e.g. "flashcard_front: bg-amber-50 | flashcard_back: bg-slate-900")
-    if (trimmed.includes('flashcard_front:') || trimmed.includes('flashcard_back:') || trimmed.includes('front:') || trimmed.includes('back:')) {
-      const styleParts = trimmed.split(/[|;]/);
+  if (resolvedRawStyle) {
+    // Key-Value explicit syntax (e.g. "front: bg-amber-50 | back: bg-slate-900")
+    if (
+      resolvedRawStyle.includes('front:') || 
+      resolvedRawStyle.includes('back:') || 
+      resolvedRawStyle.includes('container:') ||
+      resolvedRawStyle.includes('flashcard_front:') || 
+      resolvedRawStyle.includes('flashcard_back:')
+    ) {
+      const styleParts = resolvedRawStyle.split(/[|;]/);
       styleParts.forEach(part => {
         const p = part.trim();
-        if (p.startsWith('flashcard_front:') || p.startsWith('front:')) {
-          frontCustomStyle = p.replace(/^(flashcard_front:|front:)/, '').trim();
-        } else if (p.startsWith('flashcard_back:') || p.startsWith('back:')) {
-          backCustomStyle = p.replace(/^(flashcard_back:|back:)/, '').trim();
-        } else if (p.startsWith('container:')) {
-          containerCustomStyle = p.replace(/^container:/, '').trim();
+        if (/^(flashcard_front:|front:)/i.test(p)) {
+          frontCustomStyle = p.replace(/^(flashcard_front:|front:)/i, '').trim();
+        } else if (/^(flashcard_back:|back:)/i.test(p)) {
+          backCustomStyle = p.replace(/^(flashcard_back:|back:)/i, '').trim();
+        } else if (/^container:/i.test(p)) {
+          containerCustomStyle = p.replace(/^container:/i, '').trim();
         }
       });
-    } else if (trimmed.includes('|')) {
+    } else if (resolvedRawStyle.includes('|')) {
       // Pipe separated format: "front_style | back_style" OR 3-part: "container_style | front_style | back_style"
-      const parts = trimmed.split('|').map(s => s.trim());
+      const parts = resolvedRawStyle.split('|').map(s => s.trim());
       if (parts.length >= 3) {
         containerCustomStyle = parts[0];
         frontCustomStyle = parts[1];
@@ -83,41 +107,26 @@ export const Flashcard: React.FC<FlashcardProps> = ({
       } else if (parts.length === 2) {
         const firstPart = parts[0];
         const containerMatches = firstPart.match(/\b(h-\d+|max-w-\w+|w-\w+|my-\d+|mb-\d+|mt-\d+)\b/g);
-        if (containerMatches && containerMatches.length > 0) {
-          containerCustomStyle = containerMatches.join(' ');
-          let cleanFront = firstPart;
-          containerMatches.forEach(m => {
-            cleanFront = cleanFront.replace(m, '').trim();
-          });
-          frontCustomStyle = cleanFront;
+        if (containerMatches && containerMatches.join(' ').trim() === firstPart.trim()) {
+          containerCustomStyle = firstPart;
+          frontCustomStyle = parts[1];
+          backCustomStyle = parts[1];
         } else {
-          frontCustomStyle = firstPart;
+          frontCustomStyle = parts[0];
+          backCustomStyle = parts[1];
         }
-        backCustomStyle = parts[1];
       }
     } else {
       // Single style provided
-      if (trimmed === 'flashcard_front' || trimmed.startsWith('front:')) {
-        frontCustomStyle = trimmed;
-      } else if (trimmed === 'flashcard_back' || trimmed.startsWith('back:')) {
-        backCustomStyle = trimmed;
-      } else if (trimmed === 'flashcard_style' || trimmed === 'flashcard' || trimmed === 'flashcards') {
+      if (resolvedRawStyle === 'flashcard_front' || resolvedRawStyle.startsWith('front:')) {
+        frontCustomStyle = resolvedRawStyle;
+      } else if (resolvedRawStyle === 'flashcard_back' || resolvedRawStyle.startsWith('back:')) {
+        backCustomStyle = resolvedRawStyle;
+      } else if (resolvedRawStyle === 'flashcard_style' || resolvedRawStyle === 'flashcard' || resolvedRawStyle === 'flashcards') {
         frontCustomStyle = 'flashcard_front';
         backCustomStyle = 'flashcard_back';
       } else {
-        const containerMatches = trimmed.match(/\b(h-\d+|max-w-\w+|w-\w+|my-\d+|mb-\d+|mt-\d+)\b/g);
-        if (containerMatches && containerMatches.length > 0) {
-          containerCustomStyle = containerMatches.join(' ');
-          let cleanStyle = trimmed;
-          containerMatches.forEach(m => {
-            cleanStyle = cleanStyle.replace(m, '').trim();
-          });
-          if (cleanStyle) {
-            frontCustomStyle = cleanStyle;
-          }
-        } else {
-          frontCustomStyle = trimmed;
-        }
+        frontCustomStyle = resolvedRawStyle;
       }
     }
   }
@@ -127,34 +136,29 @@ export const Flashcard: React.FC<FlashcardProps> = ({
     let resolved = '';
 
     if (customString && customString.trim() !== '') {
-      resolved = resolveThemeStyle(customString, settings, customString);
-    } else if (settings) {
-      // If no custom string was provided, look up default token from theme settings
-      resolved = resolveThemeStyle(tokenKeyFallback, settings, '');
+      resolved = resolveThemeStyle(customString, effectiveSettings, customString);
+    } else {
+      // If no custom string was provided, look up default token from effectiveSettings
+      resolved = resolveThemeStyle(tokenKeyFallback, effectiveSettings, '');
     }
 
-    // Clean up if resolved string equals unresolved token name
-    if (resolved === tokenKeyFallback || (resolved === customString && !customString.includes(' ') && !customString.includes('-'))) {
-      if (settings) {
-        if (tokenKeyFallback === 'flashcard_front') {
-          resolved = settings['flashcard_front'] || settings['flashcardFrontClass'] || settings['flashcardFront'] || '';
-        } else if (tokenKeyFallback === 'flashcard_back') {
-          resolved = settings['flashcard_back'] || settings['flashcardBackClass'] || settings['flashcardBack'] || '';
-        }
-      }
+    if (!resolved || resolved.trim() === '' || resolved === tokenKeyFallback || resolved === customString) {
       if (resolved === tokenKeyFallback || resolved === customString) {
-        resolved = '';
+        const directSetting = effectiveSettings[tokenKeyFallback] || effectiveSettings['flashcardFrontClass'] || effectiveSettings['flashcardBackClass'];
+        if (directSetting) {
+          resolved = directSetting;
+        } else {
+          return baseClass;
+        }
+      } else {
+        return baseClass;
       }
-    }
-
-    if (!resolved || resolved.trim() === '') {
-      return baseClass;
     }
 
     const baseTokens = baseClass.split(/\s+/).filter(Boolean);
     const resolvedTokens = resolved.split(/\s+/).filter(Boolean);
 
-    // Check for background utilities (including bg-*, from-*, to-*, via-*, and dark: variants)
+    // Check utility categories in resolvedTokens
     const hasOverrideBg = resolvedTokens.some(t =>
       t.startsWith('bg-') || t.includes(':bg-') ||
       t.startsWith('from-') || t.includes(':from-') ||
@@ -163,11 +167,17 @@ export const Flashcard: React.FC<FlashcardProps> = ({
     );
 
     const hasOverrideText = resolvedTokens.some(t =>
-      (t.startsWith('text-') || t.includes(':text-')) && !t.startsWith('text-[')
+      (t.startsWith('text-') || t.includes(':text-')) && 
+      !/\btext-(xs|sm|base|lg|xl|2xl|3xl|4xl|5xl|6xl|7xl|8xl|9xl)\b/.test(t)
     );
 
-    const hasOverrideBorder = resolvedTokens.some(t =>
-      t.includes('border') || t.includes('ring') || t.includes('outline')
+    const hasOverrideBorderColor = resolvedTokens.some(t =>
+      (t.includes('border-') || t.includes('ring-') || t.includes('outline-')) &&
+      !/\bborder(-\d+)?\b/.test(t)
+    );
+
+    const hasExplicitBorderWidth = resolvedTokens.some(t =>
+      t === 'border' || /\bborder-(0|2|4|8|none|t|b|l|r|x|y)\b/.test(t)
     );
 
     const hasOverrideShadow = resolvedTokens.some(t =>
@@ -197,6 +207,11 @@ export const Flashcard: React.FC<FlashcardProps> = ({
         return true;
       }
 
+      // Preserve mandatory border-width class unless resolvedTokens specifies an explicit border width
+      if (t === 'border' && !hasExplicitBorderWidth) {
+        return true;
+      }
+
       if (hasOverrideBg && (
         t.startsWith('bg-') || t.includes('bg-') ||
         t.startsWith('from-') || t.includes('from-') ||
@@ -206,11 +221,14 @@ export const Flashcard: React.FC<FlashcardProps> = ({
         return false;
       }
 
-      if (hasOverrideText && (t.startsWith('text-') || t.includes('text-'))) {
+      if (hasOverrideText && (
+        (t.startsWith('text-') || t.includes('text-')) &&
+        !/\btext-(xs|sm|base|lg|xl|2xl|3xl|4xl|5xl|6xl|7xl|8xl|9xl)\b/.test(t)
+      )) {
         return false;
       }
 
-      if (hasOverrideBorder && (t === 'border' || t.includes('border') || t.includes('ring') || t.includes('outline'))) {
+      if (hasOverrideBorderColor && (t.includes('border-') || t.includes('ring-') || t.includes('outline-'))) {
         return false;
       }
 
@@ -230,6 +248,15 @@ export const Flashcard: React.FC<FlashcardProps> = ({
     });
 
     const resultTokens = [...filteredBase, ...resolvedTokens];
+
+    // Ensure 'border' width class is present whenever a border color is specified
+    if (
+      resultTokens.some(t => t.includes('border-')) && 
+      !resultTokens.some(t => t === 'border' || /\bborder-(0|2|4|8|none)\b/.test(t))
+    ) {
+      resultTokens.push('border');
+    }
+
     if (!resultTokens.some(t => t === 'flex-col' || t === 'flex-row')) {
       resultTokens.push('flex-col');
     }
