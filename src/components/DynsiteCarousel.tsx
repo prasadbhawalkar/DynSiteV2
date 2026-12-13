@@ -93,23 +93,26 @@ export const DynsiteCarousel: React.FC<Props> = ({
 
   const isRetroTheme = theme === 'retro';
   const isDarkTheme = theme === 'dark' || theme === 'slate';
+  const isSunriseTheme = theme === 'sunrise';
 
   return (
     <div className="my-10 w-full relative group/carousel">
       {/* Desktop Navigation Arrows */}
       {items.length > 1 && (
         <div className="hidden md:flex items-center justify-end gap-2 mb-3 px-1">
-          <span className="text-xs font-medium text-slate-400 mr-auto tabular-nums">
+          <span className={`text-xs font-medium mr-auto tabular-nums ${isSunriseTheme ? 'text-[#6B5D52]' : 'text-slate-400'}`}>
             {activeSlide + 1} / {items.length}
           </span>
           <button
             type="button"
             onClick={() => scrollByCard(-1)}
             aria-label="Previous slide"
-            className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors ${
-              isDarkTheme
-                ? 'border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-xs'
+            className={`rounded-full border flex items-center justify-center transition-colors ${
+              isSunriseTheme
+                ? 'w-11 h-11 border-[#F2E4D0] bg-white text-[#3A2A1E] hover:bg-[#FFF1DA] shadow-xs'
+                : isDarkTheme
+                  ? 'w-9 h-9 border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
+                  : 'w-9 h-9 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-xs'
             }`}
           >
             <ChevronLeft className="w-4 h-4" />
@@ -118,10 +121,12 @@ export const DynsiteCarousel: React.FC<Props> = ({
             type="button"
             onClick={() => scrollByCard(1)}
             aria-label="Next slide"
-            className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors ${
-              isDarkTheme
-                ? 'border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-xs'
+            className={`rounded-full border flex items-center justify-center transition-colors ${
+              isSunriseTheme
+                ? 'w-11 h-11 border-[#F2E4D0] bg-white text-[#3A2A1E] hover:bg-[#FFF1DA] shadow-xs'
+                : isDarkTheme
+                  ? 'w-9 h-9 border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
+                  : 'w-9 h-9 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-xs'
             }`}
           >
             <ChevronRight className="w-4 h-4" />
@@ -158,9 +163,19 @@ export const DynsiteCarousel: React.FC<Props> = ({
           let cardClass = defaultCardClass;
           let titleClass = defaultTitleClass;
           let ctaClass = defaultCtaClass;
-          let descClass = 'text-xs text-slate-600 dark:text-slate-300 mb-3 line-clamp-3 leading-relaxed';
-          let notchSurfaceColor = isDarkTheme ? (theme === 'slate' ? '#1e293b' : '#131218') : theme === 'warm' || theme === 'cream' ? '#fffdfb' : '#ffffff';
-          let notchAccentText = isDarkTheme ? 'text-slate-300' : 'text-slate-700';
+          let descClass = isSunriseTheme
+            ? 'text-[14px] text-[#5C4F45] mb-3 line-clamp-3 leading-[1.55]'
+            : 'text-xs text-slate-600 dark:text-slate-300 mb-3 line-clamp-3 leading-relaxed';
+          let notchSurfaceColor = isDarkTheme
+            ? (theme === 'slate' ? '#1e293b' : '#131218')
+            : theme === 'warm' || theme === 'cream'
+              ? '#fffdfb'
+              : '#ffffff';
+          let notchAccentText = isSunriseTheme
+            ? 'text-[#B04F06]'
+            : isDarkTheme
+              ? 'text-slate-300'
+              : 'text-slate-700';
 
           if (isDark) {
             cardClass =
@@ -269,7 +284,9 @@ export const DynsiteCarousel: React.FC<Props> = ({
                         href={item.ctaUrl}
                         onClick={(e) => handleUrlClick(e, item.ctaUrl!)}
                         aria-label={item.ctaLabel || `Open ${item.content}`}
-                        className="w-9 h-9 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center shadow-md transition-transform group-hover:scale-105"
+                        className={`w-9 h-9 rounded-full text-white flex items-center justify-center shadow-md transition-transform group-hover:scale-105 ${
+                          isSunriseTheme ? 'bg-[#C2560F] hover:bg-[#A94A0C]' : 'bg-indigo-600 hover:bg-indigo-500'
+                        }`}
                       >
                         <ArrowUpRight className="w-4 h-4" />
                       </a>
@@ -343,8 +360,12 @@ export const DynsiteCarousel: React.FC<Props> = ({
               key={`dot-${idx}`}
               className={`h-1.5 rounded-full transition-all duration-200 ${
                 idx === activeSlide
-                  ? 'w-5 bg-indigo-600 dark:bg-indigo-400'
-                  : 'w-1.5 bg-slate-300 dark:bg-slate-700'
+                  ? isSunriseTheme
+                    ? 'w-6 bg-[#B04F06]'
+                    : 'w-5 bg-indigo-600 dark:bg-indigo-400'
+                  : isSunriseTheme
+                    ? 'w-1.5 bg-[#D8C7B5]'
+                    : 'w-1.5 bg-slate-300 dark:bg-slate-700'
               }`}
             />
           ))}

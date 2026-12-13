@@ -42,6 +42,7 @@ interface HeaderProps {
   scrollProgress?: number;
   stickyHeaderClass?: string;
   onOpenSearch?: () => void;
+  uiStyle?: 'default' | 'sunrise';
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -73,8 +74,10 @@ export const Header: React.FC<HeaderProps> = ({
   scrollProgress = 0,
   stickyHeaderClass = '',
   onOpenSearch,
+  uiStyle = 'default',
 }) => {
   const settings = siteData.settings || {};
+  const isSunrise = uiStyle === 'sunrise' || pageTheme === 'sunrise';
 
   const pSiteName = pageData?.header?.siteName && pageData.header.siteName !== "Site Name" && pageData.header.siteName !== "Dynasite Demo Site"
     ? pageData.header.siteName
@@ -113,19 +116,22 @@ export const Header: React.FC<HeaderProps> = ({
         {scrollProgressEnabled && scrollProgress > 1 && (
           <div className="absolute top-0 left-0 right-0 h-[2px] bg-transparent pointer-events-none z-50">
             <div
-              className="h-full bg-indigo-600 dark:bg-indigo-400 transition-[width] duration-100 ease-out"
+              className={`h-full transition-[width] duration-100 ease-out ${
+                isSunrise ? 'bg-[#C2560F]' : 'bg-indigo-600 dark:bg-indigo-400'
+              }`}
               style={{ width: `${Math.min(100, Math.max(0, scrollProgress))}%` }}
             />
           </div>
         )}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className={`${isSunrise ? 'max-w-[1200px] px-[18px] md:px-10' : 'max-w-7xl px-4 sm:px-6 lg:px-8'} mx-auto`}>
           <div className={`flex justify-between items-center transition-all duration-200 ${isScrolled ? 'h-16' : 'h-16 sm:h-20'}`}>
             <div className="flex items-center gap-3">
               {resolveImageUrl(headerLogoUrl) ? (
-                <img src={resolveImageUrl(headerLogoUrl)} alt="Logo" className="h-10 w-auto" referrerPolicy="no-referrer" />
+                <img src={resolveImageUrl(headerLogoUrl)} alt="Logo" className={isSunrise ? 'h-8 sm:h-10 w-auto rounded-lg' : 'h-10 w-auto'} referrerPolicy="no-referrer" />
               ) : (
                 <div className={headerLogoPlaceholder}>{(headerSiteName || "S")[0]}</div>
               )}
+              {isSunrise && <div className="w-px h-7 bg-[#F2E4D0] shrink-0" aria-hidden="true" />}
               <div>
                 <h1 className={brandTextClass}>
                   {headerSiteName}
@@ -204,9 +210,11 @@ export const Header: React.FC<HeaderProps> = ({
                   onClick={onOpenSearch}
                   aria-label="Search site"
                   className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap shrink-0 min-h-[36px] ${
-                    pageTheme === 'dark' || pageTheme === 'slate'
-                      ? 'border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800 hover:text-white'
-                      : 'border-slate-200 bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+                    isSunrise
+                      ? 'border-[#F2E4D0] bg-[#FFF4E0]/70 text-[#5C4F45] hover:bg-[#FFE2B0]/70 hover:text-[#3A2A1E]'
+                      : pageTheme === 'dark' || pageTheme === 'slate'
+                        ? 'border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-800 hover:text-white'
+                        : 'border-slate-200 bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
                   }`}
                 >
                   <Search className="w-3.5 h-3.5 shrink-0" />
@@ -220,7 +228,11 @@ export const Header: React.FC<HeaderProps> = ({
                   href={headerCtaUrl || "#"}
                   target={headerCtaUrl?.startsWith('http') ? '_blank' : '_self'}
                   rel="noopener noreferrer"
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full text-sm font-bold shadow-md shadow-indigo-500/20 transition-colors ml-1 whitespace-nowrap shrink-0"
+                  className={
+                    isSunrise
+                      ? 'px-5 py-2.5 min-h-[44px] inline-flex items-center justify-center bg-[#C2560F] hover:bg-[#A94A0C] active:scale-[0.97] text-white rounded-full text-sm font-semibold shadow-sm transition-all ml-1 whitespace-nowrap shrink-0'
+                      : 'px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full text-sm font-bold shadow-md shadow-indigo-500/20 transition-colors ml-1 whitespace-nowrap shrink-0'
+                  }
                 >
                   {headerCtaLabel}
                 </a>

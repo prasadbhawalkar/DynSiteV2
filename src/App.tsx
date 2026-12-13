@@ -17,6 +17,7 @@ import { LegalModal, LegalModalData } from './components/LegalModal';
 import { ContentRenderer } from './components/ContentRenderer';
 import { BottomNavBar } from './components/BottomNavBar';
 import { SearchPalette } from './components/SearchPalette';
+import { WhatsAppFab } from './components/WhatsAppFab';
 import { MOCK_DYNSITE_DATA } from './constants/mockData';
 import { useSeoMetaData } from './hooks/useSeoMetaData';
 import { Loader2, AlertCircle } from 'lucide-react';
@@ -31,6 +32,7 @@ import {
 } from './utils/themeUtils';
 import { resolveThemeStyle } from './utils/themeResolver';
 import { getComponentStyle } from './utils/componentThemeResolver';
+import { resolveUiStyle } from './utils/uiStyle';
 import { 
   resolveConfigValue, 
   getDbProvider, 
@@ -476,7 +478,11 @@ export default function App() {
     );
   }
 
-  const pageTheme = pageData.header.theme?.toString().toLowerCase().trim() || "light";
+  const rawPageTheme = pageData.header.theme?.toString().toLowerCase().trim() || "light";
+  const uiStyle = resolveUiStyle(siteData.settings);
+  const pageTheme = uiStyle === 'sunrise' && (!pageData.header.theme || rawPageTheme === 'light')
+    ? 'sunrise'
+    : rawPageTheme;
 
   // Validate the theme and prepare error warning flags
   const isThemeValid = validThemes.includes(pageTheme);
@@ -504,7 +510,7 @@ export default function App() {
 
   return (
     <AdminAuthGuard>
-      <div className={appBgClass}>
+      <div className={appBgClass} data-ui={uiStyle === 'sunrise' || pageTheme === 'sunrise' ? 'sunrise' : 'default'}>
         {/* Demo Mode Banner */}
         {isDemoMode && (
           <div className="bg-amber-500 text-white py-2 px-4 text-center text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2">
@@ -517,7 +523,7 @@ export default function App() {
         {!isThemeValid && pageTheme !== "" && (
           <div className="bg-red-600 text-white py-2.5 px-4 text-center text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg relative z-50 animate-pulse">
             <AlertCircle size={15} />
-            Style Error: Theme &quot;{pageTheme}&quot; is not recognized. Expected: light, dark, slate, retro, warm, cream. Fallback: light.
+            Style Error: Theme &quot;{pageTheme}&quot; is not recognized. Expected: light, dark, slate, retro, warm, cream, sunrise. Fallback: light.
           </div>
         )}
 
@@ -551,6 +557,7 @@ export default function App() {
           scrollProgress={scrollProgress}
           stickyHeaderClass={stickyHeaderClass !== headerClass ? stickyHeaderClass : ''}
           onOpenSearch={() => setIsSearchOpen(true)}
+          uiStyle={uiStyle}
         />
 
         {/* Tenant Validity Status Banner */}
@@ -587,6 +594,7 @@ export default function App() {
           footerClass={footerClass}
           handleNavClick={handleNavClick}
           onOpenLegalModal={handleOpenLegalModal}
+          uiStyle={uiStyle}
         />
 
         {/* Legal Disclaimer / Terms Modal */}
@@ -606,6 +614,13 @@ export default function App() {
           setCurrentPage={handleNavigate}
           onOpenSearch={() => setIsSearchOpen(true)}
           onOpenAdminConsole={() => setIsAdminConsoleOpen(true)}
+        />
+
+        {/* Optional Floating WhatsApp Quick Chat (Sunrise UI + WhatsApp_Number in _Settings) */}
+        <WhatsAppFab
+          settings={themeMap}
+          uiStyle={uiStyle}
+          siteName={pageData.header?.siteName}
         />
 
         {/* Instant Site-Wide Search Palette (Cmd+K) */}

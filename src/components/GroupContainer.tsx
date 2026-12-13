@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Shuffle, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { CanvasAnimationBg } from './CanvasAnimationBg';
+import { SunriseGroupLayouts } from './SunriseGroupLayouts';
 import { parseCssAndTailwind } from '../utils/typographyUtils';
 import { resolveThemeStyle } from '../utils/themeResolver';
 
@@ -18,6 +19,7 @@ interface GroupContainerProps {
   nodePath: string;
   pageTheme: string;
   settings?: Record<string, string>;
+  onNavigate?: (target: string) => void;
   renderChild: (
     child: any,
     parentInContainer: boolean,
@@ -56,6 +58,7 @@ export const GroupContainer: React.FC<GroupContainerProps> = ({
   nodePath,
   pageTheme,
   settings = {},
+  onNavigate,
   renderChild,
 }) => {
   const [selectedTag, setSelectedTag] = useState<string>('ALL');
@@ -65,10 +68,45 @@ export const GroupContainer: React.FC<GroupContainerProps> = ({
   const rawStyle = node.rawStyle || '';
   const combinedLower = `${groupStyle} ${rawStyle}`.toLowerCase();
 
+  const isQuickLinks =
+    combinedLower.includes('sunrise_quick_links') ||
+    combinedLower.includes('sunrise-quick-links') ||
+    combinedLower.includes('quick_links') ||
+    combinedLower.includes('quick-links');
+
+  const isProgramsGrid =
+    combinedLower.includes('sunrise_programs') ||
+    combinedLower.includes('sunrise-programs') ||
+    combinedLower.includes('programs_grid') ||
+    combinedLower.includes('programs-grid');
+
+  const isCourseList =
+    combinedLower.includes('sunrise_courses') ||
+    combinedLower.includes('sunrise-courses') ||
+    combinedLower.includes('course_list') ||
+    combinedLower.includes('course-list');
+
+  const isFollowupBanner =
+    combinedLower.includes('sunrise_followup_banner') ||
+    combinedLower.includes('sunrise-followup-banner') ||
+    combinedLower.includes('followup_banner') ||
+    combinedLower.includes('followup-banner');
+
+  const sunriseLayout: 'quick_links' | 'programs' | 'courses' | 'followup_banner' | null = isQuickLinks
+    ? 'quick_links'
+    : isProgramsGrid
+      ? 'programs'
+      : isCourseList
+        ? 'courses'
+        : isFollowupBanner
+          ? 'followup_banner'
+          : null;
+
   const isBento =
-    combinedLower.includes('bento_grid') ||
-    combinedLower.includes('bento-grid') ||
-    /\bbento\b/.test(combinedLower);
+    !sunriseLayout &&
+    (combinedLower.includes('bento_grid') ||
+      combinedLower.includes('bento-grid') ||
+      /\bbento\b/.test(combinedLower));
 
   const explicitFilterOn =
     combinedLower.includes('filterable') ||
@@ -157,7 +195,10 @@ export const GroupContainer: React.FC<GroupContainerProps> = ({
 
   // Strip non-Tailwind control tokens from final class string
   let cleanedGroupStyle = groupStyle
-    .replace(/\b(bento_grid|bento-grid|bento|filterable|filter_chips|filter-chips|quick_filter|no_filter|no-filter|nofilter)\b/gi, '')
+    .replace(
+      /\b(bento_grid|bento-grid|bento|filterable|filter_chips|filter-chips|quick_filter|no_filter|no-filter|nofilter|sunrise_quick_links|sunrise-quick-links|quick_links|quick-links|sunrise_programs|sunrise-programs|programs_grid|programs-grid|sunrise_courses|sunrise-courses|course_list|course-list|sunrise_followup_banner|sunrise-followup-banner|followup_banner|followup-banner)\b/gi,
+      ''
+    )
     .replace(/\s+/g, ' ')
     .trim();
 
@@ -181,6 +222,7 @@ export const GroupContainer: React.FC<GroupContainerProps> = ({
 
   const isDark = pageTheme === 'dark' || pageTheme === 'slate';
   const isRetro = pageTheme === 'retro';
+  const isSunrise = pageTheme === 'sunrise';
 
   // Resolve _Theme Filter Chip overrides if defined
   const activeChipOverride = resolveThemeStyle('Filter_Chip_Active', settings, '');
@@ -193,7 +235,9 @@ export const GroupContainer: React.FC<GroupContainerProps> = ({
         ? 'bg-[#1a1a1a] text-white border-2 border-[#1a1a1a]'
         : isDark
           ? 'bg-indigo-600 text-white shadow-sm'
-          : 'bg-slate-900 text-white shadow-sm';
+          : isSunrise
+            ? 'bg-[#3A2A1E] text-white border-[1.5px] border-[#3A2A1E] shadow-xs'
+            : 'bg-slate-900 text-white shadow-sm';
 
   const inactiveChipClass =
     inactiveChipOverride && inactiveChipOverride !== 'Filter_Chip_Inactive'
@@ -202,22 +246,24 @@ export const GroupContainer: React.FC<GroupContainerProps> = ({
         ? 'bg-white text-[#1a1a1a] border-2 border-[#1a1a1a] hover:bg-[#f4f1eb]'
         : isDark
           ? 'bg-slate-800/80 text-slate-300 hover:bg-slate-800 hover:text-white'
-          : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900';
+          : isSunrise
+            ? 'bg-white text-[#3A2A1E] border-[1.5px] border-[#9C8B79] hover:border-[#2E2520]'
+            : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900';
+
+  const chipShapeClass = isRetro ? 'rounded-none' : isSunrise ? 'rounded-full min-h-[44px]' : 'rounded-lg min-h-[36px]';
 
   return (
     <div className="w-full">
       {/* Quick Filter Chips & Flashcard Deck Toolbar */}
       {(showFilterChips || hasFlashcardDeck) && (
-        <div className="max-w-6xl mx-auto px-4 mt-6 mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div className={`${isSunrise || sunriseLayout ? 'max-w-[1200px] px-[18px] md:px-10' : 'max-w-6xl px-4'} mx-auto mt-6 mb-3 flex flex-wrap items-center justify-between gap-3`}>
           {showFilterChips ? (
-            <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide py-1 max-w-full">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400 shrink-0 mr-1" aria-hidden="true" />
+            <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide py-1 max-w-full" role="tablist">
+              <SlidersHorizontal className={`w-3.5 h-3.5 shrink-0 mr-1 ${isSunrise ? 'text-[#6B5D52]' : 'text-slate-400'}`} aria-hidden="true" />
               <button
                 type="button"
                 onClick={() => setSelectedTag('ALL')}
-                className={`px-3.5 py-1.5 min-h-[36px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
-                  isRetro ? 'rounded-none' : 'rounded-lg'
-                } ${selectedTag === 'ALL' ? activeChipClass : inactiveChipClass}`}
+                className={`px-4 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${chipShapeClass} ${selectedTag === 'ALL' ? activeChipClass : inactiveChipClass}`}
               >
                 <span>All</span>
                 <span className="opacity-70 tabular-nums">{node.children.length}</span>
@@ -229,9 +275,7 @@ export const GroupContainer: React.FC<GroupContainerProps> = ({
                     key={`chip-${node.id || nodePath}-${tag}`}
                     type="button"
                     onClick={() => setSelectedTag(tag)}
-                    className={`px-3.5 py-1.5 min-h-[36px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
-                      isRetro ? 'rounded-none' : 'rounded-lg'
-                    } ${isSelected ? activeChipClass : inactiveChipClass}`}
+                    className={`px-4 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer ${chipShapeClass} ${isSelected ? activeChipClass : inactiveChipClass}`}
                   >
                     <span>{tag}</span>
                     <span className="opacity-70 tabular-nums">{tagCounts[tag]}</span>
@@ -245,15 +289,13 @@ export const GroupContainer: React.FC<GroupContainerProps> = ({
 
           {hasFlashcardDeck && (
             <div className="flex items-center gap-2 ml-auto">
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums mr-1">
+              <span className={`text-xs font-medium tabular-nums mr-1 ${isSunrise ? 'text-[#6B5D52]' : 'text-slate-500 dark:text-slate-400'}`}>
                 {flashcardIndices.length} cards
               </span>
               <button
                 type="button"
                 onClick={handleShuffleFlashcards}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                  isRetro ? 'rounded-none' : 'rounded-lg'
-                } ${inactiveChipClass}`}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${chipShapeClass} ${inactiveChipClass}`}
               >
                 <Shuffle className="w-3.5 h-3.5" />
                 <span>Shuffle</span>
@@ -262,9 +304,7 @@ export const GroupContainer: React.FC<GroupContainerProps> = ({
                 <button
                   type="button"
                   onClick={() => setShuffledOrder(null)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                    isRetro ? 'rounded-none' : 'rounded-lg'
-                  } ${inactiveChipClass}`}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${chipShapeClass} ${inactiveChipClass}`}
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Reset</span>
@@ -275,37 +315,46 @@ export const GroupContainer: React.FC<GroupContainerProps> = ({
         </div>
       )}
 
-      {/* Group Container */}
-      <div
-        id={node.id}
-        className={parsedGroup.tailwindClasses || finalGroupStyle}
-        style={parsedGroup.inlineStyle}
-      >
-        <CanvasAnimationBg styleClass={node.style} rawStyle={rawStyle} />
-        {displayChildren.map(({ child, originalIdx }, renderIdx) => {
-          if (isBento) {
-            const st = (child?.item?.styleOverride || '').toLowerCase();
-            const isWide =
-              st.includes('col-span-2') ||
-              st.includes('featured') ||
-              (renderIdx === 0 && displayChildren.length >= 3 && !st.includes('col-span-1'));
-            return (
-              <div
-                key={child.id || `grp-bento-${originalIdx}`}
-                className={`${isWide ? 'md:col-span-2' : ''} h-full flex flex-col`.trim()}
-              >
-                {renderChild(child, true, nodePath, originalIdx, finalGroupStyle, true, renderIdx)}
-              </div>
-            );
-          }
+      {/* Specialized Sunrise Group Layout OR Standard Group Container */}
+      {sunriseLayout ? (
+        <SunriseGroupLayouts
+          layout={sunriseLayout}
+          entries={displayChildren}
+          onNavigate={onNavigate}
+          groupId={node.id}
+        />
+      ) : (
+        <div
+          id={node.id}
+          className={parsedGroup.tailwindClasses || finalGroupStyle}
+          style={parsedGroup.inlineStyle}
+        >
+          <CanvasAnimationBg styleClass={node.style} rawStyle={rawStyle} />
+          {displayChildren.map(({ child, originalIdx }, renderIdx) => {
+            if (isBento) {
+              const st = (child?.item?.styleOverride || '').toLowerCase();
+              const isWide =
+                st.includes('col-span-2') ||
+                st.includes('featured') ||
+                (renderIdx === 0 && displayChildren.length >= 3 && !st.includes('col-span-1'));
+              return (
+                <div
+                  key={child.id || `grp-bento-${originalIdx}`}
+                  className={`${isWide ? 'md:col-span-2' : ''} h-full flex flex-col`.trim()}
+                >
+                  {renderChild(child, true, nodePath, originalIdx, finalGroupStyle, true, renderIdx)}
+                </div>
+              );
+            }
 
-          return (
-            <React.Fragment key={child.id || `grp-child-${originalIdx}`}>
-              {renderChild(child, true, nodePath, originalIdx, finalGroupStyle, false, renderIdx)}
-            </React.Fragment>
-          );
-        })}
-      </div>
+            return (
+              <React.Fragment key={child.id || `grp-child-${originalIdx}`}>
+                {renderChild(child, true, nodePath, originalIdx, finalGroupStyle, false, renderIdx)}
+              </React.Fragment>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };

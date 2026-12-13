@@ -90,14 +90,17 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
   const isDark = pageTheme === 'dark' || pageTheme === 'slate';
   const isRetro = pageTheme === 'retro';
   const isWarm = pageTheme === 'warm' || pageTheme === 'cream';
+  const isSunrise = pageTheme === 'sunrise';
 
   const defaultDockClass = isRetro
     ? 'bg-[#f4f1eb] border-t-4 border-[#1a1a1a] text-[#1a1a1a]'
     : isDark
       ? 'bg-slate-900/90 backdrop-blur-xl border border-slate-800/90 text-slate-200 shadow-2xl shadow-black/50'
-      : isWarm
-        ? 'bg-[#fffdfb]/92 backdrop-blur-xl border border-orange-200/80 text-[#2c221e] shadow-xl shadow-orange-950/10'
-        : 'bg-white/90 backdrop-blur-xl border border-slate-200/80 text-slate-700 shadow-xl shadow-slate-900/10';
+      : isSunrise
+        ? 'bg-white/95 backdrop-blur-xl border border-[#F2E4D0] text-[#3A2A1E] shadow-[0_10px_30px_rgba(74,51,38,0.12)]'
+        : isWarm
+          ? 'bg-[#fffdfb]/92 backdrop-blur-xl border border-orange-200/80 text-[#2c221e] shadow-xl shadow-orange-950/10'
+          : 'bg-white/90 backdrop-blur-xl border border-slate-200/80 text-slate-700 shadow-xl shadow-slate-900/10';
 
   const customDockStyle = resolveThemeStyle('Bottom_Nav_Style', settings, '');
   const dockSurfaceClass = customDockStyle && customDockStyle !== 'Bottom_Nav_Style'
@@ -108,17 +111,21 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
     ? 'text-[#1a1a1a] font-black'
     : isDark
       ? 'text-indigo-400 font-semibold'
-      : isWarm
-        ? 'text-amber-700 font-semibold'
-        : 'text-indigo-600 font-semibold';
+      : isSunrise
+        ? 'text-[#C2560F] font-semibold'
+        : isWarm
+          ? 'text-amber-700 font-semibold'
+          : 'text-indigo-600 font-semibold';
 
   const activePillBg = isRetro
     ? 'bg-[#1a1a1a] text-white'
     : isDark
       ? 'bg-indigo-500/15 text-indigo-300'
-      : isWarm
-        ? 'bg-amber-500/15 text-amber-800'
-        : 'bg-indigo-50 text-indigo-600';
+      : isSunrise
+        ? 'bg-[#FFE2B0] text-[#3A2A1E]'
+        : isWarm
+          ? 'bg-amber-500/15 text-amber-800'
+          : 'bg-indigo-50 text-indigo-600';
 
   return (
     <>
@@ -197,7 +204,9 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
                   ? 'bg-[#f4f1eb] border-t-4 border-[#1a1a1a] text-[#1a1a1a] rounded-none'
                   : isDark
                     ? 'bg-slate-900 border-t border-slate-800 text-slate-100 rounded-t-3xl'
-                    : 'bg-white border-t border-slate-200 text-slate-900 rounded-t-3xl'
+                    : isSunrise
+                      ? 'bg-[#FFF4E0] border-t border-[#F2E4D0] text-[#3A2A1E] rounded-t-3xl'
+                      : 'bg-white border-t border-slate-200 text-slate-900 rounded-t-3xl'
               }`}
             >
               {/* Drag Handle */}
@@ -319,7 +328,11 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
                         setIsMoreOpen(false);
                       }
                     }}
-                    className="w-full h-12 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg transition-colors"
+                    className={`w-full h-12 rounded-full text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg transition-colors ${
+                      isSunrise
+                        ? 'bg-[#C2560F] hover:bg-[#A94A0C]'
+                        : 'bg-indigo-600 hover:bg-indigo-500 rounded-xl'
+                    }`}
                   >
                     <span>{ctaLabel}</span>
                     <ArrowUpRight className="w-4 h-4" />

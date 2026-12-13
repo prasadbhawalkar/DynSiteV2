@@ -86,7 +86,8 @@ export const FormRenderer: React.FC<FormRendererProps> = ({
   }
 
   let captionClass = "text-slate-600 mb-6 text-center text-base";
-  if (theme === "dark" || theme === "slate") captionClass = "text-zinc-400 mb-6 text-center text-base";
+  if (theme === "sunrise") captionClass = "text-[#5C4F45] mb-6 text-center text-[17px] leading-[1.6]";
+  else if (theme === "dark" || theme === "slate") captionClass = "text-zinc-400 mb-6 text-center text-base";
   else if (theme === "retro") captionClass = "text-[#1a1a1a] font-mono font-bold uppercase tracking-tight mb-6 text-center text-sm";
   else if (theme === "warm" || theme === "cream") captionClass = "text-[#5c4a40] font-serif mb-6 text-center text-lg";
 

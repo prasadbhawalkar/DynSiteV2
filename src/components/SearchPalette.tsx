@@ -167,6 +167,7 @@ export const SearchPalette: React.FC<SearchPaletteProps> = ({
 
   const isDark = pageTheme === 'dark' || pageTheme === 'slate';
   const isRetro = pageTheme === 'retro';
+  const isSunrise = pageTheme === 'sunrise';
 
   const getIconForType = (type: string) => {
     const t = type.toLowerCase();
@@ -206,7 +207,9 @@ export const SearchPalette: React.FC<SearchPaletteProps> = ({
                 ? 'bg-[#f4f1eb] border-4 border-[#1a1a1a] rounded-none text-[#1a1a1a]'
                 : isDark
                   ? 'bg-slate-900 border border-slate-800 rounded-2xl text-slate-100'
-                  : 'bg-white border border-slate-200/90 rounded-2xl text-slate-900'
+                  : isSunrise
+                    ? 'bg-white border border-[#F2E4D0] rounded-[24px] text-[#3A2A1E]'
+                    : 'bg-white border border-slate-200/90 rounded-2xl text-slate-900'
             }`}
           >
             {/* Search Input Bar */}
@@ -215,7 +218,9 @@ export const SearchPalette: React.FC<SearchPaletteProps> = ({
                 ? 'border-b-4 border-[#1a1a1a]'
                 : isDark
                   ? 'border-slate-800'
-                  : 'border-slate-100'
+                  : isSunrise
+                    ? 'border-[#F2E4D0]'
+                    : 'border-slate-100'
             }`}>
               <Search className={`w-5 h-5 shrink-0 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
               <input
@@ -267,10 +272,14 @@ export const SearchPalette: React.FC<SearchPaletteProps> = ({
                             ? 'bg-[#1a1a1a] text-white'
                             : isDark
                               ? 'bg-indigo-600/20 text-white'
-                              : 'bg-indigo-50/90 text-indigo-950'
+                              : isSunrise
+                                ? 'bg-[#FFF1DA] text-[#3A2A1E]'
+                                : 'bg-indigo-50/90 text-indigo-950'
                           : isDark
                             ? 'hover:bg-slate-800/60 text-slate-200'
-                            : 'hover:bg-slate-50 text-slate-800'
+                            : isSunrise
+                              ? 'hover:bg-[#FFF4E0]/60 text-[#3A2A1E]'
+                              : 'hover:bg-slate-50 text-slate-800'
                       }`}
                     >
                       <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -278,10 +287,14 @@ export const SearchPalette: React.FC<SearchPaletteProps> = ({
                           isActive
                             ? isRetro
                               ? 'bg-white/15 text-white'
-                              : 'bg-indigo-600 text-white'
+                              : isSunrise
+                                ? 'bg-[#C2560F] text-white'
+                                : 'bg-indigo-600 text-white'
                             : isDark
                               ? 'bg-slate-800 text-slate-400'
-                              : 'bg-slate-100 text-slate-500'
+                              : isSunrise
+                                ? 'bg-[#FFE2B0]/70 text-[#B04F06]'
+                                : 'bg-slate-100 text-slate-500'
                         }`}>
                           {getIconForType(res.type)}
                         </div>
@@ -320,7 +333,9 @@ export const SearchPalette: React.FC<SearchPaletteProps> = ({
                 ? 'border-t-2 border-[#1a1a1a] bg-[#eae5dc]'
                 : isDark
                   ? 'border-slate-800 bg-slate-950/60 text-slate-400'
-                  : 'border-slate-100 bg-slate-50 text-slate-500'
+                  : isSunrise
+                    ? 'border-[#F2E4D0] bg-[#FFF4E0] text-[#6B5D52]'
+                    : 'border-slate-100 bg-slate-50 text-slate-500'
             }`}>
               <span className="tabular-nums">{filteredResults.length} {filteredResults.length === 1 ? 'result' : 'results'}</span>
               <div className="hidden sm:flex items-center gap-3">

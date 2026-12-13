@@ -39,7 +39,7 @@ const TAILWIND_COLOR_HEX: Record<string, string> = {
   return { className: clean.startsWith('text-') ? clean : `text-${clean}` };
 };
 
-const renderFormattedText = (text: string): React.ReactNode => {
+const renderFormattedText = (text: string, isSunrise: boolean = false): React.ReactNode => {
   if (!text) return null;
 
   const pattern = /<(em|span|strong|b|i|a|mark|u|code)\b([^>]*)>([\s\S]*?)<\/\1>|\{([a-zA-Z0-9_#-]+|text-\[[^\]]+\]|color:[^\}]+):\s*([^}]+)\}|\[([^\]]+)\]\(\s*(color:[^\s\)]+|text-[^\s\)]+|#?[a-fA-F0-9]{3,8}|https?:\/\/[^\s\)]+|\/[^\s\)]*)\s*\)|(https?:\/\/[^\s]+)/gi;
@@ -48,6 +48,10 @@ const renderFormattedText = (text: string): React.ReactNode => {
   let lastIndex = 0;
   let partIdx = 0;
   let match: RegExpExecArray | null;
+
+  const linkClass = isSunrise
+    ? "underline decoration-1 underline-offset-4 text-[#C2560F] hover:text-[#A94A0C] font-semibold transition-colors"
+    : "underline decoration-1 underline-offset-4 text-amber-700 hover:text-amber-900 dark:text-amber-400 dark:hover:text-amber-300 font-medium transition-colors";
 
   while ((match = pattern.exec(text)) !== null) {
     if (match.index > lastIndex) {
@@ -82,7 +86,7 @@ const renderFormattedText = (text: string): React.ReactNode => {
             className={tailwindClasses || undefined}
             style={Object.keys(inlineStyle).length > 0 ? inlineStyle : undefined}
           >
-            {renderFormattedText(innerContent)}
+            {renderFormattedText(innerContent, isSunrise)}
           </a>
         );
       } else {
@@ -92,7 +96,7 @@ const renderFormattedText = (text: string): React.ReactNode => {
             className={tailwindClasses || undefined}
             style={Object.keys(inlineStyle).length > 0 ? inlineStyle : undefined}
           >
-            {renderFormattedText(innerContent)}
+            {renderFormattedText(innerContent, isSunrise)}
           </Tag>
         );
       }
@@ -103,7 +107,7 @@ const renderFormattedText = (text: string): React.ReactNode => {
 
       parts.push(
         <span key={`bracket-color-${partIdx++}-${match.index}`} className={className} style={style}>
-          {renderFormattedText(contentStr)}
+          {renderFormattedText(contentStr, isSunrise)}
         </span>
       );
     } else if (match[6] && match[7]) {
@@ -114,7 +118,7 @@ const renderFormattedText = (text: string): React.ReactNode => {
         const { style, className } = resolveColorStyle(target);
         parts.push(
           <span key={`md-color-${partIdx++}-${match.index}`} className={className} style={style}>
-            {renderFormattedText(label)}
+            {renderFormattedText(label, isSunrise)}
           </span>
         );
       } else {
@@ -125,9 +129,9 @@ const renderFormattedText = (text: string): React.ReactNode => {
             href={target}
             target={isExternal ? '_blank' : undefined}
             rel={isExternal ? 'noopener noreferrer' : undefined}
-            className="underline decoration-1 underline-offset-4 text-amber-700 hover:text-amber-900 dark:text-amber-400 dark:hover:text-amber-300 font-medium transition-colors"
+            className={linkClass}
           >
-            {renderFormattedText(label)}
+            {renderFormattedText(label, isSunrise)}
           </a>
         );
       }
@@ -140,7 +144,7 @@ const renderFormattedText = (text: string): React.ReactNode => {
           href={url}
           target={isExternal ? '_blank' : undefined}
           rel={isExternal ? 'noopener noreferrer' : undefined}
-          className="underline decoration-1 underline-offset-4 text-amber-700 hover:text-amber-900 dark:text-amber-400 dark:hover:text-amber-300 font-medium transition-colors break-all"
+          className={`${linkClass} break-all`}
         >
           {url}
         </a>
@@ -184,16 +188,41 @@ export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light
   const columns = rawContent.split('||');
   const isMultiCol = columns.length > 1;
 
+  const rawStyle = (item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '').trim();
+  const isSunriseReading = /\bsunrise[_\s-]*reading\b/i.test(rawStyle);
+  const isSunrise = theme === 'sunrise' || isSunriseReading || /\bsunrise\b/i.test(rawStyle);
+
   const typeStr = (item.type || '').toString().toLowerCase().trim();
   const isHeading = ['heading', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'title'].includes(typeStr);
+  const isEyebrow = typeStr === 'eyebrow';
+  const isSub = typeStr === 'sub' || typeStr === 'subtitle';
 
   let textStyle = "text-lg leading-relaxed text-slate-700";
-  if (isHeading) {
+  if (isEyebrow) {
+    if (isSunrise) {
+      textStyle = "text-[13px] font-semibold uppercase tracking-[0.12em] sunrise-eyebrow";
+    } else if (theme === "dark") {
+      textStyle = "text-xs font-bold uppercase tracking-[0.14em] text-indigo-400";
+    } else if (theme === "slate") {
+      textStyle = "text-xs font-bold uppercase tracking-[0.14em] text-cyan-400";
+    } else if (theme === "retro") {
+      textStyle = "text-xs font-black uppercase tracking-[0.12em] text-[#1a1a1a] font-mono";
+    } else {
+      textStyle = "text-xs font-bold uppercase tracking-[0.14em] text-indigo-600";
+    }
+  } else if (isHeading) {
     textStyle = "font-serif text-3xl text-slate-900";
-    if (theme === "dark") textStyle = "font-serif text-3xl text-zinc-100";
+    if (isSunrise) textStyle = "font-sunrise-serif text-[clamp(28px,4vw,38px)] font-semibold leading-[1.2] tracking-[-0.01em] text-[#3A2A1E]";
+    else if (theme === "dark") textStyle = "font-serif text-3xl text-zinc-100";
     else if (theme === "slate") textStyle = "font-serif text-3xl text-slate-100";
     else if (theme === "retro") textStyle = "font-mono text-2xl text-[#1a1a1a]";
     else if (theme === "warm" || theme === "cream") textStyle = "font-serif text-3xl md:text-4xl text-[#3e312b]";
+  } else if (isSunriseReading) {
+    textStyle = "font-sunrise-serif text-[18px] leading-[1.75] text-[#3A2A1E] max-w-[65ch] p-5 sm:p-6 rounded-[18px] bg-[#FFF4E0] border border-[#F2E4D0]";
+  } else if (isSunrise) {
+    textStyle = isSub
+      ? "text-[17px] sm:text-[18px] leading-[1.6] text-[#5C4F45] max-w-[60ch]"
+      : "text-[16px] sm:text-[17px] leading-[1.65] text-[#5C4F45] max-w-[65ch]";
   } else {
     if (theme === "dark") textStyle = "text-lg leading-relaxed text-zinc-300";
     else if (theme === "slate") textStyle = "text-lg leading-relaxed text-slate-300";
@@ -201,8 +230,11 @@ export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light
     else if (theme === "warm" || theme === "cream") textStyle = "font-serif text-lg md:text-xl leading-relaxed text-[#3e312b]";
   }
 
-  const rawStyle = (item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '').trim();
-  const resolvedStyle = resolveThemeStyle(rawStyle, settings, rawStyle);
+  const cleanedRawStyle = rawStyle
+    .replace(/\bsunrise[_\s-]*reading\b/gi, '')
+    .replace(/\bsunrise\b/gi, '')
+    .trim();
+  const resolvedStyle = resolveThemeStyle(cleanedRawStyle, settings, cleanedRawStyle);
   const styleColumns = resolvedStyle ? resolvedStyle.split('||').map(s => s.trim()) : [];
 
   const { tailwindClasses, inlineStyle } = parseCssAndTailwind(styleColumns[0] || resolvedStyle);
@@ -234,6 +266,7 @@ export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light
     6: 'grid-cols-1 md:grid-cols-6',
   };
   const gridClass = gridColsMap[columns.length] || 'grid-cols-1 md:grid-cols-2';
+  const whitespaceClass = isSunriseReading ? 'whitespace-pre-line' : 'whitespace-pre-wrap';
 
   return (
     <motion.div 
@@ -252,14 +285,14 @@ export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light
             const compiledColStyle = applyTypographyOverrides(textStyle, parsedCol.tailwindClasses);
             const colMergedStyle = { ...parsedCol.inlineStyle, ...outerTagStyle };
             return (
-              <div key={`text-col-${item.id || 't'}-${colIdx}`} className={`${compiledColStyle} whitespace-pre-wrap max-w-none`} style={colMergedStyle}>
-                {renderFormattedText(colStr.trim())}
+              <div key={`text-col-${item.id || 't'}-${colIdx}`} className={`${compiledColStyle} ${whitespaceClass} max-w-none`} style={colMergedStyle}>
+                {renderFormattedText(colStr.trim(), isSunrise)}
               </div>
             );
           })}
         </div>
       ) : isHeading ? (
-        <h2 className={`${compiledTextStyle} whitespace-pre-wrap max-w-none`} style={mergedInlineStyle}>
+        <h2 className={`${compiledTextStyle} ${whitespaceClass} max-w-none`} style={mergedInlineStyle}>
           {ctaUrl ? (
             <a 
               href={ctaUrl} 
@@ -267,14 +300,14 @@ export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light
               rel={ctaUrl.startsWith('http') ? "noopener noreferrer" : undefined}
               className="hover:underline transition-all"
             >
-              {renderFormattedText(rawContent)}
+              {renderFormattedText(rawContent, isSunrise)}
             </a>
           ) : (
-            renderFormattedText(rawContent)
+            renderFormattedText(rawContent, isSunrise)
           )}
         </h2>
       ) : (
-        <p className={`${compiledTextStyle} whitespace-pre-wrap max-w-none`} style={mergedInlineStyle}>
+        <p className={`${compiledTextStyle} ${whitespaceClass} ${isSunrise ? '' : 'max-w-none'}`} style={mergedInlineStyle}>
           {ctaUrl ? (
             <a 
               href={ctaUrl} 
@@ -282,10 +315,10 @@ export const TextRenderer: React.FC<TextRendererProps> = ({ item, theme = 'light
               rel={ctaUrl.startsWith('http') ? "noopener noreferrer" : undefined}
               className="hover:underline transition-all"
             >
-              {renderFormattedText(rawContent)}
+              {renderFormattedText(rawContent, isSunrise)}
             </a>
           ) : (
-            renderFormattedText(rawContent)
+            renderFormattedText(rawContent, isSunrise)
           )}
         </p>
       )}

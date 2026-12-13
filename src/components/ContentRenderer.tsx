@@ -10,6 +10,7 @@ import { GroupContainer, GroupRenderNode } from './GroupContainer';
 import { isValidDate, parseAndNavigate, scrollToSection } from '../utils/themeUtils';
 import { cleanTailwindClassString, parseCssAndTailwind } from '../utils/typographyUtils';
 import { resolveThemeStyle } from '../utils/themeResolver';
+import { resolveSunriseSection, stripSunriseSectionTokens } from '../utils/uiStyle';
 
 interface ContentRendererProps {
   currentPage: string;
@@ -204,8 +205,12 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
               const uniqueKey = `cr_${currentPage.replace(/[^a-zA-Z0-9]/g, '_')}_${nodePath}_idx${index}_id_${itemId || 'node'}`;
 
               if (node.type === 'section') {
-                const sectionStyle = node.style || 'w-full';
                 const rawStyle = node.rawStyle || '';
+                const sunriseSpec = resolveSunriseSection(rawStyle) || resolveSunriseSection(node.style);
+                const strippedStyle = stripSunriseSectionTokens(node.style || 'w-full');
+                const sectionStyle = sunriseSpec
+                  ? `${sunriseSpec.cssClass} ${strippedStyle === 'w-full' ? 'w-full py-14 md:py-[88px]' : strippedStyle}`.trim()
+                  : strippedStyle || 'w-full';
                 const combined = `${sectionStyle} ${rawStyle}`.toLowerCase();
                 const needsRelative = combined.includes('canvas-') || combined.includes('wave') || combined.includes('particle') || combined.includes('canvas-grid') || combined.includes('flex') || combined.includes('url(');
                 const finalSectionStyle = needsRelative && !sectionStyle.includes('relative') ? `relative ${sectionStyle}` : sectionStyle;
@@ -213,8 +218,22 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
 
                 return (
                   <section key={uniqueKey} id={node.id} className={parsedSection.tailwindClasses || finalSectionStyle} style={parsedSection.inlineStyle}>
+                    {sunriseSpec?.hasSunCircles && (
+                      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+                        <div
+                          className="absolute -top-44 -right-40 w-[620px] h-[620px] rounded-full opacity-32"
+                          style={{ backgroundColor: '#FFC531' }}
+                        />
+                        <div
+                          className="absolute -bottom-24 -left-20 w-[300px] h-[300px] rounded-full opacity-18"
+                          style={{ backgroundColor: '#FFC531' }}
+                        />
+                      </div>
+                    )}
                     <CanvasAnimationBg styleClass={node.style} rawStyle={rawStyle} />
-                    {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx, finalSectionStyle))}
+                    <div className={sunriseSpec ? 'relative z-10' : undefined}>
+                      {node.children.map((child, cIdx) => renderNode(child, true, nodePath, cIdx, finalSectionStyle))}
+                    </div>
                   </section>
                 );
               }
@@ -227,6 +246,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                     nodePath={nodePath}
                     pageTheme={pageTheme}
                     settings={siteData.settings}
+                    onNavigate={handleNavigate}
                     renderChild={renderNode}
                   />
                 );
@@ -234,7 +254,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
 
               if (node.type === 'carousel') {
                 return (
-                  <div key={uniqueKey} className="max-w-4xl mx-auto px-4">
+                  <div key={uniqueKey} className={`${pageTheme === 'sunrise' ? 'max-w-[1200px] px-[18px] md:px-10' : 'max-w-4xl px-4'} mx-auto`}>
                     <DynsiteCarousel items={node.items} onNavigate={handleNavigate} theme={pageTheme} settings={siteData.settings} />
                   </div>
                 );
@@ -242,7 +262,7 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
 
               if (node.type === 'slider') {
                 return (
-                  <div key={uniqueKey} className="max-w-5xl mx-auto px-2 sm:px-4">
+                  <div key={uniqueKey} className={`${pageTheme === 'sunrise' ? 'max-w-[1200px] px-[18px] md:px-10' : 'max-w-5xl px-2 sm:px-4'} mx-auto`}>
                     <DynsiteSlider items={node.items} onNavigate={handleNavigate} theme={pageTheme} settings={siteData.settings} />
                   </div>
                 );
@@ -288,7 +308,9 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
 
               let rowStyleClass = parentInContainer 
                 ? `${containerItemClasses || 'w-full'}`.trim() 
-                : "max-w-4xl mx-auto px-4";
+                : pageTheme === 'sunrise'
+                  ? "max-w-[1200px] mx-auto px-[18px] md:px-10"
+                  : "max-w-4xl mx-auto px-4";
 
               if (parentInContainer && !containerItemClasses.includes('w-') && !containerItemClasses.includes('flex-none')) {
                 rowStyleClass = `w-full ${containerItemClasses}`.trim();
@@ -336,17 +358,20 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
             const showSectionJumpRail =
               siteData.settings?.section_nav_enabled !== 'false' && labeledSections.length >= 2;
             const isDark = pageTheme === 'dark' || pageTheme === 'slate';
+            const isSunrise = pageTheme === 'sunrise';
 
             return (
               <>
                 {showSectionJumpRail && (
-                  <div className="max-w-6xl mx-auto px-4 pt-2 pb-4">
+                  <div className={`${isSunrise ? 'max-w-[1200px] px-[18px] md:px-10' : 'max-w-6xl px-4'} mx-auto pt-2 pb-4`}>
                     <nav
                       aria-label="Page sections"
-                      className={`inline-flex items-center gap-1.5 p-1.5 rounded-xl overflow-x-auto max-w-full scrollbar-hide ${
-                        isDark
-                          ? 'bg-slate-900/80 border border-slate-800 text-slate-300'
-                          : 'bg-white/90 border border-slate-200/80 text-slate-600 shadow-xs'
+                      className={`inline-flex items-center gap-1.5 p-1.5 overflow-x-auto max-w-full scrollbar-hide ${
+                        isSunrise
+                          ? 'bg-[#FFF1DA] border border-[#F2E4D0] text-[#3A2A1E] rounded-full shadow-xs'
+                          : isDark
+                            ? 'bg-slate-900/80 border border-slate-800 text-slate-300 rounded-xl'
+                            : 'bg-white/90 border border-slate-200/80 text-slate-600 rounded-xl shadow-xs'
                       }`}
                     >
                       {labeledSections.map((sec) => (
@@ -354,10 +379,12 @@ export const ContentRenderer: React.FC<ContentRendererProps> = ({
                           key={`sec-jump-${sec.id}`}
                           type="button"
                           onClick={() => scrollToSection(`#${sec.id}`)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                            isDark
-                              ? 'hover:bg-slate-800 hover:text-white'
-                              : 'hover:bg-slate-100 hover:text-slate-900'
+                          className={`px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                            isSunrise
+                              ? 'rounded-full hover:bg-[#3A2A1E] hover:text-white min-h-[36px]'
+                              : isDark
+                                ? 'rounded-lg hover:bg-slate-800 hover:text-white'
+                                : 'rounded-lg hover:bg-slate-100 hover:text-slate-900'
                           }`}
                         >
                           {sec.label}

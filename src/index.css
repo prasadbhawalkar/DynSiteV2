@@ -1,16 +1,137 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Public+Sans:wght@400;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Public+Sans:wght@400;600&display=swap');
 
 @theme {
   --font-sans: "Public Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Newsreader", Georgia, serif;
   --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace;
+  --font-sunrise-serif: "Lora", Georgia, serif;
+  --font-sunrise-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
   body {
     @apply font-sans antialiased text-slate-900;
   }
+}
+
+/* ==========================================================================
+   Sunrise Design System (UI_Style = sunrise in _Settings)
+   ========================================================================== */
+[data-ui="sunrise"] {
+  --accent: #C2560F;
+  --accent2: #A94A0C;
+  --eyebrow: #B04F06;
+  --sun: #FFC531;
+  --gold: #F5B731;
+  --ink: #2E2520;
+  --head: #3A2A1E;
+  --deep: #3A2A1E;
+  --deep2: #2A1E16;
+  --body: #5C4F45;
+  --muted: #6B5D52;
+  --line: #F2E4D0;
+  --line2: #9C8B79;
+  --cream: #FFF4E0;
+  --soft: #FFE2B0;
+  --wash: #FFE2B0;
+  --band: #FFEBC7;
+  --neutral: #FFF1DA;
+  --green: #1E6B3E;
+  --greenbg: #E3F1E8;
+  --blue: #1D4E89;
+  --bluebg: #E3EDF9;
+  --bad: #B42318;
+  --badbg: #FBE5E3;
+  --sunrise-eyebrow: #B04F06;
+
+  font-family: var(--font-sunrise-sans);
+  color: var(--ink);
+  scroll-behavior: smooth;
+}
+
+[data-ui="sunrise"] .font-sunrise-serif {
+  font-family: var(--font-sunrise-serif);
+}
+
+[data-ui="sunrise"] h1,
+[data-ui="sunrise"] h2,
+[data-ui="sunrise"] h3 {
+  font-family: var(--font-sunrise-serif);
+  text-wrap: balance;
+}
+
+[data-ui="sunrise"] :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(194, 86, 15, 0.25);
+}
+
+/* Sunrise section washes (section_one .. section_eight) */
+.sunrise-section {
+  scroll-margin-top: 72px;
+}
+
+.sunrise-section-one {
+  background-color: #FFF1D6;
+  --sunrise-eyebrow: #B04F06;
+}
+
+.sunrise-section-two {
+  background-color: #EAF4FB;
+  --sunrise-eyebrow: #1F66A3;
+}
+
+.sunrise-section-three {
+  background-color: #FFFFFF;
+  --sunrise-eyebrow: #B04F06;
+}
+
+.sunrise-section-four {
+  background-color: #E9F6EE;
+  --sunrise-eyebrow: #2A7048;
+}
+
+.sunrise-section-five {
+  background-color: #FDE9DC;
+  --sunrise-eyebrow: #A84A05;
+}
+
+.sunrise-section-six {
+  background-color: #FFE3A8;
+  --sunrise-eyebrow: #A84A05;
+}
+
+.sunrise-section-seven {
+  background-color: #F2EDFA;
+  --sunrise-eyebrow: #6B4BA8;
+}
+
+.sunrise-section-eight {
+  background-color: #A84A0C;
+  color: #FFFFFF;
+  --sunrise-eyebrow: #FFFFFF;
+}
+
+.sunrise-section-eight h1,
+.sunrise-section-eight h2,
+.sunrise-section-eight h3,
+.sunrise-section-eight p {
+  color: #FFFFFF;
+}
+
+.sunrise-section-eight form,
+.sunrise-section-eight form h3,
+.sunrise-section-eight form p,
+.sunrise-section-eight form label,
+.sunrise-section-eight form input,
+.sunrise-section-eight form select,
+.sunrise-section-eight form textarea {
+  color: var(--ink, #2E2520);
+}
+
+.sunrise-eyebrow {
+  color: var(--sunrise-eyebrow, #B04F06);
 }
 
 @keyframes ce-drop {

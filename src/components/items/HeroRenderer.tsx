@@ -77,37 +77,78 @@ function formatParticleColor(colorStr: string | undefined, alpha: number): strin
   return trimmed;
 }
 
-export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNavigate }) => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+function findCountdownTimestamp(item: DynpageContentItem): number | null {
+  const anyItem = item as any;
+  const candidates: string[] = [];
+  if (anyItem.eventDate) candidates.push(String(anyItem.eventDate));
+  if (anyItem.countdownDate) candidates.push(String(anyItem.countdownDate));
+  if (Array.isArray(item.tags)) {
+    for (const t of item.tags) {
+      if (t) candidates.push(String(t));
+    }
+  }
+  const now = Date.now();
+  for (const raw of candidates) {
+    const clean = raw.replace(/^(countdown|date|event):/i, '').trim();
+    if (!/\d{4}/.test(clean)) continue;
+    const ms = Date.parse(clean);
+    if (!isNaN(ms) && ms > now) {
+      return ms;
+    }
+  }
+  return null;
+}
 
-  const rawStyle = item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '';
+export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, theme = 'light', settings, onNavigate }) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [nowMs, setNowMs] = React.useState(() => Date.now());
+
+  const rawStyle = (item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '').trim();
+  const isSunrise = theme === 'sunrise' || /\bsunrise\b/i.test(rawStyle);
+  const cleanedRawStyle = rawStyle.replace(/\bsunrise\b/gi, '').trim();
   const itemType = (item.type || '').toString().toLowerCase().trim();
+
+  const countdownTargetMs = React.useMemo(() => findCountdownTimestamp(item), [item]);
+
+  useEffect(() => {
+    if (!countdownTargetMs) return;
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [countdownTargetMs]);
 
   // 1. Handle standalone hero_title row
   if (itemType === 'hero_title') {
     const explicitTitleStyle = (item as any).titleStyle || (item as any).title_style || (item as any).headlineStyle || (item as any).headline_style;
-    const headlineToken = explicitTitleStyle || rawStyle || getThemeTokenValue(['hero_headline', 'hero_title', 'hero_heading', 'hero_h1'], settings);
+    const headlineToken = explicitTitleStyle || cleanedRawStyle || getThemeTokenValue(['hero_headline', 'hero_title', 'hero_heading', 'hero_h1'], settings);
+    const defaultTitleClass = isSunrise
+      ? "font-sunrise-serif text-[clamp(34px,5.2vw,56px)] font-semibold tracking-[-0.01em] leading-[1.15] text-[#3A2A1E] text-center my-4"
+      : "text-4xl md:text-6xl font-black tracking-tight leading-tight text-center my-4";
     const headlineClass = headlineToken
       ? resolveThemeStyle(headlineToken, settings, headlineToken)
-      : "text-4xl md:text-6xl font-black tracking-tight leading-tight text-center my-4";
+      : defaultTitleClass;
     return <h1 className={headlineClass}>{item.content}</h1>;
   }
 
   // 2. Handle standalone hero_subtitle row
   if (itemType === 'hero_subtitle') {
     const explicitSubtitleStyle = (item as any).subtitleStyle || (item as any).subtitle_style || (item as any).descriptionStyle || (item as any).description_style;
-    const subtitleToken = explicitSubtitleStyle || rawStyle || getThemeTokenValue(['hero_subtitle', 'hero_description', 'hero_subheading', 'hero_sub'], settings);
+    const subtitleToken = explicitSubtitleStyle || cleanedRawStyle || getThemeTokenValue(['hero_subtitle', 'hero_description', 'hero_subheading', 'hero_sub'], settings);
+    const defaultSubClass = isSunrise
+      ? "text-[clamp(17px,2vw,19px)] text-[#5C4F45] max-w-[540px] mx-auto leading-[1.6] text-center my-3"
+      : "text-lg md:text-xl opacity-90 max-w-2xl mx-auto leading-relaxed text-center my-3";
     const subtitleClass = subtitleToken
       ? resolveThemeStyle(subtitleToken, settings, subtitleToken)
-      : "text-lg md:text-xl opacity-90 max-w-2xl mx-auto leading-relaxed text-center my-3";
+      : defaultSubClass;
     return <p className={subtitleClass}>{item.content}</p>;
   }
 
   // 3. Handle standalone hero_button / hero_cta row
   if (itemType === 'hero_button' || itemType === 'hero_cta') {
     const explicitCtaStyle = (item as any).ctaStyle || (item as any).cta_style || (item as any).buttonStyle || (item as any).button_style;
-    const ctaToken = explicitCtaStyle || rawStyle || getThemeTokenValue(['hero_cta', 'hero_button', 'hero_cta_button', 'hero_ctabutton'], settings);
-    const defaultCtaStyle = "inline-flex items-center gap-2 px-8 py-3.5 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer";
+    const ctaToken = explicitCtaStyle || cleanedRawStyle || getThemeTokenValue(['hero_cta', 'hero_button', 'hero_cta_button', 'hero_ctabutton'], settings);
+    const defaultCtaStyle = isSunrise
+      ? "inline-flex items-center justify-center gap-2 min-h-[46px] px-7 py-3 rounded-full font-semibold bg-[#C2560F] hover:bg-[#A94A0C] active:scale-[0.97] text-white shadow-sm transition-all cursor-pointer"
+      : "inline-flex items-center gap-2 px-8 py-3.5 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer";
     const ctaClass = ctaToken
       ? resolveThemeStyle(ctaToken, settings, ctaToken)
       : defaultCtaStyle;
@@ -135,7 +176,6 @@ export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNa
   const title = item.content || '';
   const ctaUrl = item.ctaUrl || '';
 
-  // Parse ctaLabel for subtitle and button text separation using '||' or '|'
   const rawCtaLabel = item.ctaLabel || '';
   let parsedSubtitle = (item as any).description || '';
   let parsedCtaLabel = '';
@@ -156,18 +196,21 @@ export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNa
   const subtitle = parsedSubtitle;
   const ctaLabel = parsedCtaLabel || 'Get Started';
 
-  const defaultHeroStyle = "relative py-20 px-6 text-center rounded-3xl bg-slate-900 text-white shadow-2xl overflow-hidden my-8";
-  
-  // Resolve class names against the _Theme / settings tokens
-  const heroClass = resolveThemeStyle(rawStyle, settings, defaultHeroStyle);
-  const { tailwindClasses, inlineStyle } = parseCssAndTailwind(heroClass);
-
   const rawBgUrl = item.imageUrl || (item as any).image_url || (item as any).bgImage || (item as any).bg_image || (item as any).backgroundImage;
   const resolvedBgUrl = resolveImageUrl(rawBgUrl);
 
+  const defaultHeroStyle = isSunrise
+    ? "relative py-12 sm:py-16 px-6 sm:px-10 rounded-[28px] bg-[#FFF1D6] text-[#2E2520] border border-[#F2E4D0] overflow-hidden my-6"
+    : "relative py-20 px-6 text-center rounded-3xl bg-slate-900 text-white shadow-2xl overflow-hidden my-8";
+
+  const heroClass = resolveThemeStyle(cleanedRawStyle, settings, defaultHeroStyle);
+  const { tailwindClasses, inlineStyle } = parseCssAndTailwind(heroClass);
+
+  const useSunrisePortraitLayout = isSunrise && Boolean(resolvedBgUrl);
+
   const heroStyle: React.CSSProperties = {
     ...inlineStyle,
-    ...(resolvedBgUrl ? {
+    ...(!isSunrise && resolvedBgUrl ? {
       backgroundImage: `linear-gradient(to bottom, rgba(15, 23, 42, 0.6), rgba(15, 23, 42, 0.85)), url("${resolvedBgUrl}")`,
       backgroundSize: 'cover',
       backgroundPosition: 'center',
@@ -175,22 +218,29 @@ export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNa
     } : {})
   };
 
-  // Sub-part style resolutions from _Theme tokens or item properties
   const explicitTitleStyle = (item as any).titleStyle || (item as any).title_style || (item as any).headlineStyle || (item as any).headline_style;
   const headlineToken = explicitTitleStyle || getThemeTokenValue(['hero_headline', 'hero_title', 'hero_heading', 'hero_h1'], settings);
+  const defaultHeadlineClass = isSunrise
+    ? `font-sunrise-serif text-[clamp(34px,5.2vw,54px)] font-semibold tracking-[-0.01em] leading-[1.15] text-[#3A2A1E] ${useSunrisePortraitLayout ? 'text-left' : 'text-center'}`
+    : "text-4xl md:text-6xl font-black tracking-tight leading-tight";
   const headlineClass = headlineToken
     ? resolveThemeStyle(headlineToken, settings, headlineToken)
-    : "text-4xl md:text-6xl font-black tracking-tight leading-tight";
+    : defaultHeadlineClass;
 
   const explicitSubtitleStyle = (item as any).subtitleStyle || (item as any).subtitle_style || (item as any).descriptionStyle || (item as any).description_style;
   const subtitleToken = explicitSubtitleStyle || getThemeTokenValue(['hero_subtitle', 'hero_description', 'hero_subheading', 'hero_sub'], settings);
+  const defaultSubtitleClass = isSunrise
+    ? `text-[clamp(17px,2vw,19px)] text-[#5C4F45] leading-[1.6] max-w-[540px] ${useSunrisePortraitLayout ? '' : 'mx-auto text-center'}`
+    : "text-lg md:text-xl opacity-90 max-w-2xl mx-auto leading-relaxed";
   const subtitleClass = subtitleToken
     ? resolveThemeStyle(subtitleToken, settings, subtitleToken)
-    : "text-lg md:text-xl opacity-90 max-w-2xl mx-auto leading-relaxed";
+    : defaultSubtitleClass;
 
   const explicitCtaStyle = (item as any).ctaStyle || (item as any).cta_style || (item as any).buttonStyle || (item as any).button_style;
   const ctaToken = explicitCtaStyle || getThemeTokenValue(['hero_cta', 'hero_button', 'hero_cta_button', 'hero_ctabutton'], settings);
-  const defaultCtaStyle = "inline-flex items-center gap-2 px-8 py-3.5 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer";
+  const defaultCtaStyle = isSunrise
+    ? "inline-flex items-center justify-center gap-2 min-h-[46px] px-7 py-3 rounded-full font-semibold bg-[#C2560F] hover:bg-[#A94A0C] active:scale-[0.97] text-white shadow-sm transition-all cursor-pointer"
+    : "inline-flex items-center gap-2 px-8 py-3.5 rounded-xl font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer";
   const ctaClass = ctaToken
     ? resolveThemeStyle(ctaToken, settings, ctaToken)
     : defaultCtaStyle;
@@ -222,7 +272,6 @@ export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNa
 
     let step = 0;
 
-    // Particles array if isParticles
     const particles = Array.from({ length: 40 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
@@ -237,7 +286,6 @@ export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNa
       step += 0.015;
 
       if (isWaves) {
-        // Draw 3 layered animated sine waves via Unified Component Theme Engine
         const w1 = getComponentColor('Hero', 'Waves', 'Color1', settings, 'rgba(99, 102, 241, 0.28)', 0.28);
         const w2 = getComponentColor('Hero', 'Waves', 'Color2', settings, 'rgba(168, 85, 247, 0.22)', 0.22);
         const w3 = getComponentColor('Hero', 'Waves', 'Color3', settings, 'rgba(56, 189, 248, 0.20)', 0.20);
@@ -315,6 +363,21 @@ export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNa
     }
   };
 
+  // Format countdown segments when countdownTargetMs is in the future
+  const remainingSec = countdownTargetMs ? Math.max(0, Math.floor((countdownTargetMs - nowMs) / 1000)) : 0;
+  const countdownDays = Math.floor(remainingSec / 86400);
+  const countdownHours = Math.floor((remainingSec % 86400) / 3600);
+  const countdownMins = Math.floor((remainingSec % 3600) / 60);
+  const countdownSecs = remainingSec % 60;
+
+  const nonDateTags = (item.tags || []).filter(t => {
+    const clean = String(t).replace(/^(countdown|date|event):/i, '').trim();
+    return !(/\d{4}/.test(clean) && !isNaN(Date.parse(clean)));
+  });
+
+  const eyebrowLabel = nonDateTags[0];
+  const portraitCaption = (item as any).caption || nonDateTags[1];
+
   return (
     <section className={tailwindClasses || heroClass} style={heroStyle}>
       {(isWaves || isParticles || isGrid) && (
@@ -323,36 +386,147 @@ export const HeroRenderer: React.FC<HeroRendererProps> = ({ item, settings, onNa
           className="absolute inset-0 w-full h-full pointer-events-none z-0"
         />
       )}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="max-w-4xl mx-auto space-y-6 relative z-10"
-      >
-        {title && (
-          <h1 className={headlineClass}>
-            {title}
-          </h1>
-        )}
 
-        {subtitle && (
-          <p className={subtitleClass}>
-            {subtitle}
-          </p>
-        )}
+      {isSunrise && (
+        <div className="absolute inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
+          <div className="absolute -top-24 -right-20 w-[300px] h-[300px] rounded-full bg-[#FFC531]/30" />
+          <div className="absolute -bottom-24 -left-16 w-[220px] h-[220px] rounded-full bg-[#FFC531]/20" />
+        </div>
+      )}
 
-        {ctaUrl && (
-          <div className="pt-4">
-            <a
-              href={ctaUrl}
-              onClick={handleCtaClick}
-              className={ctaClass}
-            >
-              {ctaLabel}
-            </a>
+      {useSunrisePortraitLayout ? (
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45 }}
+          className="relative z-10 grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-8 lg:gap-12 items-center max-w-6xl mx-auto"
+        >
+          <div className="space-y-5 text-left">
+            {eyebrowLabel && (
+              <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[#B04F06]">
+                {eyebrowLabel}
+              </p>
+            )}
+
+            {title && (
+              <h1 className={headlineClass}>
+                {title}
+              </h1>
+            )}
+
+            {subtitle && (
+              <p className={subtitleClass}>
+                {subtitle}
+              </p>
+            )}
+
+            {countdownTargetMs && remainingSec > 0 && (
+              <div className="inline-flex flex-wrap items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/90 border border-[#F2E4D0] shadow-xs">
+                {[
+                  { val: countdownDays, label: 'Days' },
+                  { val: countdownHours, label: 'Hrs' },
+                  { val: countdownMins, label: 'Min' },
+                  { val: countdownSecs, label: 'Sec' },
+                ].map((unit, uIdx) => (
+                  <div key={unit.label} className={`flex items-baseline gap-1 ${uIdx > 0 ? 'pl-3 border-l border-[#F2E4D0]' : ''}`}>
+                    <span className="text-lg font-bold tabular-nums text-[#C2560F]">
+                      {String(unit.val).padStart(2, '0')}
+                    </span>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B5D52]">
+                      {unit.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {ctaUrl && (
+              <div className="pt-2">
+                <a
+                  href={ctaUrl}
+                  onClick={handleCtaClick}
+                  className={ctaClass}
+                >
+                  {ctaLabel}
+                </a>
+              </div>
+            )}
           </div>
-        )}
-      </motion.div>
+
+          <div className="w-full max-w-[400px] mx-auto lg:ml-auto">
+            <div className="relative aspect-[4/5] rounded-[28px] overflow-hidden border-[6px] border-white shadow-[0_14px_34px_rgba(74,51,38,0.12)] bg-[#FFE2B0]">
+              <img
+                src={resolvedBgUrl}
+                alt={portraitCaption || title || 'Featured portrait'}
+                className="w-full h-full object-cover object-[center_20%]"
+                referrerPolicy="no-referrer"
+              />
+              {portraitCaption && (
+                <div className="absolute bottom-3.5 left-3.5 right-3.5 bg-white/95 backdrop-blur-sm text-[#3A2A1E] text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm">
+                  {portraitCaption}
+                </div>
+              )}
+            </div>
+          </div>
+        </motion.div>
+      ) : (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className={`max-w-4xl mx-auto space-y-6 relative z-10 ${isSunrise ? 'text-center' : ''}`}
+        >
+          {isSunrise && eyebrowLabel && (
+            <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[#B04F06]">
+              {eyebrowLabel}
+            </p>
+          )}
+
+          {title && (
+            <h1 className={headlineClass}>
+              {title}
+            </h1>
+          )}
+
+          {subtitle && (
+            <p className={subtitleClass}>
+              {subtitle}
+            </p>
+          )}
+
+          {isSunrise && countdownTargetMs && remainingSec > 0 && (
+            <div className="inline-flex flex-wrap items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/90 border border-[#F2E4D0] shadow-xs">
+              {[
+                { val: countdownDays, label: 'Days' },
+                { val: countdownHours, label: 'Hrs' },
+                { val: countdownMins, label: 'Min' },
+                { val: countdownSecs, label: 'Sec' },
+              ].map((unit, uIdx) => (
+                <div key={unit.label} className={`flex items-baseline gap-1 ${uIdx > 0 ? 'pl-3 border-l border-[#F2E4D0]' : ''}`}>
+                  <span className="text-lg font-bold tabular-nums text-[#C2560F]">
+                    {String(unit.val).padStart(2, '0')}
+                  </span>
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B5D52]">
+                    {unit.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {ctaUrl && (
+            <div className="pt-4">
+              <a
+                href={ctaUrl}
+                onClick={handleCtaClick}
+                className={ctaClass}
+              >
+                {ctaLabel}
+              </a>
+            </div>
+          )}
+        </motion.div>
+      )}
     </section>
   );
 };

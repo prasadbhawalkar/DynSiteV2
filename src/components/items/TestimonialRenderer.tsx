@@ -15,26 +15,32 @@ export const TestimonialRenderer: React.FC<TestimonialRendererProps> = ({
   theme = 'light',
   settings = {}
 }) => {
-  const rawStyle = item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '';
+  const rawStyle = (item.styleOverride || item.style_override || (item as any)['style override'] || item.style || '').trim();
+  const isSunrise = theme === 'sunrise' || /\bsunrise\b/i.test(rawStyle);
+  const cleanedRawStyle = rawStyle.replace(/\bsunrise\b/gi, '').trim();
 
   let variant = 'Glass';
   if (rawStyle.toLowerCase().includes('clean')) variant = 'Clean';
   else if (rawStyle.toLowerCase().includes('card')) variant = 'Card';
 
-  const defaultContainerClass = theme === 'dark' || variant === 'Glass'
-    ? 'my-8 p-8 rounded-3xl bg-slate-900/80 backdrop-blur-xl border border-slate-800 text-white shadow-2xl relative overflow-hidden'
-    : 'my-8 p-8 rounded-3xl bg-white border border-slate-200/80 text-slate-900 shadow-xl relative overflow-hidden';
+  const defaultContainerClass = isSunrise
+    ? 'my-8 p-7 sm:p-9 rounded-[24px] bg-white border border-[#F2E4D0] text-[#3A2A1E] shadow-[0_10px_30px_rgba(74,51,38,0.06)] relative overflow-hidden'
+    : theme === 'dark' || variant === 'Glass'
+      ? 'my-8 p-8 rounded-3xl bg-slate-900/80 backdrop-blur-xl border border-slate-800 text-white shadow-2xl relative overflow-hidden'
+      : 'my-8 p-8 rounded-3xl bg-white border border-slate-200/80 text-slate-900 shadow-xl relative overflow-hidden';
 
-  let containerClass = getComponentStyle('Testimonial', variant, settings, defaultContainerClass);
+  let containerClass = isSunrise
+    ? defaultContainerClass
+    : getComponentStyle('Testimonial', variant, settings, defaultContainerClass);
 
-  if (rawStyle) {
-    const customResolved = resolveThemeStyle(rawStyle, settings, rawStyle);
+  if (cleanedRawStyle) {
+    const customResolved = resolveThemeStyle(cleanedRawStyle, settings, cleanedRawStyle);
     if (customResolved) {
       containerClass = `${defaultContainerClass} ${customResolved}`;
     }
   }
 
-  const starColor = getComponentColor('Testimonial', variant, 'Star_Color', settings, '#f59e0b');
+  const starColor = getComponentColor('Testimonial', variant, 'Star_Color', settings, isSunrise ? '#B04F06' : '#f59e0b');
 
   // Parse Author Name and Role from content or tags
   let quoteText = item.content || "Dynasite transformed how our team manages live websites. Syncing data directly from Google Sheets has saved us hundreds of dev hours.";
@@ -71,7 +77,10 @@ export const TestimonialRenderer: React.FC<TestimonialRendererProps> = ({
       </div>
 
       {/* Quote Message */}
-      <blockquote className="text-lg md:text-xl font-medium leading-relaxed mb-8 opacity-95 italic">
+      <blockquote className={isSunrise
+        ? "font-sunrise-serif text-[clamp(19px,2.4vw,23px)] font-medium leading-[1.55] mb-8 text-[#3A2A1E] italic"
+        : "text-lg md:text-xl font-medium leading-relaxed mb-8 opacity-95 italic"}
+      >
         "{quoteText}"
       </blockquote>
 
@@ -80,11 +89,11 @@ export const TestimonialRenderer: React.FC<TestimonialRendererProps> = ({
         <img
           src={avatarUrl}
           alt={authorName}
-          className="w-12 h-12 rounded-full object-cover ring-2 ring-indigo-500/30 shadow-md"
+          className={`w-12 h-12 rounded-full object-cover shadow-md ${isSunrise ? 'ring-2 ring-[#F2E4D0]' : 'ring-2 ring-indigo-500/30'}`}
         />
         <div>
-          <div className="font-bold text-base tracking-tight">{authorName}</div>
-          <div className="text-xs opacity-75">{authorRole}</div>
+          <div className={`font-bold text-base tracking-tight ${isSunrise ? 'text-[#3A2A1E]' : ''}`}>{authorName}</div>
+          <div className={`text-xs ${isSunrise ? 'text-[#6B5D52]' : 'opacity-75'}`}>{authorRole}</div>
         </div>
       </div>
     </div>

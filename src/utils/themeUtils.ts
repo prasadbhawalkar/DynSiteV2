@@ -41,7 +41,7 @@ export const buildNavTree = (items: string[]): NavigationNode[] => {
   return tree;
 };
 
-export const validThemes = ["light", "dark", "slate", "retro", "warm", "cream"];
+export const validThemes = ["light", "dark", "slate", "retro", "warm", "cream", "sunrise"];
 
 export interface ThemeClasses {
   appBgClass: string;
@@ -283,6 +283,45 @@ export const getThemeClasses = (pageTheme: string): ThemeClasses => {
       knowledgeMapLabelColor: "#2c221e",
       knowledgeMapLinkColor: "#fed7aa"
     };
+  } else if (theme === "sunrise") {
+    // 6. SUNRISE THEME (design.md Sunrise Palette - Lora + Inter)
+    classes = {
+      appBgClass: "min-h-screen bg-white font-sans text-[#2E2520] selection:bg-[#FFE2B0] selection:text-[#3A2A1E] transition-colors duration-200",
+      headerClass: "sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#F2E4D0]",
+      brandTextClass: "text-[18px] sm:text-[21px] font-semibold text-[#3A2A1E] tracking-tight font-sunrise-serif leading-tight",
+      brandTaglineClass: "text-[12px] font-medium text-[#6B5D52] tracking-normal mt-0.5",
+      titleClass: "text-[clamp(34px,5.2vw,56px)] font-semibold text-[#3A2A1E] tracking-[-0.01em] mb-5 leading-[1.15] font-sunrise-serif",
+      descClass: "text-[clamp(17px,2vw,19px)] text-[#5C4F45] leading-[1.6] max-w-[540px] mx-auto",
+      cardClass: "p-6 bg-[#FFF6E6] rounded-[18px] border border-[#F7E3C2] shadow-[0_10px_30px_rgba(74,51,38,0.06)]",
+      navActiveBtn: "bg-[#3A2A1E] text-white font-semibold",
+      navInactiveBtn: "text-[#5C4F45] hover:bg-[#FFF1DA] hover:text-[#3A2A1E]",
+      mobileMenuClass: "md:hidden bg-white border-b border-[#F2E4D0] overflow-hidden",
+      mobileBtnActive: "bg-[#FFF1DA] text-[#C2560F]",
+      mobileBtnInactive: "text-[#3A2A1E]",
+      footerClass: "bg-[#3A2A1E] text-[#D8C7B5] py-14",
+      headerLogoPlaceholder: "w-9 h-9 sm:w-10 sm:h-10 bg-[#C2560F] rounded-xl flex items-center justify-center text-white font-bold font-sunrise-serif",
+
+      formContainerClass: "bg-white p-6 sm:p-8 rounded-[24px] border border-[#F2E4D0] shadow-[0_18px_40px_rgba(60,20,0,0.16)] text-[#2E2520]",
+      formLabelClass: "block text-[15px] font-semibold text-[#3A2A1E]",
+      formInputClass: "w-full px-3.5 py-3 rounded-[12px] border-[1.5px] border-[#9C8B79] focus:border-[#2E2520] focus:ring-[3px] focus:ring-[#C2560F]/25 outline-none transition-all bg-white text-[#2E2520] text-base placeholder:text-[#8A7D72]",
+      formBtnClass: "w-full min-h-[48px] flex items-center justify-center gap-2 py-3.5 px-6 bg-[#C2560F] hover:bg-[#A94A0C] active:scale-[0.97] text-white rounded-full font-semibold disabled:opacity-50 transition-all shadow-sm cursor-pointer",
+
+      carouselCardClass: "min-w-[280px] md:min-w-[350px] snap-center bg-white rounded-[20px] shadow-[0_10px_30px_rgba(74,51,38,0.06)] border border-[#F2E4D0] overflow-hidden hover:shadow-[0_14px_34px_rgba(74,51,38,0.09)] hover:-translate-y-0.5 transition-all",
+      carouselTitleClass: "font-semibold text-[#3A2A1E] mb-2 text-[19px] font-sunrise-serif leading-snug",
+      carouselTagClass: "px-2.5 py-0.5 bg-[#FFF1DA] text-[#B04F06] text-[11px] font-semibold rounded-full",
+      carouselCtaClass: "mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#C2560F] hover:text-[#A94A0C]",
+
+      flashcardFrontClass: "absolute inset-0 w-full h-full bg-[#FFF4E0] rounded-[20px] border border-[#F2E4D0] flex flex-col items-center justify-center p-8 [backface-visibility:hidden] shadow-[0_10px_30px_rgba(74,51,38,0.06)]",
+      flashcardBackClass: "absolute inset-0 w-full h-full bg-white rounded-[20px] border-2 border-[#C2560F] flex flex-col items-center justify-center p-8 [transform:rotateY(180deg)] [backface-visibility:hidden] shadow-[0_14px_34px_rgba(74,51,38,0.09)]",
+      flashcardQuestionTitle: "text-[13px] font-semibold text-[#B04F06] uppercase tracking-[0.12em] mb-4",
+      flashcardAnswerTitle: "text-[13px] font-semibold text-[#C2560F] uppercase tracking-[0.12em] mb-4",
+      flashcardQuestionText: "text-xl font-semibold text-center text-[#3A2A1E] leading-tight font-sunrise-serif",
+      flashcardAnswerText: "text-lg text-center text-[#5C4F45] leading-relaxed",
+
+      knowledgeMapBg: "bg-white rounded-[20px] border border-[#F2E4D0] shadow-[0_10px_30px_rgba(74,51,38,0.06)] overflow-hidden",
+      knowledgeMapLabelColor: "#3A2A1E",
+      knowledgeMapLinkColor: "#9C8B79"
+    };
   }
 
   // Double check and apply standard overrides where necessary for exact fallback handling
@@ -373,6 +412,16 @@ export const getPaymentThemeClasses = (pageTheme: string): PaymentThemeClasses =
       instructionsClass: "p-4 rounded-2xl bg-amber-50/50 border border-orange-100 text-amber-900 text-sm leading-relaxed mb-6 font-serif shadow-sm",
       alertClass: "p-6 rounded-2xl bg-red-50/65 border border-orange-100 text-red-900 text-sm flex flex-col gap-3 my-6 font-sans"
     };
+  } else if (theme === 'sunrise') {
+    classes = {
+      containerBg: "max-w-2xl mx-auto p-8 rounded-[24px] border border-[#F2E4D0] bg-white shadow-[0_10px_30px_rgba(74,51,38,0.08)]",
+      textMuted: "text-[#6B5D52] text-sm",
+      textHeader: "text-2xl font-semibold text-[#3A2A1E] tracking-tight my-2 font-sunrise-serif",
+      btnBackClass: "inline-flex items-center gap-2 text-sm font-semibold text-[#C2560F] hover:text-[#A94A0C] transition-colors my-4",
+      badgeClass: "flex items-center gap-2 px-3 py-1.5 bg-[#FFF1DA] text-[#5C4F45] rounded-full text-xs font-semibold border border-[#F2E4D0]",
+      instructionsClass: "p-4 rounded-[16px] bg-[#FFF4E0] border border-[#F2E4D0] text-[#3A2A1E] text-sm leading-relaxed mb-6",
+      alertClass: "p-6 rounded-[16px] bg-[#FBE5E3] border border-[#B42318]/20 text-[#B42318] text-sm flex flex-col gap-3 my-6"
+    };
   }
 
   return classes;
@@ -388,6 +437,8 @@ export const getDropdownMenuClass = (pageTheme: string): string => {
     return 'absolute left-0 mt-2 w-48 rounded-xl shadow-xl border overflow-hidden py-1 z-50 bg-white border-4 border-[#1a1a1a] rounded-none shadow-[4px_4px_0px_0px_rgba(26,26,26,1)]';
   } else if (theme === 'warm' || theme === 'cream') {
     return 'absolute left-0 mt-2 w-48 rounded-xl shadow-xl border overflow-hidden py-1 z-50 bg-[#fffdfb] border-orange-100 text-[#2c221e]';
+  } else if (theme === 'sunrise') {
+    return 'absolute left-0 mt-2 w-52 rounded-2xl shadow-[0_14px_34px_rgba(74,51,38,0.12)] border overflow-hidden py-1.5 z-50 bg-white border-[#F2E4D0] text-[#3A2A1E]';
   }
   return 'absolute left-0 mt-2 w-48 rounded-xl shadow-xl border overflow-hidden py-1 z-50 bg-white border-slate-100 text-slate-800';
 };
@@ -410,6 +461,10 @@ export const getChildBtnClass = (pageTheme: string, isChildActive: boolean): str
     return `block w-full text-left px-4 py-2.5 text-xs font-serif transition-colors ${
       isChildActive ? 'bg-orange-50/40 text-amber-900 font-bold' : 'text-[#5c4a40] hover:bg-orange-50/20 hover:text-amber-900'
     }`;
+  } else if (theme === 'sunrise') {
+    return `block w-full text-left px-4 py-2.5 text-[13px] font-medium transition-colors ${
+      isChildActive ? 'bg-[#FFF1DA] text-[#C2560F] font-semibold' : 'text-[#5C4F45] hover:bg-[#FFF4E0] hover:text-[#3A2A1E]'
+    }`;
   }
   return `block w-full text-left px-4 py-2.5 text-xs font-semibold transition-colors ${
     isChildActive ? 'bg-indigo-50 text-indigo-600 font-bold' : 'text-slate-600 hover:bg-slate-50 hover:text-indigo-600'
@@ -422,6 +477,7 @@ export const getMobileMenuBorderClass = (pageTheme: string): string => {
   if (theme === 'slate') return 'border-slate-700';
   if (theme === 'retro') return 'border-[#1a1a1a]';
   if (theme === 'warm' || theme === 'cream') return 'border-orange-100';
+  if (theme === 'sunrise') return 'border-[#F2E4D0]';
   return 'border-slate-200';
 };
 
@@ -442,6 +498,10 @@ export const getChildMobileClass = (pageTheme: string, isChildActive: boolean): 
   } else if (theme === 'warm' || theme === 'cream') {
     return `block w-full text-left px-4 py-2 rounded-lg text-sm transition-colors ${
       isChildActive ? 'font-bold text-amber-900 bg-orange-50/40' : 'text-[#5c4a40] font-medium'
+    }`;
+  } else if (theme === 'sunrise') {
+    return `block w-full text-left px-4 py-2.5 rounded-xl text-sm transition-colors ${
+      isChildActive ? 'font-semibold text-[#C2560F] bg-[#FFF1DA]' : 'text-[#5C4F45] font-medium'
     }`;
   }
   return `block w-full text-left px-4 py-2 rounded-lg text-sm transition-colors ${

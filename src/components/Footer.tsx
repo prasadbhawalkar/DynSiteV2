@@ -10,6 +10,7 @@ interface FooterProps {
   footerClass: string;
   handleNavClick: (node: NavigationNode) => void;
   onOpenLegalModal?: (title: string, content?: string, url?: string) => void;
+  uiStyle?: 'default' | 'sunrise';
 }
 
 export const Footer: React.FC<FooterProps> = ({
@@ -19,8 +20,10 @@ export const Footer: React.FC<FooterProps> = ({
   footerClass,
   handleNavClick,
   onOpenLegalModal,
+  uiStyle = 'default',
 }) => {
   const settings = siteData.settings || {};
+  const isSunrise = uiStyle === 'sunrise';
 
   const pSiteName = pageData?.header?.siteName && pageData.header.siteName !== "Site Name" && pageData.header.siteName !== "Dynasite Demo Site"
     ? pageData.header.siteName
@@ -254,23 +257,32 @@ export const Footer: React.FC<FooterProps> = ({
 
   const hasCustomFooterLinks = parsedCustomFooterLinks.length > 0;
 
+  const effectiveFooterClass = isSunrise && !footerClass.includes('#3A2A1E')
+    ? 'bg-[#3A2A1E] text-[#D8C7B5] py-14'
+    : footerClass;
+  const mutedLinkClass = isSunrise
+    ? 'text-[#D8C7B5] hover:text-white text-sm font-medium transition-colors'
+    : 'text-slate-400 hover:text-white text-sm font-medium transition-colors';
+
   return (
-    <footer className={`${footerClass} pb-24 md:pb-12`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <footer className={`${effectiveFooterClass} pb-24`}>
+      <div className={`${isSunrise ? 'max-w-[1200px] px-[18px] md:px-10' : 'max-w-7xl px-4 sm:px-6 lg:px-8'} mx-auto`}>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12 items-center font-sans">
           <div>
             <div className="flex items-center gap-3 mb-4">
               {resolveImageUrl(logoUrl) ? (
-                <img src={resolveImageUrl(logoUrl)} alt="Logo" className="h-8 w-auto" referrerPolicy="no-referrer" />
+                <div className={isSunrise ? 'bg-white p-1.5 rounded-xl shadow-xs shrink-0' : 'shrink-0'}>
+                  <img src={resolveImageUrl(logoUrl)} alt="Logo" className="h-8 w-auto" referrerPolicy="no-referrer" />
+                </div>
               ) : (
-                <div className="w-8 h-8 bg-indigo-500 rounded-lg flex items-center justify-center text-white font-bold">
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold ${isSunrise ? 'bg-white text-[#3A2A1E] font-sunrise-serif' : 'bg-indigo-500 text-white'}`}>
                   {(siteName || "S")[0]}
                 </div>
               )}
-              <span className="text-xl font-black tracking-tight uppercase">{siteName}</span>
+              <span className={`text-xl tracking-tight ${isSunrise ? 'font-semibold font-sunrise-serif text-white' : 'font-black uppercase'}`}>{siteName}</span>
             </div>
             {footerDesc && (
-              <p className="text-slate-400 text-sm leading-relaxed">
+              <p className={`${isSunrise ? 'text-[#D8C7B5]' : 'text-slate-400'} text-sm leading-relaxed`}>
                 {footerDesc}
               </p>
             )}
@@ -288,7 +300,7 @@ export const Footer: React.FC<FooterProps> = ({
                       href={link.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-slate-400 hover:text-white text-sm font-medium transition-colors"
+                      className={mutedLinkClass}
                       style={linkStyle}
                     >
                       {link.label}
@@ -297,7 +309,7 @@ export const Footer: React.FC<FooterProps> = ({
                     <button
                       key={`footer-custom-link-${link.id}`}
                       onClick={() => handleNavClick({ name: link.label, fullPath: link.url })}
-                      className="text-slate-400 hover:text-white text-sm font-medium transition-colors"
+                      className={mutedLinkClass}
                       style={linkStyle}
                     >
                       {link.label}
@@ -306,12 +318,12 @@ export const Footer: React.FC<FooterProps> = ({
                 })}
               </div>
             ) : (
-              <div className="flex justify-center gap-8">
+              <div className="flex flex-wrap justify-center gap-8">
                 {navTree.slice(0, 5).map((node, idx) => (
                   <button 
                     key={`footer-nav-${idx}-${node.name}-${node.fullPath || ''}`} 
                     onClick={() => handleNavClick(node)}
-                    className="text-slate-400 hover:text-white text-sm font-medium transition-colors"
+                    className={mutedLinkClass}
                     style={linkStyle}
                   >
                     {node.name}
@@ -322,7 +334,7 @@ export const Footer: React.FC<FooterProps> = ({
 
             {/* Dynamic Legal / Footer Links Modal Triggers */}
             {hasLegalLinks && onOpenLegalModal && (
-              <div className="flex flex-wrap justify-center gap-4 text-xs text-slate-400/80 pt-2 border-t border-slate-800/50">
+              <div className={`flex flex-wrap justify-center gap-4 text-xs pt-2 border-t ${isSunrise ? 'text-[#D8C7B5]/85 border-white/15' : 'text-slate-400/80 border-slate-800/50'}`}>
                 {legalModalLinks.map((link) => (
                   <button
                     key={`footer-modal-link-${link.id}`}
@@ -337,12 +349,12 @@ export const Footer: React.FC<FooterProps> = ({
             )}
           </div>
 
-          <div className="text-right">
-            <p className="text-slate-500 text-xs uppercase tracking-widest font-bold mb-2">
+          <div className="md:text-right">
+            <p className={`${isSunrise ? 'text-[#D8C7B5]/80' : 'text-slate-500'} text-xs uppercase tracking-widest font-bold mb-2`}>
               © {new Date().getFullYear()} {siteName}
             </p>
             {footerText && (
-              <p className="text-slate-400 text-sm">
+              <p className={`${isSunrise ? 'text-[#D8C7B5]' : 'text-slate-400'} text-sm`}>
                 {footerText}
               </p>
             )}
